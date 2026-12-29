@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jumeau numérique robot pâtissier — SII · PCSI / PSI*</title>
+<meta name="description" content="Sept ateliers autour du robot pâtissier Kenwood kMix : maquette 3D animée, train épicycloïdal, volume balayé, identification du moteur, rendement, régulation de vitesse, consommation et marges. Entraînement à l’oral de TP Centrale-Supélec.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils, onglets d'ateliers, zone de travail, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. Même structure que l'Atelier Algorithmes de tri. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;--grid:#e3e6ea;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  --c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;
+  --energy:#c9741a;--info:#2e6da4;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#000000;--bar:#111111;--panel:#0a0a0a;--panel2:#1a1a1a;--field:#000000;--line:#3a3a3a;--grid:#222222;
+  --fg:#eeeeee;--muted:#a3a3a3;--accent:#5b9bd5;--accent-fg:#000000;--accent-soft:#1c1c1c;--accent-ink:#a9cdee;
+  --ok:#52b564;--warn:#e0a64a;--bad:#ef6a60;--violet:#a98bea;
+  --c1:#5b9bd5;--c2:#e8a33a;--c3:#52b564;--c4:#a98bea;--c5:#9a9a9a;--energy:#e8a33a;--info:#5b9bd5;
+  color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.18)}.opt.bad{background:rgba(192,40,31,.18)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto;font-family:var(--font-mono)}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:190px;max-width:100%}
+.opts textarea{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.16);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.14);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.15);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+.dt input[type=number]{width:84px;font-family:var(--font-mono)}
+.tag{display:inline-block;font-size:11.5px;border-radius:10px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.tag.doc{border-color:var(--ok);color:var(--ok)}.tag.cat{border-color:var(--info);color:var(--info)}.tag.cal{border-color:var(--warn);color:var(--warn)}
+/* tracés */
+.pbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;background:var(--panel);margin:8px 0}
+.pbox svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.pbox .pt{font-size:12.5px;font-weight:600;margin:0 0 2px}
+.leg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 4px}
+.leg i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:3px;margin-right:5px}
+.leg i.d{border-top-style:dashed}
+.ro{font:12px var(--font-mono);color:var(--muted);min-height:17px;margin-top:2px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.armbox svg{width:100%;max-width:760px;height:auto;display:block}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .twocol{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 12 H22 A9 9 0 0 1 13 23 A9 9 0 0 1 4 12 Z" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 2 V9 M15 9 a4 5 0 1 0 .1 0" fill="none" stroke="var(--energy)" stroke-width="2.2" stroke-linecap="round"/></svg><span>Jumeau numérique robot pâtissier <small>SII · PCSI / PSI*</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" hidden id="bTheme" type="button" aria-pressed="false">Mode sombre</button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'patissier-twin-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+const WORKSHOPS = [];
+/*LOGIC-START*/
+const D2R = Math.PI / 180, G0 = 9.81, TR = 2 * Math.PI / 60;                   /* TR : tr/min → rad/s */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* Transmission : vis (z1 filets) / roue z2, pignon z3 / roue z4, puis porte-satellite. Couronne zc fixe, satellite zs lié à l'outil, module m (mm). Sortie lente : couple conique z5 / z6. */
+const DENTS = { z1: 2, z2: 40, z3: 17, z4: 51, z5: 20, z6: 40, zc: 60, zs: 21, m: 1.5 };
+const rv = () => DENTS.z2 / DENTS.z1, rt = () => DENTS.z4 / DENTS.z3, rp = () => rv() * rt(), rl = () => rp() * DENTS.z6 / DENTS.z5;
+const lamS = () => 1 - DENTS.zc / DENTS.zs;                                    /* ωs/ωp, Willis avec couronne fixe */
+const exc = () => DENTS.m * (DENTS.zc - DENTS.zs) / 2;                         /* excentration (mm) */
+/* profils (hauteur depuis le bas en mm, demi-largeur ou rayon en mm) */
+const OUTILS = {
+  K: { nm: 'Batteur K', p: [[0, 14], [10, 40], [25, 56], [50, 67], [80, 70], [100, 66], [115, 40], [120, 10]] },
+  fouet: { nm: 'Fouet', p: [[0, 8], [15, 32], [40, 50], [70, 50], [100, 30], [120, 10]] },
+  crochet: { nm: 'Crochet', p: [[0, 22], [20, 34], [50, 34], [90, 26], [120, 10]] }
+};
+const BOL = [[0, 48], [10, 72], [25, 89], [50, 101], [80, 106], [160, 110]], JEU = 4;
+const interp = (p, x) => { if (x <= p[0][0]) return p[0][1]; for (let k = 1; k < p.length; k++) if (x <= p[k][0]) return p[k - 1][1] + (p[k][1] - p[k - 1][1]) * (x - p[k - 1][0]) / (p[k][0] - p[k - 1][0]); return p[p.length - 1][1]; };
+/* outil : angle propre absolu φ = λ·θ ; point M à la distance rho de l'axe de l'outil */
+function pointM(th, rho, ph0) { const e = exc(), a = lamS() * th + (ph0 || 0); return [e * Math.cos(th) + rho * Math.cos(a), e * Math.sin(th) + rho * Math.sin(a)]; }
+function vitM(th, rho, wp, ph0) { const e = exc(), L = lamS(), a = L * th + (ph0 || 0); return [-wp * (e * Math.sin(th) + rho * L * Math.sin(a)) / 1000, wp * (e * Math.cos(th) + rho * L * Math.cos(a)) / 1000]; }   /* m/s */
+const vBornes = (rho, wp) => { const a = exc() * wp / 1000, b = rho * Math.abs(lamS()) * wp / 1000; return [Math.abs(a - b), a + b]; };
+/* volume balayé (L) par la méthode des rectangles, comparé au bol rempli jusqu'à la hauteur H (mm) */
+function volume(outil, H, n, e) {
+  e = e == null ? exc() : e; const dh = H / n, o = { h: [], ext: [], int: [], bol: [], Vb: 0, Vo: 0 };
+  for (let k = 0; k < n; k++) {
+    const x = (k + 0.5) * dh, R = interp(BOL, x), z = x - JEU, r = z < 0 || z > 120 ? 0 : interp(OUTILS[outil].p, z), a = r ? Math.min(e + r, R) : 0, b = r ? Math.max(0, e - r) : 0;
+    o.h.push(x); o.ext.push(a); o.int.push(b); o.bol.push(R); o.Vb += Math.PI * R * R * dh / 1e6; o.Vo += Math.PI * (a * a - b * b) * dh / 1e6;
+  }
+  return o;
+}
+/* moteur (modèle à courant continu), frottements au moteur, rendements ; charge = couple sur le porte-satellite Cp = C0 + Cv·ωp */
+const Q0 = { R: 8, K: 0.2, L: 0.03, J: 2e-4, Cs: 0.02, f: 2e-5, Jp: 3e-3, Jo: 1.2e-3, ev: 0.70, et: 0.96, ec: 0.95, el: 0.52, rb: 25, Umax: 300, Imax: 6, tc: 0.02, Te: 0.01, Kp: 0.12, Ti: 0.05 };
+const PATES = { vide: ['À vide', 0, 0], blancs: ['Blancs en neige', 0.1, 0.03], gateau: ['Pâte à gâteau', 1, 0.15], pain: ['Pâte à pain', 9, 0.3] };
+const etaP = Q => Q.ev * Q.et;                                                 /* moteur → porte-satellite */
+const etaL = Q => Q.ev * Q.et * Q.ec;                                          /* moteur → sortie lente, d'après les rendements annoncés */
+const Jeq = (Q, outil) => Q.J + (Q.Jp + (outil === false ? 0 : Q.Jo)) / rp() ** 2;
+const coupleP = (c, wp) => c[1] + c[2] * Math.abs(wp);
+/* couple moteur en régime permanent */
+const coupleM = (Q, w, c) => Q.Cs + Q.f * Math.abs(w) + coupleP(c, w / rp()) / (rp() * etaP(Q));
+/* boucle de vitesse complète. ref(t) en tr/min au porte-satellite. PI échantillonné, limitation de tension et de courant, capteur filtré. */
+function simulate(Q, o) {
+  const dt = 2e-4, nT = Math.round(Q.Te / dt), J = Jeq(Q), r = rp(), N = Math.round(o.T / dt), out = { t: [], n: [], ref: [], i: [], u: [], p: [], E: 0, Ej: 0, Er: 0, Eu: 0, tours: 0 };
+  let w = 0, i = 0, wf = 0, I = 0, u = 0, th = 0;
+  for (let k = 0; k <= N; k++) {
+    const t = k * dt, rf = o.ref(t) * TR * r;
+    if (k % nT === 0) { const e = rf - wf, v = Q.Kp * (e + I / Q.Ti), us = clamp(v, -Q.Umax, Q.Umax); if (v === us || e * v < 0) I += e * Q.Te; u = us; }
+    const lo = Q.K * w - Q.R * Q.Imax, hi = Q.K * w + Q.R * Q.Imax, ua = clamp(u, lo, hi);  /* limitation de courant du variateur */
+    i += dt / Q.L * (ua - Q.R * i - Q.K * w);
+    const c = o.charge && t >= (o.t0 || 0) ? o.charge : [0, 0, 0], osc = 1 + 0.12 * Math.cos((lamS() - 1) * th / r * 2);
+    w += dt / J * (Q.K * i - Q.f * w); const fr = dt / J * (Q.Cs + coupleP(c, w / r) * osc / (r * etaP(Q))); w = Math.abs(w) <= fr ? 0 : w - Math.sign(w) * fr;
+    th += w * dt; wf += dt / Q.tc * (w - wf);
+    const p = ua * i; out.E += Math.max(0, p) * dt; out.Er += Math.max(0, -p) * dt; out.Ej += Q.R * i * i * dt; out.Eu += coupleP(c, w / r) * osc * Math.abs(w / r) * dt; out.tours += Math.abs(w) / r * dt / 2 / Math.PI;
+    if (k % 10 === 0) { out.t.push(t); out.n.push(w / r / TR); out.ref.push(rf / r / TR); out.i.push(i); out.u.push(ua); out.p.push(p); }
+  }
+  return out;
+}
+/* consignes d'aller-retour : A tours en Tm secondes dans chaque sens ; al = part du temps passée à accélérer et à freiner */
+function profil(type, A, Tm, al) {
+  const v = A / Tm * 60, s = t => Math.floor(t / Tm) % 2 ? -1 : 1;
+  if (type === 'creneau') return { V: v, f: t => v * s(t) };
+  if (type === 'sinus') return { V: v * Math.PI / 2, f: t => v * Math.PI / 2 * Math.sin(Math.PI * (t % Tm) / Tm) * s(t) };
+  const V = v / (1 - al / 2), a = al / 2; return { V, f: t => { const x = (t % Tm) / Tm; return V * s(t) * (x < a ? x / a : x > 1 - a ? (1 - x) / a : 1); } };
+}
+function perfEch(o, n0, t1) {
+  let tr = 0, mx = 0; o.t.forEach((t, k) => { if (t > t1) return; mx = Math.max(mx, o.n[k]); if (Math.abs(o.n[k] / n0 - 1) > 0.05) tr = t; });
+  return { D: Math.max(0, (mx / n0 - 1) * 100), tr: tr > t1 - 0.05 ? null : tr };
+}
+/* boucle ouverte : PI · moteur (2e ordre) · capteur · retard Te + Te/2 */
+function ftbo(Q, w, ret) {
+  const J = Jeq(Q), H = Q.K / (Q.K * Q.K + Q.R * Q.f), a2 = Q.L * J / (Q.K * Q.K + Q.R * Q.f), a1 = (Q.R * J + Q.L * Q.f) / (Q.K * Q.K + Q.R * Q.f), pi = Q.Ti > 0 && isFinite(Q.Ti);
+  const re = 1 - a2 * w * w, im = a1 * w;
+  return { w, mag: Q.Kp * (pi ? Math.hypot(1, 1 / (Q.Ti * w)) : 1) * H / (Math.hypot(re, im) * Math.hypot(1, Q.tc * w)), ph: ((pi ? Math.atan(Q.Ti * w) - Math.PI / 2 : 0) - Math.atan2(im, re) - Math.atan(Q.tc * w) - (ret ? 1.5 * Q.Te * w : 0)) / D2R };
+}
+const WS = Array.from({ length: 400 }, (_, k) => Math.pow(10, -0.5 + 3.5 * k / 399));
+function margins(Q, ret) {
+  const b = WS.map(w => ftbo(Q, w, ret)); let wc = null, pm = null, w180 = null, gm = null;
+  for (let k = 1; k < b.length; k++) {
+    if (b[k - 1].mag >= 1 && b[k].mag < 1) { const f = Math.log(b[k - 1].mag) / Math.log(b[k - 1].mag / b[k].mag); wc = b[k - 1].w * Math.pow(b[k].w / b[k - 1].w, f); pm = 180 + ftbo(Q, wc, ret).ph; }
+    if (w180 == null && b[k - 1].ph > -180 && b[k].ph <= -180) { w180 = b[k].w; gm = -20 * Math.log10(b[k].mag); }
+  }
+  return { b, wc, pm, w180, gm };
+}
+/* tirage pseudo-aléatoire reproductible, entre −0,5 et 0,5 */
+function alea(g) { let r = g * 7919 + 13; const f = () => { r = (r * 16807 + 11) % 2147483647; return r / 2147483647 - 0.5; }; for (let k = 0; k < 6; k++) f(); return f; }
+/* moindres carrés : y = a·x1 + b·x2 + … */
+function moindres(X, y) {
+  const n = X[0].length, A = Array.from({ length: n }, (_, i) => Array.from({ length: n + 1 }, (_, j) => X.reduce((s, r, k) => s + r[i] * (j < n ? r[j] : y[k]), 0)));
+  for (let i = 0; i < n; i++) { for (let j = i + 1; j < n; j++) { const f = A[j][i] / A[i][i]; for (let k = i; k <= n; k++) A[j][k] -= f * A[i][k]; } }
+  const s = []; for (let i = n - 1; i >= 0; i--) { s[i] = (A[i][n] - A[i].slice(i + 1, n).reduce((a, v, k) => a + v * s[i + 1 + k], 0)) / A[i][i]; } return s;
+}
+/* essais virtuels du moteur */
+function essaiBloque(Q, U, bruit, g) { const a = alea(g), o = { t: [], i: [] }; for (let t = 0; t <= 0.04; t += 2e-4) { o.t.push(t * 1000); o.i.push(U / Q.R * (1 - Math.exp(-t * Q.R / Q.L)) + (bruit ? 0.06 * a() : 0)); } return o; }
+function essaiRegime(Q, bruit, g) { const a = alea(g + 5), o = { n: [], u: [], i: [] }; for (let n = 20; n <= 200; n += 20) { const w = n * TR * rp(), i = (Q.Cs + Q.f * w) / Q.K, b = bruit ? 0.006 * a() : 0; o.n.push(n); o.i.push(i + b); o.u.push(Q.R * i + Q.K * w + (bruit ? 0.6 * a() : 0)); } return o; }
+function essaiLache(Q, n0, outil, bruit, g) { const a = alea(g + 9), J = Jeq(Q, outil), o = { t: [], n: [] }; let w = n0 * TR * rp(); for (let k = 0; k < 40000; k++) { if (k % 50 === 0) { o.t.push(k * 2e-4); o.n.push(Math.max(0, w / rp() / TR + (bruit ? 0.8 * a() : 0))); } w -= 2e-4 / J * (Q.Cs + Q.f * w); if (w <= 0) break; } return o; }
+/* sortie lente : courant pour hisser la masse M à vitesse constante (rendement réel el, distinct du rendement annoncé) */
+const iMasse = (Q, M, w) => (Q.Cs + Q.f * w + M * G0 * Q.rb / 1000 / (rl() * Q.el)) / Q.K;
+/*LOGIC-END*/
+/* ---------- aides d'interface ---------- */
+const trTxt = (tr, te) => tr >= te - 0.02 ? '> ' + fm(te, 1) + ' s' : fm(tr, 2) + ' s';
+const fm = (v, d) => (v == null || !isFinite(v)) ? '—' : v.toFixed(d == null ? 1 : d).replace('.', ',');
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function setMsg(sel, text, kind) { const m = $(sel); if (!m) return; m.textContent = text; m.className = 'verdict' + (kind ? ' ' + kind : ''); }
+function sld(label, min, max, step, val, fmt, cb) {
+  const out = h('b', { class: 'mono' }, fmt(val));
+  const inp = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label });
+  inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); cb(v); });
+  return h('label', { class: 'fld' }, h('span', null, label + ' : ', out), inp);
+}
+function chk(label, val, cb) { const i = h('input', { type: 'checkbox', checked: !!val }); i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'fld', style: 'flex-direction:row;align-items:center;gap:6px' }, i, h('span', null, label)); }
+let raf = {}; function later(key, fn) { cancelAnimationFrame(raf[key]); raf[key] = requestAnimationFrame(fn); }
+const P = Object.assign({}, Q0);
+
+/* ---------- tracés SVG ---------- */
+function niceTicks(a, b, n) {
+  const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) t.push(+v.toFixed(10));
+  return t;
+}
+let plotId = 0;
+/* o : {title, series:[{x,y,c,l,dash,w}], xr, yr, xl, yl, logx, hl:[{y,l}], h} */
+function plot(o) {
+  const W = 720, H = o.h || 230, m = { l: 48, r: 12, t: 8, b: 34 }, id = 'pc' + (++plotId);
+  let xr = o.xr, yr = o.yr;
+  if (!xr) { let a = Infinity, b = -Infinity; o.series.forEach(s => { a = Math.min(a, s.x[0]); b = Math.max(b, s.x[s.x.length - 1]); }); xr = [a, b]; }
+  if (!yr) { let a = Infinity, b = -Infinity; o.series.forEach(s => s.y.forEach(v => { if (isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } })); const p = (b - a) * 0.08 || 1; yr = [a - p, b + p]; }
+  const lx = a => o.logx ? Math.log10(a) : a;
+  const sx = v => m.l + (lx(v) - lx(xr[0])) / (lx(xr[1]) - lx(xr[0])) * (W - m.l - m.r);
+  const sy = v => H - m.b - (v - yr[0]) / (yr[1] - yr[0]) * (H - m.t - m.b);
+  const xt = o.logx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(xr[0])); e <= Math.floor(Math.log10(xr[1])); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(xr[0], xr[1], 6);
+  const yt = niceTicks(yr[0], yr[1], 5);
+  let g = '';
+  yt.forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:var(--grid)" stroke-width="1"/><text x="${m.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  xt.forEach(v => { g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)" stroke-width="1"/><text x="${sx(v)}" y="${H - m.b + 15}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--line)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line)"/>`;
+  if (o.xl) g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11.5" style="fill:var(--muted)">${o.xl}</text>`;
+  if (o.yl) g += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11.5" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" style="fill:var(--muted)">${o.yl}</text>`;
+  (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
+  let paths = '';
+  o.series.forEach(s => {
+    const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
+    for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
+    paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  });
+  const wrap = h('div', { class: 'pbox' });
+  if (o.title) wrap.append(h('p', { class: 'pt' }, o.title));
+  wrap.append(h('div', { class: 'leg', html: o.series.filter(s => s.l).map(s => `<span><i class="${s.dash ? 'd' : ''}" style="border-color:${s.c}"></i>${s.l}</span>`).join('') }));
+  const holder = h('div'); holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title || 'Tracé'}"><defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g><line class="cur" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--fg)" stroke-width="1" opacity="0"/></svg>`;
+  const svg = holder.firstChild, cur = svg.querySelector('.cur'), ro = h('div', { class: 'ro' }, 'Survolez le tracé pour lire les valeurs.');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    if (px < m.l || px > W - m.r) return;
+    const f = (px - m.l) / (W - m.l - m.r); const xv = o.logx ? Math.pow(10, lx(xr[0]) + f * (lx(xr[1]) - lx(xr[0]))) : xr[0] + f * (xr[1] - xr[0]);
+    cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('opacity', '.5');
+    const parts = [(o.xn || 't') + ' = ' + fm(xv, o.logx ? 2 : 3)];
+    o.series.forEach(s => { if (!s.l) return; let lo = 0, hi = s.x.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.x[mid] < xv) lo = mid; else hi = mid; } const k = Math.abs(s.x[lo] - xv) < Math.abs(s.x[hi] - xv) ? lo : hi; parts.push(s.l.replace(/ \(.*\)/, '') + ' = ' + fm(s.y[k], 2)); });
+    ro.textContent = parts.join(' · ');
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', () => cur.setAttribute('opacity', '0'));
+  wrap.append(holder.firstChild, ro); return wrap;
+}
+
+function blk(x, y, w, hh, t, kind) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="7" style="fill:var(--panel2);stroke:${col}" stroke-width="2"/>` + t.split('|').map((l, i, a) => `<text x="${x + w / 2}" y="${y + hh / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" font-size="12" style="fill:var(--fg)">${l}</text>`).join('');
+}
+function arrow(x1, y1, x2, y2, kind, lab) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col}" stroke-width="2"/><path d="M${x2} ${y2} l${x2 > x1 ? -7 : x2 < x1 ? 7 : -4} ${y2 > y1 ? -7 : y2 < y1 ? 7 : -4} m0 0" fill="none"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="3" style="fill:${col}"/>` + (lab ? (x1 === x2 ? `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" font-size="11" style="fill:var(--muted)">${lab}</text>` : `<text x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${lab}</text>`) : '');
+}
+/* ---------- schéma cinématique et vue de dessus (à gauche : 1,333 px/mm ; à droite : 1,35 px/mm) ---------- */
+const COL = { mot: '#c98a00', roue: '#2e9d57', hub: '#3b63d6', sat: '#c03fb5', out: '#d2372c', lent: '#1597ad' };
+function robotSvg(o) {
+  const E = 1.333, X0 = 177, e = exc() * E, rc = DENTS.m * DENTS.zc / 2 * E, rs = DENTS.m * DENTS.zs / 2 * E, c = Math.cos(o.th), xa = X0 + e * c, ph = lamS() * o.th, H = 1.1, yB = 372, yy = z => yB - z * H;
+  const T = (x, y, t, col, an) => `<text x="${x}" y="${y}" font-size="12" text-anchor="${an || 'start'}" style="fill:${col || 'var(--muted)'}">${t}</text>`;
+  const L = (d, col, w, x) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w || 2.4}" stroke-linecap="round" ${x || ''}/>`;
+  const F = (d, w) => `<path d="${d}" fill="none" style="stroke:var(--fg)" stroke-width="${w || 2}" stroke-linejoin="round"/>`;
+  const hach = (x, y, n, dx) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + k * 6} ${y} l${dx || -5} 6 `; return F(d, 1.1); };
+  const palier = (x, y, v) => v ? F(`M${x - 5} ${y - 9} V${y + 9} M${x + 5} ${y - 9} V${y + 9}`, 2) + F(`M${x + 5} ${y} h9`, 1.4) + hach(x + 14, y - 3, 1) : F(`M${x - 9} ${y - 5} H${x + 9} M${x - 9} ${y + 5} H${x + 9}`, 2) + F(`M${x} ${y + 5} v7`, 1.4) + hach(x - 3, y + 12, 2);
+  const pr = OUTILS[o.outil].p, k = Math.max(0.06, Math.abs(Math.cos(ph))), cont = pr.map(q => [xa + q[1] * E * k, yy(q[0])]).concat(pr.slice().reverse().map(q => [xa - q[1] * E * k, yy(q[0])]));
+  const bolD = BOL.map(q => [q[1] * E, yy(q[0] - JEU)]), bolP = 'M' + bolD.slice().reverse().map(q => (X0 - q[0]) + ' ' + q[1]).join(' L') + ' L' + bolD.map(q => (X0 + q[0]) + ' ' + q[1]).join(' L');
+  /* vue de dessus */
+  const S = 1.35, cx = 596, cy = 200, U = p => (cx + p[0] * S).toFixed(1) + ' ' + (cy - p[1] * S).toFixed(1), C = [exc() * c, exc() * Math.sin(o.th)], M = pointM(o.th, o.rho, o.ph0), v = vitM(o.th, o.rho, o.N * TR, o.ph0), vn = Math.hypot(v[0], v[1]);
+  const n = 420, tr = []; for (let j = 0; j <= n; j++) tr.push(U(pointM(o.th - (o.trace || 2) * 2 * Math.PI * j / n, o.rho, o.ph0)));
+  const r = Math.max(...pr.map(q => q[1])), a = ph + (o.ph0 || 0), P1 = [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)], P2 = [C[0] - r * Math.cos(a), C[1] - r * Math.sin(a)], vt = [M[0] + v[0] * 45, M[1] + v[1] * 45];
+  const cer = (p, R, st) => `<circle cx="${(cx + p[0] * S).toFixed(1)}" cy="${(cy - p[1] * S).toFixed(1)}" r="${(R * S).toFixed(1)}" fill="none" ${st}/>`;
+  return `<svg viewBox="0 0 760 408" role="img" aria-label="Schéma cinématique du robot pâtissier et vue de dessus du bol">
+  <path d="${bolP}" fill="none" style="stroke:var(--c5)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M${cont.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L')} Z" fill="${COL.out}" fill-opacity=".16" stroke="${COL.out}" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="300" y="28" width="62" height="40" rx="4" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2.4"/>${T(331, 53, 'M', COL.mot, 'middle')}${F('M331 68 v9')}${hach(322, 77, 4)}
+  ${L('M300 48 H204', COL.mot)}<rect x="205" y="42" width="40" height="12" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2"/>${L('M210 54 l5 -12 M218 54 l5 -12 M226 54 l5 -12 M234 54 l5 -12', COL.mot, 1.3)}${palier(272, 48)}
+  ${L('M225 58 V100 M195 58 H255 M195 53 v10 M255 53 v10', COL.roue)}${palier(225, 79, true)}${L('M213 100 H237 M213 95 v10 M237 95 v10', COL.roue)}
+  ${L(`M${X0} 100 V188 M141 100 H213 M141 95 v10 M213 95 v10`, COL.hub)}${palier(X0, 152, true)}
+  ${L('M165 116 H189 L183 122 H171 Z', COL.hub, 2)}${L('M160 118 V146 L166 142 V122 Z M160 132 H46 M52 125 v14', COL.lent)}${palier(100, 132)}
+  ${L(`M${X0} 188 H${xa.toFixed(1)}`, COL.hub, 3)}${F(`M${(xa - 5).toFixed(1)} 180 v17 M${(xa + 5).toFixed(1)} 180 v17`, 0)}${L(`M${(xa - 5).toFixed(1)} 180 v16 M${(xa + 5).toFixed(1)} 180 v16`, COL.hub, 2)}
+  ${L(`M${xa.toFixed(1)} 176 V${yy(120)}`, COL.out, 2.6)}${L(`M${(xa - rs * 1).toFixed(1)} 212 H${(xa + rs).toFixed(1)} M${(xa - rs).toFixed(1)} 207 v10 M${(xa + rs).toFixed(1)} 207 v10`, COL.sat, 2.6)}
+  ${F(`M${X0 + rc} 206 v12 M${X0 + rc} 212 h14 M${X0 - rc} 206 v12 M${X0 - rc} 212 h-14`, 2.4)}${hach(X0 + rc + 14, 209, 2, 5)}${hach(X0 - rc - 20, 209, 2)}
+  ${T(368, 44, 'moteur 1', COL.mot)}${T(262, 40, 'vis', COL.mot, 'end')}${T(262, 92, 'roue 2 et pignon 3', COL.roue)}${T(150, 92, 'roue 4', COL.hub, 'end')}${T(8, 118, 'sortie lente 6', COL.lent)}${T(262, 190, 'couronne 0 (fixe)', 'var(--fg)')}${T(262, 176, 'porte-satellite 4', COL.hub)}${T(330, 216, 'satellite et outil 5', COL.sat)}${T(8, 396, 'schéma cinématique, vu de côté')}
+  ${cer([0, 0], 110, 'style="stroke:var(--c5)" stroke-width="2.5"')}${cer([0, 0], DENTS.m * DENTS.zc / 2, 'style="stroke:var(--fg)" stroke-width="1.5" stroke-dasharray="4 3"')}${cer(C, DENTS.m * DENTS.zs / 2, `stroke="${COL.sat}" stroke-width="2"`)}
+  <path d="M${tr.join(' L')}" fill="none" stroke="${COL.lent}" stroke-width="1.4" opacity=".8"/>
+  ${L(`M${U([0, 0])} L${U(C)}`, COL.hub, 4)}${L(`M${U(P1)} L${U(P2)}`, COL.out, 5, 'opacity=".55"')}
+  <circle cx="${cx}" cy="${cy}" r="4.5" style="fill:var(--bg)" stroke="${COL.hub}" stroke-width="2.2"/><circle cx="${U(C).split(' ')[0]}" cy="${U(C).split(' ')[1]}" r="4" style="fill:var(--bg)" stroke="${COL.sat}" stroke-width="2.2"/>
+  ${L(`M${U(M)} L${U(vt)}`, 'var(--ok)', 0)}<path d="M${U(M)} L${U(vt)}" fill="none" style="stroke:var(--ok)" stroke-width="2.6" marker-end="url(#fv)"/><circle cx="${U(M).split(' ')[0]}" cy="${U(M).split(' ')[1]}" r="4.5" style="fill:var(--ok)"/>
+  <defs><marker id="fv" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 L8 4 L0 8 Z" style="fill:var(--ok)"/></marker></defs>
+  ${T(cx - 8, cy + 18, 'O', 'var(--fg)', 'end')}${T(+U(C).split(' ')[0] + 8, +U(C).split(' ')[1] - 7, 'A', 'var(--fg)')}${T(+U(M).split(' ')[0] + 8, +U(M).split(' ')[1] + 15, 'M', 'var(--ok)')}${T(446, 396, 'vue de dessus · V(M/0) = ' + fm(vn, 2) + ' m/s', 'var(--ok)')}</svg>`;
+}
+function csvBtn(get, lab) { return h('button', { class: 'btn', type: 'button', onclick: () => { const csv = get(), ok = () => toast('Mesures copiées : collez-les dans un fichier .csv'), non = () => openDlg('Mesures à copier', h('pre', { class: 'code' }, csv)); try { navigator.clipboard.writeText(csv).then(ok, non); } catch (e) { non(); } } }, lab || 'Copier les mesures (CSV)'); }
+const lignes = (t, ...c) => t + '\n' + c[0].map((_, k) => c.map(x => +x[k].toFixed(4)).join(';')).join('\n');
+const tableau = (tt, li) => h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, tt.map(x => h('th', null, x)))), h('tbody', null, li.map(l => h('tr', null, l.map((c, i) => h('td', i ? { class: 'm' } : null, c)))))));
+const verdictTag = ok => h('span', { class: 'tag ' + (ok ? 'doc' : 'cal') }, ok ? 'respecté' : 'non respecté');
+
+/* ================= Atelier 1 : le système ================= */
+const S1 = { th: 0.6, N: 60, outil: 'K', rho: 70 };
+const PARAMS = [
+  ['Appareil', 'Kenwood kMix, 1000 W, bol de 5 L, masse 9,26 kg ; 38,5 × 24 × 35,5 cm', 'cat', 'fiche Kenwood KMX750'],
+  ['Moteur', 'à charbons et collecteur, 1000 W, 19 000 tr/min annoncés, sur le réseau 230 V', 'cat', 'pièce détachée KW716679'],
+  ['Réducteur', 'bridé sur le moteur : une vis entraîne une roue primaire de 40 dents (diamètre 45 mm), puis un arbre vertical porte le planétaire', 'cat', 'procédure de démontage KMX750 ; pièce KW710638'],
+  ['Capteur de vitesse', 'capteur à effet Hall et bague magnétique sur l’arbre du moteur', 'cat', 'procédure de démontage ; dépannage sur forum'],
+  ['Mouvement', 'vis sans fin, train épicycloïdal, sortie lente séparée', 'doc', 'témoignages d’oral ; fiche Kenwood pour le mouvement planétaire'],
+  ['Nombre de filets de la vis', 'z1 = 2', 'cal', 'non publié'],
+  ['Second étage', 'z3 = 17, z4 = 51', 'cal', 'non publié ; agencement choisi pour respecter la position des arbres'],
+  ['Sortie lente', 'couple conique 20 / 40 dents', 'cal', 'non publié'],
+  ['Train épicycloïdal', 'couronne fixe 60 dents, satellite 21 dents, module 1,5 mm', 'cal', 'non publié'],
+  ['Outils et bol', 'profils en 7 points, garde de 4 mm au fond', 'cal', 'estimés à partir du volume de 5 L'],
+  ['Modèle électrique', 'R = 8 Ω, K = 0,2 V·s/rad, L = 30 mH, 300 V et 6 A au plus', 'cal', 'moteur traité comme une machine à courant continu, avec des valeurs compatibles avec 1000 W'],
+  ['Frottements et inertie', 'sec 20 mN·m, visqueux 2·10⁻⁵ N·m·s, Jeq = 2,01·10⁻⁴ kg·m²', 'cal', 'ordres de grandeur'],
+  ['Rendements', 'vis 0,70 ; engrenages 0,96 ; couple conique 0,95', 'cal', 'valeurs usuelles'],
+  ['Couples résistants des pâtes', 'de 0,1 à 11 N·m sur le porte-satellite', 'cal', 'ordres de grandeur compatibles avec la puissance du moteur']
+];
+const EDIT = [
+  ['Filets de la vis z1', () => DENTS.z1, v => { DENTS.z1 = v; }], ['Dents de la roue z2', () => DENTS.z2, v => { DENTS.z2 = v; }], ['Dents du pignon z3', () => DENTS.z3, v => { DENTS.z3 = v; }], ['Dents de la roue z4', () => DENTS.z4, v => { DENTS.z4 = v; }], ['Dents du pignon conique z5', () => DENTS.z5, v => { DENTS.z5 = v; }], ['Dents de la roue conique z6', () => DENTS.z6, v => { DENTS.z6 = v; }],
+  ['Dents de la couronne zc', () => DENTS.zc, v => { if (v > DENTS.zs) DENTS.zc = v; }], ['Dents du satellite zs', () => DENTS.zs, v => { if (v < DENTS.zc) DENTS.zs = v; }], ['Module du train épicycloïdal (mm)', () => DENTS.m, v => { DENTS.m = v; }],
+  ['Résistance R (Ω)', () => P.R, v => { P.R = v; }], ['Constante K (V·s/rad)', () => P.K, v => { P.K = v; }], ['Inductance L (mH)', () => P.L * 1000, v => { P.L = Math.max(v, 1) / 1000; }], ['Inertie du moteur (10⁻⁶ kg·m²)', () => P.J * 1e6, v => { P.J = v * 1e-6; }], ['Couple de frottement sec (mN·m)', () => P.Cs * 1000, v => { P.Cs = v / 1000; }], ['Frottement visqueux (10⁻⁶ N·m·s)', () => P.f * 1e6, v => { P.f = v * 1e-6; }]
+];
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: () => { home(); if (api.viser) api.viser(m.cible); } }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    api.viser = (c, o) => { tgt.set(...c); if (o) Object.assign(orb, o); };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* indice de la valeur d'un tableau la plus proche de v */
+const procheDe = (a, v) => a.reduce((b, x, i) => Math.abs(x - v) < Math.abs(a[b] - v) ? i : b, 0);
+/* valeur interpolée dans un tableau échantillonné à pas constant */
+const lire = (a, dt, t) => { const u = clamp(t / dt, 0, a.length - 1), k = Math.min(Math.floor(u), a.length - 2); return a[k] + (u - k) * (a[k + 1] - a[k]); };
+/* ---------- robot pâtissier en 3D (1 unité = 50 mm ; axe du bol en x = z = 0 ; y vers le haut) ---------- */
+const A3 = { ouvert: false }; let vue3 = null;
+const spec3 = {
+  aria: 'Maquette 3D animée du robot pâtissier : l’outil tourne sur lui-même pendant que son axe tourne autour de l’axe du bol', cible: [1.0, 3.3, 0], yaw: -0.62, pitch: 0.24, dist: 16,
+  vitesse: 0.2, vitesses: [[1, 'Vitesse réelle'], [0.2, 'Ralenti ×5'], [0.05, 'Ralenti ×20'], [0.01, 'Ralenti ×100']],
+  step(dt) { S1.th += S1.N * TR * dt; },
+  hud: () => 'moteur         ' + fm(S1.N * rp(), 0) + ' tr/min\nporte-satellite ' + fm(S1.N, 0) + ' tr/min\noutil          ' + fm(S1.N * lamS(), 0) + ' tr/min\nsortie lente   ' + fm(S1.N * DENTS.z5 / DENTS.z6, 0) + ' tr/min',
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group, barre, sph } = k;
+    const acier = mat(0xcfd4d9, { metalness: 0.45, roughness: 0.28 }), alu = mat(0xdfe3e7), noir = mat(0x24282d), laiton = mat(0xd0a13a, { metalness: 0.4 }), cuivre = mat(0xc9722b), vert = mat(0x2e9d57), bleu = mat(0x3b63d6), rose = mat(0xc03fb5), cyan = mat(0x1597ad), rouge = mat(0xb9342c, { metalness: 0.15, roughness: 0.4 }), coque = mat(0xb9342c, { metalness: 0.15, roughness: 0.4, transparent: true, side: T.DoubleSide }), gris = mat(0x8b939b);
+    /* roue dentée d'axe y ; dents centrées sur l'angle 0 ; int : couronne à denture intérieure de rayon extérieur int */
+    const dents = (r, z, dec, c) => { const p = [], s = 2 * Math.PI / z, a = c / 2; for (let i = 0; i < z; i++) { const t = i * s + (dec || 0); [[-0.27, -1], [-0.14, 1], [0.14, 1], [0.27, -1]].forEach(q => { const R = r + a * q[1], x = t + q[0] * s; p.push(new T.Vector2(R * Math.cos(x), R * Math.sin(x))); }); } return p; };
+    const roue = (r, z, ep, mt, int) => { let s; if (int) { s = new T.Shape(); s.absarc(0, 0, int, 0, 2 * Math.PI, false); s.holes.push(new T.Path(dents(r, z, Math.PI / z, -0.06 * r / 0.5))); } else s = new T.Shape(dents(r, z, 0, Math.min(0.06, 4 * r / z))); const g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false, curveSegments: 48 }); g.translate(0, 0, -ep / 2); g.rotateX(-Math.PI / 2); return new T.Mesh(g, mt); };
+    const arrondi = (a, b, r) => { const s = new T.Shape(), x = a / 2, y = b / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; };
+    const bloc = (sh, l, mt, dir) => { const g = new T.ExtrudeGeometry(sh, { depth: l, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 4 }); g.translate(0, 0, -l / 2); if (dir === 'x') g.rotateY(Math.PI / 2); else g.rotateX(-Math.PI / 2); return new T.Mesh(g, mt); };
+    /* bâti : socle, colonne, tête */
+    add(bloc(arrondi(7.3, 3.9, 0.8), 0.4, rouge, 'y'), null, 1.3, 0.27, 0); add(bloc(arrondi(1.9, 2.2, 0.5), 4.1, rouge, 'y'), null, 3.95, 2.6, 0);
+    const tete = add(bloc(arrondi(2.35, 2.05, 0.55), 6.6, coque, 'x'), null, 1.65, 5.85, 0); tete.renderOrder = 5;
+    add(cyl(0.36, 0.3, 'z', noir), null, 3.95, 3.9, 1.25); add(box(0.05, 0.25, 0.02, alu), null, 3.95, 4.02, 1.42);
+    [[-1.6, 1.4], [-1.6, -1.4], [4.2, 1.4], [4.2, -1.4]].forEach(p => add(cyl(0.22, 0.12, 'y', noir), null, p[0], 0, p[1]));
+    k.sol(-0.06, 16);
+    /* moteur : stator, rotor, vis à deux filets, bague magnétique et capteur à effet Hall */
+    const yv = 6.2; add(cyl(0.72, 1.7, 'x', mat(0x6f7780), true), null, 2.6, yv, 0); [0, 1, 2, 3].forEach(i => { const b = add(box(1.5, 0.12, 0.34, cuivre), null, 2.6, yv, 0); b.position.y += 0.62 * Math.cos(i * Math.PI / 2); b.position.z = 0.62 * Math.sin(i * Math.PI / 2); b.rotation.x = i * Math.PI / 2; });
+    const rot = group(); rot.position.set(0, yv, 0); add(cyl(0.05, 4.1, 'x', acier), rot, 2.05, 0, 0); add(cyl(0.42, 1.4, 'x', gris), rot, 2.6, 0, 0); for (let i = 0; i < 6; i++) { const b = add(box(1.42, 0.06, 0.16, cuivre), rot, 2.6, 0.42 * Math.cos(i * Math.PI / 3), 0.42 * Math.sin(i * Math.PI / 3)); b.rotation.x = i * Math.PI / 3; }
+    add(cyl(0.2, 0.3, 'x', laiton), rot, 3.75, 0, 0); add(cyl(0.17, 0.08, 'x', mat(0x6b3f22)), rot, 1.35, 0, 0); add(cyl(0.6, 0.12, 'x', noir), rot, 4.05, 0, 0);
+    add(cyl(0.075, 0.8, 'x', acier), rot, 0.4, 0, 0); [0, Math.PI].forEach(d => { const f = k.filet(0.085, 0.78, 0.1414, 0.02, laiton, d); f.position.x = 0.01; rot.add(f); });
+    const hall = add(box(0.12, 0.1, 0.24, noir), null, 1.35, yv + 0.27, 0); add(box(0.5, 0.03, 0.4, vert), null, 1.45, yv + 0.34, 0);
+    /* roue primaire et pignon, arbre vertical */
+    const cw = [0.4, -0.55], beta = Math.atan2(0.55, 0.4), inter = group(); inter.position.set(cw[0], 0, cw[1]); add(roue(0.45, 40, 0.2, laiton), inter, 0, yv, 0); add(cyl(0.05, 0.75, 'y', acier), inter, 0, 6.05, 0); add(roue(0.17, 17, 0.14, vert), inter, 0, 5.92, 0);
+    const hub = group(); add(roue(0.51, 51, 0.12, bleu), hub, 0, 5.92, 0); add(cyl(0.08, 1.7, 'y', acier), hub, 0, 5.2, 0); add(cyl(0.14, 0.12, 'y', bleu, false, 0.24), hub, 0, 5.7, 0);
+    /* sortie lente à l'avant */
+    const lent = group(); lent.position.set(0, 5.3, 0); add(cyl(0.44, 0.1, 'x', cyan, false, 0.34), lent, -0.27, 0, 0); add(cyl(0.07, 1.5, 'x', acier), lent, -1.0, 0, 0); add(cyl(0.2, 0.14, 'x', cyan), lent, -1.78, 0, 0); add(box(0.06, 0.32, 0.08, acier), lent, -1.87, 0, 0); add(cyl(0.34, 0.12, 'x', noir, true), null, -1.76, 5.3, 0);
+    /* train épicycloïdal */
+    const u = 1 / 50, e0 = exc() * u, zc = Math.round(DENTS.zc), zs = Math.round(DENTS.zs), rc = DENTS.m * zc / 2 * u, rs = DENTS.m * zs / 2 * u;
+    add(roue(rc, zc, 0.18, gris, rc + 0.14), null, 0, 4.62, 0); add(cyl(rc + 0.1, 0.12, 'y', acier), hub, 0, 4.42, 0); add(cyl(0.16, 0.2, 'y', acier), hub, e0, 4.3, 0);
+    const sat = group(); add(roue(rs, zs, 0.16, rose), sat, 0, 4.62, 0); add(cyl(0.07, 1.5, 'y', acier), sat, 0, 3.95, 0); add(cyl(0.12, 0.35, 'y', acier), sat, 0, 3.4, 0);
+    /* outils : contour relevé sur les profils du jumeau */
+    const yb = 0.75, y0 = yb + JEU * u, outils = {}, tube = (pts, r, mt, f) => new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, !!f, 'catmullrom', 0.25), 90, r, 8, !!f), mt);
+    Object.keys(OUTILS).forEach(n => { const g = group(sat), p = OUTILS[n].p.map(q => [q[1] * u, y0 + q[0] * u]); outils[n] = g;
+      if (n === 'K') { add(tube(p.map(q => V(q[0], q[1])).concat(p.slice().reverse().map(q => V(-q[0], q[1]))), 0.075, alu, true), g); g.add(barre(V(-0.62, y0 + 0.12), V(-0.62, y0 + 2.28), 0.06, alu), barre(V(-0.6, y0 + 1.15), V(1.1, y0 + 2.05), 0.06, alu), barre(V(-0.2, y0 + 1.35), V(1.05, y0 + 0.45), 0.06, alu)); }
+      if (n === 'fouet') for (let i = 0; i < 6; i++) { const w = tube(p.map(q => V(q[0], q[1])).concat(p.slice().reverse().map(q => V(-q[0], q[1]))), 0.022, acier, true); w.rotation.y = i * Math.PI / 6; g.add(w); }
+      if (n === 'crochet') { const c = []; for (let i = 0; i <= 24; i++) { const z = 120 * (1 - i / 24), a = i / 24 * 2 * Math.PI * 1.1, r = interp(OUTILS.crochet.p, z) * u * 0.9; c.push(V(r * Math.cos(a), y0 + z * u, r * Math.sin(a))); } g.add(tube(c, 0.1, alu)); } });
+    /* bol, préparation, trace du point M */
+    const prof = (H, d) => { const v = [new T.Vector2(0.001, 0)]; BOL.forEach(q => { if (q[0] < H) v.push(new T.Vector2(q[1] * u - d, q[0] * u)); }); v.push(new T.Vector2(interp(BOL, H) * u - d, H * u)); return v; };
+    const pate = new T.Mesh(new T.LatheGeometry(prof(80, 0.03).concat([new T.Vector2(0.001, 80 * u)]), 64), new T.MeshStandardMaterial({ color: 0xf0d9a4, transparent: true, opacity: 0.5, roughness: 0.9, depthWrite: false, side: T.DoubleSide })); add(pate, null, 0, yb + 0.02, 0); pate.renderOrder = 2;
+    const bol = new T.Mesh(new T.LatheGeometry(prof(160, 0), 72), new T.MeshStandardMaterial({ color: 0xaeb8c2, metalness: 0.4, roughness: 0.25, transparent: true, opacity: 0.3, side: T.DoubleSide, depthWrite: false })); add(bol, null, 0, yb, 0); bol.renderOrder = 3; const bord = new T.Mesh(new T.TorusGeometry(2.2, 0.04, 10, 80), acier); bord.rotation.x = Math.PI / 2; add(bord, null, 0, yb + 3.2, 0); add(cyl(1.0, 0.26, 'y', acier), null, 0, yb - 0.14, 0);
+    add(tube([V(0, 3.6, 2.18), V(0, 3.55, 2.8), V(0, 2.4, 2.85), V(0, 1.9, 2.1)], 0.07, acier), null);
+    const NT = 360, buf = new Float32Array(3 * NT), tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(buf, 3)); const trace = new T.Line(tg, new T.LineBasicMaterial({ color: 0x0f7f95 })); trace.frustumCulled = false; k.scene.add(trace); const pm = add(sph(0.085, mat(0x1e9a3a)), null);
+    const O = (p, x, y, z) => add(new T.Object3D(), p, x, y, z); let op = 1;
+    /* les légendes des pièces intérieures ne s'affichent que tête ouverte */
+    const dedans = [['moteur', V(2.7, 7.25, 0)], ['vis sans fin', V(0.75, 6.62, 0.2)], ['roue primaire', V(0.6, 6.5, -1.0)], ['capteur à effet Hall', V(1.5, 6.95, 0)], ['couronne fixe', V(1.25, 4.62, 0.4)]], sl = O(sat, 0, 4.75, 0), yd = dedans.map(l => l[1].y);
+    return {
+      update() {
+        const t = S1.th, psi = beta + Math.PI + Math.PI / 17 - 3 * (t - beta), a = lamS() * t;
+        hub.rotation.y = t; inter.rotation.y = psi; rot.rotation.x = -20 * psi; lent.rotation.x = t * DENTS.z5 / DENTS.z6; sat.position.set(e0 * Math.cos(t), 0, -e0 * Math.sin(t)); sat.rotation.y = a;
+        Object.keys(outils).forEach(n => { outils[n].visible = n === S1.outil; });
+        const ys = yb + 82 * u + 0.02; for (let i = 0; i < NT; i++) { const q = pointM(t - i / (NT - 1) * 4 * Math.PI, S1.rho); buf[3 * i] = q[0] * u; buf[3 * i + 1] = ys; buf[3 * i + 2] = -q[1] * u; } tg.attributes.position.needsUpdate = true; pm.position.set(buf[0], ys, buf[2]);
+        op += ((A3.ouvert ? 0.1 : 1) - op) * 0.2; dedans.forEach((l, i) => { l[1].y = A3.ouvert ? yd[i] : 500; }); sl.position.y = A3.ouvert ? 4.75 : 500; coque.opacity = op; coque.depthWrite = op > 0.9;
+      },
+      labels: [...dedans, ['satellite', sl], ['outil', O(sat, 0, 2.6, 0)], ['sortie lente', V(-2.1, 5.55, 0)], ['point M', pm], ['bol', V(-1.9, 1.5, 1.6)], ['commande de vitesse', V(4.0, 3.45, 1.4)]]
+    };
+  }
+};
+function mount1(root) {
+  root.append(h('h2', null, 'Le robot pâtissier et son jumeau'),
+    h('p', null, 'Le support est un robot de cuisine Kenwood kMix instrumenté. Son outil suit un mouvement planétaire : il tourne sur lui-même pendant que son axe tourne autour de l’axe du bol. Une régulation maintient la vitesse quand la pâte résiste. L’épreuve pose deux types de questions : ', h('b', null, 'le mouvement et la vitesse de l’outil respectent-ils le cahier des charges ? peut-on réduire la consommation en agissant sur la consigne ?')));
+  if (!vue3) {
+    vue3 = maquette3D(spec3);
+    const bO = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onclick: () => { A3.ouvert = !A3.ouvert; bO.setAttribute('aria-pressed', A3.ouvert ? 'true' : 'false'); bO.textContent = A3.ouvert ? 'Refermer la tête' : 'Voir la transmission'; if (vue3.viser) { if (A3.ouvert) vue3.viser([0.5, 5.4, 0], { yaw: -0.5, pitch: 0.3, dist: 6.6 }); else vue3.viser(spec3.cible, { yaw: spec3.yaw, pitch: spec3.pitch, dist: spec3.dist }); } } }, 'Voir la transmission'); vue3.bar.append(bO);
+  }
+  root.append(h('h3', null, 'Le système en mouvement'), h('p', { class: 'small' }, 'La courbe bleue est la trajectoire du point M sur deux tours du porte-satellite. À vitesse réelle, la vis du moteur tourne trop vite pour être suivie à l’œil : choisissez le ralenti ×100 pour la voir entraîner la roue. L’agencement intérieur est une maquette de principe : les dentures autres que les 40 dents de la roue primaire ne sont pas publiées.'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div'), draw = () => {
+    arm.innerHTML = robotSvg(S1); info.innerHTML = ''; const b = vBornes(S1.rho, S1.N * TR), v = vitM(S1.th, S1.rho, S1.N * TR);
+    info.append(stats([['Moteur', fm(S1.N * rp(), 0) + ' tr/min'], ['Porte-satellite', fm(S1.N, 0) + ' tr/min'], ['Outil par rapport au bâti', fm(S1.N * lamS(), 1) + ' tr/min'], ['Sortie lente', fm(S1.N * DENTS.z5 / DENTS.z6, 1) + ' tr/min'], ['Vitesse de M', fm(Math.hypot(v[0], v[1]), 2) + ' m/s'], ['Bornes de cette vitesse', fm(b[0], 2) + ' à ' + fm(b[1], 2) + ' m/s']]));
+  };
+  const rmax = () => Math.max(...OUTILS[S1.outil].p.map(q => q[1])), ct = sld('Position du porte-satellite θ', 0, 360, 1, 0, v => fm(v, 0) + ' °', v => { vue3.setPlay(false); S1.th = v * D2R + 2 * Math.PI * Math.floor(S1.th / 2 / Math.PI); draw(); });
+  spec3.sync2 = () => { const d = (S1.th / D2R) % 360; setSld(ct, d, fm(d, 0) + ' °'); draw(); };
+  const cr = sld('Distance AM', 0, 70, 0.25, S1.rho, v => fm(v, 1) + ' mm', v => { S1.rho = Math.min(v, rmax()); draw(); });
+  const chips = h('div', { class: 'chips' }, Object.keys(OUTILS).map(n => h('button', { class: 'chip' + (S1.outil === n ? ' on' : ''), type: 'button', onclick: ev => { S1.outil = n; S1.rho = rmax(); setSld(cr, S1.rho, fm(S1.rho, 1) + ' mm'); [...chips.children].forEach(b => b.classList.toggle('on', b === ev.currentTarget)); draw(); } }, OUTILS[n].nm)));
+  root.append(chips, h('div', { class: 'opts' }, sld('Vitesse du porte-satellite', 10, 200, 5, S1.N, v => v + ' tr/min', v => { S1.N = v; draw(); }), ct, cr), vue3.bar, vue3.el, h('p', { class: 'small' }, 'Schéma au même instant que la maquette. O est l’axe du bol, A l’axe de l’outil et M un point de l’outil. La flèche verte est la vitesse de M.'), arm, info);
+  draw(); spec3.sync2(); vue3.start();
+  root.append(h('h3', null, 'Chaînes d’information et d’énergie'));
+  const dg = h('div', { class: 'pbox' }); dg.innerHTML = `<svg viewBox="0 0 880 250" role="img" aria-label="Schéma-blocs du robot pâtissier" style="width:100%;height:auto">
+  ${blk(10, 30, 150, 50, 'Consigne|molette ou logiciel', 'i')}${blk(200, 30, 150, 50, 'Correcteur PI|de vitesse', 'i')}${blk(390, 30, 150, 50, 'Mesure de vitesse|capteur à effet Hall', 'i')}
+  ${blk(10, 150, 130, 50, 'Réseau 230 V', 'e')}${blk(185, 150, 130, 50, 'Variateur|électronique', 'e')}${blk(360, 150, 130, 50, 'Moteur à|collecteur', 'e')}${blk(535, 150, 150, 50, 'Vis sans fin|et engrenages', 'e')}${blk(730, 150, 140, 50, 'Train épicycloïdal|et outil', 'e')}${blk(730, 30, 140, 50, 'Sortie lente|accessoires', 'e')}
+  ${arrow(160, 55, 200, 55, 'i')}${arrow(390, 55, 350, 55, 'i')}${arrow(140, 175, 185, 175, 'e')}${arrow(315, 175, 360, 175, 'e')}${arrow(490, 175, 535, 175, 'e')}${arrow(685, 175, 730, 175, 'e')}${arrow(660, 150, 730, 65, 'e')}${arrow(250, 80, 250, 150, 'i', 'commande')}${arrow(440, 150, 440, 80, 'i', 'vitesse du moteur')}
+  <text x="10" y="232" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="190" y="232" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie</text></svg>`;
+  root.append(dg, h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = témoignages d’oral ; fabricant = fiche Kenwood, procédure de démontage ou pièce détachée du modèle du commerce ; calé = choisi par l’auteur de cette page. Le système instrumenté du concours peut différer du modèle du commerce.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, p[2] === 'doc' ? 'documenté' : p[2] === 'cat' ? 'fabricant' : 'calé')), h('td', { class: 'small' }, p[3])))))));
+  root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Si vous avez accès au système ou à son dossier technique, saisissez les valeurs réelles : les calculs et le schéma 2D se mettent à jour. Les engrenages de la maquette 3D gardent leur dessin.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('tbody', null, EDIT.map(e => { const inp = h('input', { type: 'number', step: 'any', value: +e[1]().toPrecision(4), 'aria-label': e[0] }); inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v) && v > 0) { e[2](v); toast('Valeur enregistrée : ' + e[0]); draw(); } inp.value = +e[1]().toPrecision(4); }); return h('tr', null, h('td', null, e[0]), h('td', null, inp)); })))));
+}
+WORKSHOPS.push({ id: 's1', title: 'Le système', hint: 'Observez le mouvement planétaire, ouvrez la tête et repérez l’origine de chaque paramètre.', mount: mount1, reset: () => { Object.assign(S1, { N: 60, outil: 'K', rho: 70 }); if (vue3) vue3.setPlay(true); } });
+
+/* ================= Atelier 2 : rapports et vitesse d'un point ================= */
+const S2 = { th: 0, N: 60, rho: 70, trace: 7, outil: 'K', vmin: 0.5 };
+function mount2(root) {
+  root.append(h('h2', null, 'Rapports de réduction et vitesse de l’outil'),
+    h('p', null, 'Trois étages séparent le moteur de l’outil : la roue et vis sans fin, un engrenage simple, puis le train épicycloïdal. La relation de Willis donne la rotation propre de l’outil ; la composition des vitesses donne ensuite la vitesse de chacun de ses points.'));
+  const tab = h('div'), arm = h('div', { class: 'pbox armbox' }), box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm2' });
+  const releve = () => { const T = 60 / S2.N * 2, n = 80, t = [], x = [], y = []; for (let k = 0; k <= n; k++) { const s = T * k / n, p = pointM(s * S2.N * TR, S2.rho); t.push(s); x.push(p[0]); y.push(p[1]); } return lignes('t_s;x_mm;y_mm', t, x, y); };
+  const draw = () => {
+    const wp = S2.N * TR, b = vBornes(S2.rho, wp), t = [], v = [], T = 60 / S2.N; tab.innerHTML = ''; box.innerHTML = ''; st.innerHTML = '';
+    for (let k = 0; k <= 400; k++) { const s = 2 * T * k / 400, q = vitM(s * wp, S2.rho, wp); t.push(s); v.push(Math.hypot(q[0], q[1])); }
+    arm.innerHTML = robotSvg(S2);
+    box.append(plot({ title: 'Vitesse du point M par rapport au bol, sur deux tours', xl: 'temps (s)', yl: 'm/s', yr: [0, b[1] * 1.12], series: [{ x: t, y: v, c: 'var(--c3)', l: 'V(M/0) (m/s)' }], hl: [{ y: S2.vmin, l: 'vitesse minimale exigée' }] }));
+    tab.append(tableau(['Étage', 'Relation', 'Rapport', 'Vitesse de sortie'], [
+      ['Vis et roue', 'ω2/ω1 = z1/z2 = ' + DENTS.z1 + '/' + DENTS.z2, '1/' + fm(rv(), 1), fm(S2.N * rt(), 0) + ' tr/min'], ['Pignon et roue', '|ω4/ω2| = z3/z4 = ' + DENTS.z3 + '/' + DENTS.z4, '1/' + fm(rt(), 1), fm(S2.N, 0) + ' tr/min'], ['Moteur → porte-satellite', 'produit', '1/' + fm(rp(), 1), fm(S2.N, 0) + ' tr/min'], ['Porte-satellite → outil', 'ω5/ω4 = 1 − zc/zs = 1 − ' + DENTS.zc + '/' + DENTS.zs, fm(lamS(), 3), fm(S2.N * lamS(), 1) + ' tr/min'], ['Porte-satellite → sortie lente', 'z5/z6 = ' + DENTS.z5 + '/' + DENTS.z6, '1/' + fm(DENTS.z6 / DENTS.z5, 1), fm(S2.N * DENTS.z5 / DENTS.z6, 1) + ' tr/min']]));
+    st.append(stats([['Moteur', fm(S2.N * rp(), 0) + ' tr/min'], ['Excentration OA', fm(exc(), 2) + ' mm'], ['Vitesse de A', fm(exc() * wp / 1000, 3) + ' m/s'], ['Vitesse min de M', fm(b[0], 3) + ' m/s'], ['Vitesse max de M', fm(b[1], 3) + ' m/s'], ['Rayon balayé', fm(exc() + S2.rho, 1) + ' mm']]));
+    const Nm = S2.vmin / (b[0] / S2.N || 1e-9), rs = DENTS.m * DENTS.zs / 2;
+    setMsg('#m2', Math.abs(S2.rho - rs) < 0.3 ? 'M est presque sur le cercle primitif du satellite, de rayon ' + fm(rs, 2) + ' mm : une fois par tour relatif il touche la couronne fixe et sa vitesse s’annule. C’est le roulement sans glissement.' : b[0] >= S2.vmin ? 'La vitesse de M reste toujours au-dessus de ' + fm(S2.vmin, 2) + ' m/s : l’exigence est respectée pour ce point.' : 'La vitesse de M descend sous ' + fm(S2.vmin, 2) + ' m/s. ' + (Nm < 400 ? 'Il faudrait au moins ' + fm(Nm, 1) + ' tr/min au porte-satellite.' : 'Ce point est trop près du cercle primitif du satellite pour respecter l’exigence.'), b[0] >= S2.vmin ? 'yes' : 'warn');
+  };
+  const go = k => v => { S2[k] = v; later('d2', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Vitesse du porte-satellite', 10, 200, 1, S2.N, v => v + ' tr/min', go('N')), sld('Distance AM', 0, 70, 0.25, S2.rho, v => fm(v, 2) + ' mm', go('rho')), sld('Position θ', 0, 2520, 5, S2.th / D2R, v => v + ' °', v => { S2.th = v * D2R; later('d2', draw); }), sld('Tours tracés', 1, 7, 1, S2.trace, v => v + '', go('trace')), sld('Vitesse minimale exigée', 0.1, 1.5, 0.05, S2.vmin, v => fm(v, 2) + ' m/s', go('vmin')), csvBtn(releve, 'Copier (t, x, y) pour le tableur')), arm, box, st, msg, h('h3', null, 'Rapports, étage par étage'), tab,
+    h('p', { class: 'small' }, 'Le relevé copié donne la position de M sur deux tours. Au tableur, calculez V ≈ √(Δx² + Δy²)/Δt et comparez avec le tracé. Le seuil de vitesse est choisi pour l’entraînement.')); draw();
+}
+WORKSHOPS.push({ id: 's2', title: 'Rapports et vitesses', hint: 'Établissez les rapports de réduction, puis la vitesse d’un point de l’outil par composition des vitesses.', mount: mount2, reset: () => { Object.assign(S2, { th: 0, N: 60, rho: 70, trace: 7, vmin: 0.5 }); } });
+
+/* ================= Atelier 3 : volume balayé ================= */
+const S3 = { outil: 'K', H: 80, n: 40, e: null };
+const PY3 = `import numpy as np
+
+e, jeu = 29.25, 4.0          # excentration, garde au fond (mm)
+# profils : hauteur (mm), rayon (mm)
+zo = [0, 10, 25, 50, 80, 100, 115, 120];  ro = [14, 40, 56, 67, 70, 66, 40, 10]
+zb = [0, 10, 25, 50, 80, 160];            rb = [48, 72, 89, 101, 106, 110]
+
+def volumes(H, n):
+    dh = H/n
+    Vo = Vb = 0
+    for k in range(n):
+        x = (k + 0.5)*dh                 # milieu de la tranche
+        R = np.interp(x, zb, rb)
+        Vb += ...                        # à compléter
+        if 0 <= x - jeu <= 120:
+            r = np.interp(x - jeu, zo, ro)
+            ext = min(e + r, R)
+            int_ = ...                   # rayon du trou central éventuel
+            Vo += np.pi*(ext**2 - int_**2)*dh
+    return Vo/1e6, Vb/1e6                # en litres
+
+Vo, Vb = volumes(80, 200)
+print(Vo, Vb, Vo/Vb)`;
+function coupeSvg(o, H) {
+  const E = 1.7, cx = 250, y = x => 300 - x * E, n = o.h.length, dh = H / n; let s = '';
+  for (let k = 0; k < n; k++) { const yy = y(o.h[k] + dh / 2), hh = dh * E; if (o.ext[k] > 0) [[-o.ext[k], -o.int[k]], [o.int[k], o.ext[k]]].forEach(a => { s += `<rect x="${(cx + a[0] * E).toFixed(1)}" y="${yy.toFixed(1)}" width="${((a[1] - a[0]) * E).toFixed(1)}" height="${hh.toFixed(2)}" style="fill:var(--c2);stroke:var(--c2)" fill-opacity=".3" stroke-width=".4"/>`; }); }
+  const b = 'M' + BOL.slice().reverse().map(q => (cx - q[1] * E) + ' ' + y(q[0])).join(' L') + ' L' + BOL.map(q => (cx + q[1] * E) + ' ' + y(q[0])).join(' L'), R = interp(BOL, H), e = S3.e == null ? exc() : S3.e, p = OUTILS[S3.outil].p, x0 = cx + e * E;
+  const T = (x, yy, t, c) => `<text x="${x}" y="${yy}" font-size="12.5" style="fill:${c || 'var(--muted)'}">${t}</text>`;
+  return `<svg viewBox="0 0 640 320" role="img" aria-label="Coupe du bol : volume balayé par l'outil"><path d="${b}" fill="none" style="stroke:var(--c5)" stroke-width="3"/>${s}<path d="M${cx - R * E} ${y(H)} H${cx + R * E}" style="stroke:var(--c1)" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <path d="M${p.map(q => (x0 + q[1] * E) + ' ' + y(q[0] + JEU)).concat(p.slice().reverse().map(q => (x0 - q[1] * E) + ' ' + y(q[0] + JEU))).join(' L')} Z" fill="none" stroke="${COL.out}" stroke-width="2"/><path d="M${cx} 20 V310" style="stroke:var(--fg)" stroke-width="1" stroke-dasharray="8 3 2 3"/><path d="M${x0} 20 V${y(JEU)}" stroke="${COL.out}" stroke-width="1" stroke-dasharray="8 3 2 3"/>
+  ${T(462, 60, 'bol', 'var(--c5)')}${T(462, 80, 'niveau de la préparation', 'var(--c1)')}${T(462, 100, 'volume balayé', 'var(--c2)')}${T(462, 120, 'outil à un instant donné', COL.out)}${T(cx + 4, 318, 'O')}${T(x0 + 5, 318, 'A')}</svg>`;
+}
+function mount3(root) {
+  root.append(h('h2', null, 'Volume balayé par l’outil'),
+    h('p', null, 'Un outil qui tournerait seulement sur lui-même au centre du bol laisserait toute la périphérie immobile. Le mouvement planétaire fait passer l’outil presque partout. On calcule le volume balayé tranche par tranche et on le compare au volume de la préparation.'));
+  const arm = h('div', { class: 'pbox armbox' }), box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm3' });
+  const draw = () => {
+    const e = S3.e == null ? exc() : S3.e, o = volume(S3.outil, S3.H, S3.n, e), ref = volume(S3.outil, S3.H, 4000, e), H = [], q = [], q0 = []; box.innerHTML = ''; st.innerHTML = ''; arm.innerHTML = coupeSvg(o, S3.H);
+    for (let x = 10; x <= 124; x += 3) { const a = volume(S3.outil, x, 100, e), b = volume(S3.outil, x, 100, 0); H.push(x); q.push(100 * a.Vo / a.Vb); q0.push(100 * b.Vo / b.Vb); }
+    box.append(plot({ title: 'Part de la préparation balayée selon le niveau de remplissage', xn: 'H', xl: 'niveau de remplissage (mm)', yl: '%', yr: [0, 105], series: [{ x: H, y: q, c: 'var(--c2)', l: 'avec l’excentration choisie (%)' }, { x: H, y: q0, c: 'var(--c5)', l: 'outil centré (%)', dash: '5 4' }], hl: [{ y: 80, l: 'exigence' }] }));
+    const p = 100 * o.Vo / o.Vb, rm = Math.max(...OUTILS[S3.outil].p.map(a => a[1]));
+    let jeu = 1e9; OUTILS[S3.outil].p.forEach(a => { jeu = Math.min(jeu, interp(BOL, a[0] + JEU) - e - a[1]); });
+    st.append(stats([['Volume de la préparation', fm(o.Vb, 2) + ' L'], ['Volume balayé', fm(o.Vo, 3) + ' L'], ['Part balayée', fm(p, 1) + ' %'], ['Écart dû au nombre de tranches', fm((o.Vo / ref.Vo - 1) * 100, 2) + ' %'], ['Rayon maximal atteint', fm(e + rm, 1) + ' mm'], ['Jeu minimal avec la paroi', fm(jeu, 1) + ' mm']]));
+    setMsg('#m3', jeu < 0 ? 'L’outil touche le bol : cette excentration est impossible avec cet outil.' : jeu < 2 ? 'Le jeu avec la paroi est inférieur à 2 mm : le contact est possible avec les défauts de montage.' : p >= 80 ? 'L’outil balaie au moins 80 % de la préparation : l’exigence choisie est respectée.' : 'L’outil balaie moins de 80 % de la préparation. Le fouet et le crochet comptent sur le mouvement de la matière elle-même.', jeu < 0 ? 'no' : jeu >= 2 && p >= 80 ? 'yes' : 'warn');
+  };
+  const go = k => v => { S3[k] = v; later('d3', draw); };
+  const chips = h('div', { class: 'chips' }, Object.keys(OUTILS).map(n => h('button', { class: 'chip' + (S3.outil === n ? ' on' : ''), type: 'button', onclick: ev => { S3.outil = n; [...chips.children].forEach(b => b.classList.toggle('on', b === ev.currentTarget)); draw(); } }, OUTILS[n].nm)));
+  root.append(chips, h('div', { class: 'opts' }, sld('Niveau de remplissage', 20, 124, 2, S3.H, v => v + ' mm', go('H')), sld('Nombre de tranches', 4, 200, 1, S3.n, v => v + '', go('n')), sld('Excentration', 0, 45, 0.25, S3.e == null ? exc() : S3.e, v => fm(v, 2) + ' mm', go('e'))), arm, box, st, msg, h('h3', null, 'Programmer le calcul en Python'), h('p', { class: 'small' }, 'Complétez les deux lignes manquantes et retrouvez les valeurs affichées.'), h('pre', { class: 'code' }, PY3)); draw();
+}
+WORKSHOPS.push({ id: 's3', title: 'Volume balayé', hint: 'Découpez le bol en tranches et calculez la part de la préparation que l’outil atteint.', mount: mount3, reset: () => { Object.assign(S3, { outil: 'K', H: 80, n: 40, e: null }); } });
+
+/* ================= Atelier 4 : identification du moteur ================= */
+const S4 = { U: 24, n0: 200, bruit: true, g: 1, outil: true };
+function depouille(Q, S) {
+  const a = essaiBloque(Q, S.U, S.bruit, S.g), b = essaiRegime(Q, S.bruit, S.g), c = essaiLache(Q, S.n0, S.outil, S.bruit, S.g), fin = a.i.filter((_, k) => a.t[k] > 25), im = fin.reduce((x, y) => x + y, 0) / fin.length, R = S.U / im;
+  const w = b.n.map(n => n * TR * rp()), e = b.u.map((u, k) => u - R * b.i[k]), K = e.reduce((s, x, k) => s + x * w[k], 0) / w.reduce((s, x) => s + x * x, 0), [f, Cs] = moindres(w.map(x => [x, 1]), b.i.map(i => K * i));
+  const it = c.t.map((t, k) => k).filter(k => c.t[k] <= 1.5 && c.n[k] > 5), [pe, o0] = moindres(it.map(k => [c.t[k], 1]), it.map(k => c.n[k] * TR * rp())), wm = o0 + pe * c.t[it[it.length - 1]] / 2, J = (Cs + f * wm) / -pe;
+  let tau = 0; for (let k = 0; k < a.t.length; k++) if (a.i[k] >= 0.632 * im) { tau = a.t[k] / 1000; break; }
+  return { a, b, c, R, K, f, Cs, J, tau, L: tau * R, pe, o0, w };
+}
+const PY4 = `import numpy as np
+import matplotlib.pyplot as plt
+
+R = ...                      # essai rotor bloqué : U/i en régime établi
+n, u, i = np.loadtxt("regime.csv", delimiter=";", skiprows=1, unpack=True)
+w = 60*n*2*np.pi/60          # vitesse du moteur (rad/s), rapport 60
+
+E = ...                      # force électromotrice, à compléter
+K = np.polyfit(w, E, 1)[0]
+
+f, Cs = np.polyfit(w, K*i, 1)
+print("K =", K, " f =", f, " Cs =", Cs)
+
+t, nl = np.loadtxt("lacher.csv", delimiter=";", skiprows=1, unpack=True)
+wl = 60*nl*2*np.pi/60
+d = t < 1.5
+pente, w0 = np.polyfit(t[d], wl[d], 1)
+wm = w0 + pente*0.75
+J = ...                      # équation du mouvement moteur coupé
+print("Jeq =", J)
+plt.plot(w, K*i*1000, "o"); plt.show()`;
+function mount4(root) {
+  root.append(h('h2', null, 'Identifier le moteur : R, K, frottements et inertie'),
+    h('p', null, 'Trois essais suffisent. Rotor bloqué, on mesure la résistance. À vitesse constante, sans pâte, on obtient K et les frottements. Moteur coupé, le ralentissement donne l’inertie équivalente. Les mesures sont virtuelles : dépouillez-les vous-même avant d’afficher les valeurs identifiées.'));
+  const box = h('div'), st = h('details', { style: 'margin:10px 0' }), msg = h('div', { class: 'verdict', id: 'm4' }); let D = null;
+  const draw = () => {
+    D = depouille(P, S4); box.innerHTML = ''; const ouvert = st.open; st.innerHTML = ''; st.open = ouvert; const { a, b, c } = D;
+    box.append(plot({ title: 'Essai 1, rotor bloqué : courant après un échelon de ' + S4.U + ' V', xl: 'temps (ms)', yl: 'A', yr: [0, S4.U / P.R * 1.2], series: [{ x: a.t, y: a.i, c: 'var(--c1)', l: 'i (A)' }] }),
+      h('div', { class: 'twocol' }, plot({ title: 'Essai 2 : tension à vitesse constante', xn: 'N', xl: 'porte-satellite (tr/min)', yl: 'V', yr: [0, 290], series: [{ x: b.n, y: b.u, c: 'var(--c2)', l: 'u (V)' }] }), plot({ title: 'Essai 2 : courant à vitesse constante', xn: 'N', xl: 'porte-satellite (tr/min)', yl: 'A', yr: [0, Math.max(...b.i) * 1.3], series: [{ x: b.n, y: b.i, c: 'var(--c3)', l: 'i (A)' }] })),
+      plot({ title: 'Essai 3 : ralentissement, moteur coupé', xl: 'temps (s)', yl: 'tr/min', yr: [0, S4.n0 * 1.1], series: [{ x: c.t, y: c.n, c: 'var(--c4)', l: 'porte-satellite (tr/min)' }, { x: [0, 3], y: [0, 3].map(t => (D.o0 + D.pe * t) / rp() / TR), c: 'var(--c5)', l: 'droite ajustée sur 1,5 s', dash: '5 4' }] }));
+    st.append(h('summary', { style: 'cursor:pointer;font-weight:500' }, 'Afficher les valeurs identifiées'), tableau(['Paramètre', 'Identifié', 'Valeur du jumeau'], [['Résistance R', fm(D.R, 2) + ' Ω', fm(P.R, 2) + ' Ω'], ['Inductance L (63 % du courant final)', fm(D.L * 1000, 1) + ' mH', fm(P.L * 1000, 1) + ' mH'], ['Constante K', fm(D.K, 4) + ' V·s/rad', fm(P.K, 4) + ' V·s/rad'], ['Frottement sec Cs', fm(D.Cs * 1000, 1) + ' mN·m', fm(P.Cs * 1000, 1) + ' mN·m'], ['Frottement visqueux f', fm(D.f * 1e5, 2) + '·10⁻⁵ N·m·s', fm(P.f * 1e5, 2) + '·10⁻⁵ N·m·s'], ['Inertie équivalente Jeq', fm(D.J * 1e4, 3) + '·10⁻⁴ kg·m²', fm(Jeq(P, S4.outil) * 1e4, 3) + '·10⁻⁴ kg·m²']]));
+    setMsg('#m4', 'L’outil ajoute ' + fm(P.Jo / rp() ** 2 / P.J * 100, 2) + ' % à l’inertie du moteur : le rapport 1/' + fm(rp(), 0) + ', élevé au carré, la fait presque disparaître. Comparez les ralentissements avec et sans outil : l’écart se perd dans le bruit de mesure.');
+  };
+  const go = k => v => { S4[k] = v; later('d4', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Tension, rotor bloqué', 8, 40, 1, S4.U, v => v + ' V', go('U')), sld('Vitesse avant coupure', 60, 200, 10, S4.n0, v => v + ' tr/min', go('n0')), chk('Outil monté', S4.outil, go('outil')), chk('Bruit de mesure', S4.bruit, go('bruit')), h('button', { class: 'btn', type: 'button', onclick: () => { S4.g++; draw(); } }, 'Refaire les mesures')), h('div', { class: 'files' }, csvBtn(() => lignes('t_ms;i_A', D.a.t, D.a.i), 'Copier bloque.csv'), csvBtn(() => lignes('n_tr_min;u_V;i_A', D.b.n, D.b.u, D.b.i), 'Copier regime.csv'), csvBtn(() => lignes('t_s;n_tr_min', D.c.t, D.c.n), 'Copier lacher.csv')), box, st, msg, h('h3', null, 'Dépouiller les mesures en Python'), h('p', { class: 'small' }, 'Les vitesses sont celles du porte-satellite ; le moteur tourne 60 fois plus vite.'), h('pre', { class: 'code' }, PY4)); draw();
+}
+WORKSHOPS.push({ id: 's4', title: 'Moteur', hint: 'Exploitez trois essais pour trouver R, K, les frottements et l’inertie équivalente.', mount: mount4, reset: () => { Object.assign(S4, { U: 24, n0: 200, bruit: true, g: 1, outil: true }); } });
+
+/* ================= Atelier 5 : sortie lente et rendement ================= */
+const S5 = { M: 1, N: 60, g: 1, bruit: true };
+function mount5(root) {
+  root.append(h('h2', null, 'Sortie lente : couple et rendement réel'),
+    h('p', null, 'On enroule une corde sur la sortie lente, avec un rayon de ' + P.rb + ' mm, et on hisse une masse à vitesse constante. Les rendements annoncés de chaque étage donnent un couple moteur théorique. La mesure du courant donne le rendement réel.'));
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm5' }); let ms = [], is = [];
+  const draw = () => {
+    const w = S5.N * TR * rp(), ws = w / rl(), al = alea(S5.g + 20); box.innerHTML = ''; st.innerHTML = ''; ms = []; is = [];
+    for (let m = 0; m <= 10; m++) { ms.push(m); is.push(iMasse(P, m, w) + (S5.bruit ? 0.008 * al() : 0)); }
+    const [a, b] = moindres(ms.map(m => [m, 1]), is), dC = G0 * P.rb / 1000 / rl(), er = dC / (P.K * a), th = ms.map(m => b + m * dC / etaL(P) / P.K);
+    box.append(plot({ title: 'Courant du moteur en montée selon la masse', xn: 'M', xl: 'masse hissée (kg)', yl: 'A', yr: [0, Math.max(...is) * 1.15], series: [{ x: ms, y: is, c: 'var(--c1)', l: 'mesure (A)' }, { x: ms, y: ms.map(m => a * m + b), c: 'var(--c5)', l: 'droite ajustée', dash: '5 4' }, { x: ms, y: th, c: 'var(--c2)', l: 'prévision avec les rendements annoncés', dash: '2 4' }] }));
+    const i = iMasse(P, S5.M, w), u = P.R * i + P.K * w, v = ws * P.rb / 1000, Pu = S5.M * G0 * v;
+    const G = []; for (let m = 0; m <= 10; m += 0.1) G.push(m); box.append(plot({ title: 'Rendement global : puissance utile / puissance électrique', xn: 'M', xl: 'masse hissée (kg)', yl: '%', yr: [0, 40], h: 190, series: [{ x: G, y: G.map(m => { const j = iMasse(P, m, w); return 100 * m * G0 * v / ((P.R * j + P.K * w) * j); }), c: 'var(--c3)', l: 'rendement global (%)' }] }));
+    st.append(stats([['Rapport moteur → sortie lente', '1/' + fm(rl(), 0)], ['Couple sur la sortie lente', fm(S5.M * G0 * P.rb / 1000, 3) + ' N·m'], ['Couple moteur utile, théorique', fm(S5.M * dC / etaL(P) * 1000, 2) + ' mN·m'], ['Vitesse de montée', fm(v * 100, 1) + ' cm/s'], ['Rendement annoncé des étages', fm(etaL(P) * 100, 1) + ' %'], ['Rendement mesuré par la pente', fm(er * 100, 1) + ' %'], ['Puissance utile', fm(Pu, 2) + ' W'], ['Puissance électrique', fm(u * i, 1) + ' W'], ['Inertie de la masse ramenée au moteur', fm(S5.M * (P.rb / 1000 / rl()) ** 2 * 1e8, 2) + '·10⁻⁸ kg·m²']]));
+    setMsg('#m5', 'À ' + fm(S5.M, 1) + ' kg, le rendement global n’est que de ' + fm(100 * Pu / (u * i), 1) + ' %, car les frottements à vide absorbent l’essentiel de la puissance. La pente de la droite élimine ces frottements : elle isole le rendement de la transmission.', 'warn');
+  };
+  const go = k => v => { S5[k] = v; later('d5', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Masse hissée', 0.5, 10, 0.5, S5.M, v => fm(v, 1) + ' kg', go('M')), sld('Vitesse du porte-satellite', 20, 200, 10, S5.N, v => v + ' tr/min', go('N')), chk('Bruit de mesure', S5.bruit, go('bruit')), h('button', { class: 'btn', type: 'button', onclick: () => { S5.g++; draw(); } }, 'Refaire la mesure'), csvBtn(() => lignes('masse_kg;i_A', ms, is))), box, st, msg); draw();
+}
+WORKSHOPS.push({ id: 's5', title: 'Sortie lente', hint: 'Hissez une masse, comparez le courant mesuré à la prévision et déduisez-en le rendement réel.', mount: mount5, reset: () => { Object.assign(S5, { M: 1, N: 60, g: 1, bruit: true }); } });
+
+/* ================= Atelier 6 : régulation et consommation ================= */
+const S6 = { mode: 'echelon', N: 100, pate: 'pain', Kp: 0.12, Ti: 50, type: 'trapeze', A: 1, Tm: 1, al: 0.3, meas: '' };
+const CDC = { D: 5, tr: 0.3, es: 1, ch: 10 }, TYPES = { creneau: 'Créneaux', trapeze: 'Trapèzes', sinus: 'Sinus' };
+function parseMeas(txt) {
+  const x = [], y = []; txt.split(/\r?\n/).forEach(l => { l = l.trim(); if (!l) return; const p = /[;\t]/.test(l) ? l.replace(/,/g, '.').split(/[;\t]/) : l.split(','); const a = parseFloat(p[0]), b = parseFloat(p[1]); if (isFinite(a) && isFinite(b)) { x.push(a); y.push(b); } });
+  return x.length > 1 ? { x, y } : null;
+}
+function mount6(root) {
+  root.append(h('h2', null, 'Régulation de vitesse et consommation'),
+    h('p', null, 'Un correcteur PI, calculé toutes les 10 ms, règle la tension du moteur pour tenir la vitesse malgré la pâte. Le variateur limite la tension à 300 V et le courant à 6 A. En aller-retour, chaque inversion coûte de l’énergie : la forme de la consigne change la consommation.'));
+  const box = h('div'), st = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm6' }), ech = S6.mode === 'echelon';
+  const Q = () => Object.assign({}, P, { Kp: S6.Kp, Ti: S6.Ti / 1000 });
+  const ser = o => { const s = [{ x: o.t, y: o.ref, c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: o.t, y: o.n, c: 'var(--c1)', l: 'jumeau' }], me = parseMeas(S6.meas); if (me) s.push({ x: me.x, y: me.y, c: 'var(--c2)', l: 'mesure importée' }); return s; };
+  const cour = o => [plot({ title: 'Courant du moteur', xl: 'temps (s)', yl: 'A', h: 170, series: [{ x: o.t, y: o.i, c: 'var(--c3)', l: 'i (A)' }] }), plot({ title: 'Puissance électrique', xl: 'temps (s)', yl: 'W', h: 170, series: [{ x: o.t, y: o.p, c: 'var(--c2)', l: 'u·i (W)' }] })];
+  const draw = () => {
+    box.innerHTML = ''; st.innerHTML = ''; tab.innerHTML = ''; const c = PATES[S6.pate];
+    if (ech) {
+      const o = simulate(Q(), { T: 4, ref: () => S6.N, charge: c, t0: 2 }), p = perfEch(o, S6.N, 1.98), av = o.n.filter((_, k) => o.t[k] > 1.8 && o.t[k] < 1.99), es = Math.abs(1 - av.reduce((a, b) => a + b, 0) / av.length / S6.N) * 100, ch = Math.max(0, (1 - Math.min(...o.n.filter((_, k) => o.t[k] > 2)) / S6.N) * 100);
+      box.append(plot({ title: 'Vitesse du porte-satellite : la pâte est ajoutée à 2 s', xl: 'temps (s)', yl: 'tr/min', series: ser(o) }), ...cour(o));
+      const w = S6.N * TR * rp(), i = coupleM(P, w, c) / P.K, u = P.R * i + P.K * w, Pe = u * i, Pu = coupleP(c, S6.N * TR) * S6.N * TR;
+      st.append(stats([['Courant en charge', fm(i, 2) + ' A'], ['Tension en charge', fm(u, 0) + ' V'], ['Puissance électrique', fm(Pe, 0) + ' W'], ['Puissance transmise à la pâte', fm(Pu, 0) + ' W'], ['Rendement global', fm(100 * Pu / Pe, 0) + ' %'], ['Consommation sur 5 min', fm(Pe * 300 / 3600, 1) + ' Wh (' + fm(Pe * 300 / 1000, 1) + ' kJ)']]));
+      const li = [['Dépassement', '≤ ' + CDC.D + ' %', fm(p.D, 1) + ' %', p.D <= CDC.D], ['Temps de réponse à 5 %', '≤ ' + fm(CDC.tr, 1) + ' s', p.tr == null ? 'non stabilisé' : fm(p.tr, 2) + ' s', p.tr != null && p.tr <= CDC.tr], ['Écart en régime permanent', '≤ ' + CDC.es + ' %', fm(es, 2) + ' %', es <= CDC.es], ['Chute de vitesse à l’ajout de la pâte', '≤ ' + CDC.ch + ' %', fm(ch, 1) + ' %', ch <= CDC.ch]];
+      tab.append(h('h3', null, 'Cahier des charges'), h('p', { class: 'small' }, 'Seuils choisis pour l’entraînement : ceux de l’épreuve ne sont pas publiés.'), tableau(['Critère', 'Exigence', 'Jumeau', 'Verdict'], li.map(l => [l[0], l[1], l[2], verdictTag(l[3])])));
+      const ko = li.filter(l => !l[3]).map(l => l[0].toLowerCase()), sat = o.i.some(x => Math.abs(x) > 5.8);
+      setMsg('#m6', (ko.length ? 'Critère non respecté : ' + ko.join(', ') + '. ' : 'Tous les critères sont respectés. ') + (sat ? 'Le courant atteint la limite de 6 A au démarrage : le modèle linéaire ne prédit plus la réponse, et l’intégrale s’accumule pendant ce temps.' : 'Le courant reste sous sa limite : le modèle linéaire décrit bien cet essai.'), ko.length ? 'no' : 'yes');
+    } else {
+      const T = 6 * S6.Tm, un = (ty, al) => { const p = profil(ty, S6.A, S6.Tm, al), o = simulate(Q(), { T, ref: p.f, charge: c }); return { p, o, e: o.E / o.tours, im: Math.max(...o.i.map(Math.abs)) }; }, r = un(S6.type, S6.al), o = r.o;
+      box.append(plot({ title: 'Vitesse du porte-satellite : ' + TYPES[S6.type].toLowerCase(), xl: 'temps (s)', yl: 'tr/min', series: ser(o) }), ...cour(o));
+      const X = [], Y = []; for (let a = 0.05; a <= 1.001; a += 0.05) { X.push(a * 100); Y.push(un('trapeze', a).e); }
+      const km = Y.indexOf(Math.min(...Y)), cr = un('creneau', 0), si = un('sinus', 0), tr = un('trapeze', S6.al);
+      box.append(plot({ title: 'Énergie par tour selon la part du temps passée à accélérer et à freiner', xn: 'part', xl: 'accélération et freinage (% de la durée)', yl: 'J/tour', yr: [Math.min(...Y, si.e, cr.e) * 0.9, Math.max(...Y, si.e, cr.e) * 1.05], series: [{ x: X, y: Y, c: 'var(--c1)', l: 'trapèze (J/tour)' }, { x: [5, 100], y: [cr.e, cr.e], c: 'var(--c2)', l: 'créneaux (J/tour)', dash: '6 4' }, { x: [5, 100], y: [si.e, si.e], c: 'var(--c4)', l: 'sinus (J/tour)', dash: '2 5' }] }));
+      st.append(stats([['Vitesse de pointe', fm(r.p.V, 0) + ' tr/min'], ['Énergie prise au réseau', fm(o.E, 0) + ' J'], ['Dont pertes Joule', fm(o.Ej, 0) + ' J'], ['Dont travail sur la pâte', fm(o.Eu, 0) + ' J'], ['Énergie rendue au freinage, perdue ici', fm(o.Er, 0) + ' J'], ['Consommation sur 5 min', fm(o.E / T * 300 / 3600, 1) + ' Wh']]));
+      tab.append(h('h3', null, 'Comparer les consignes'), h('p', { class: 'small' }, 'Même nombre de tours demandé en un même temps : ' + fm(S6.A, 1) + ' tour toutes les ' + fm(S6.Tm, 1) + ' s, sur six passages.'), tableau(['Consigne', 'Vitesse de pointe', 'Courant max', 'Tours réalisés', 'Énergie par tour'], [['Créneaux', cr], ['Trapèzes, ' + fm(S6.al * 100, 0) + ' %', tr], ['Sinus', si]].map(l => [l[0], fm(l[1].p.V, 0) + ' tr/min', fm(l[1].im, 1) + ' A', fm(l[1].o.tours, 2), fm(l[1].e, 1) + ' J'])));
+      const g = (1 - Y[km] / cr.e) * 100; setMsg('#m6', g > 3 ? 'Le meilleur trapèze consacre environ ' + fm(X[km], 0) + ' % du temps aux accélérations et économise ' + fm(g, 0) + ' % par rapport aux créneaux. Une rampe plus longue oblige à monter plus haut en vitesse, et la consommation repart à la hausse.' : 'L’écart entre le meilleur trapèze et les créneaux n’est que de ' + fm(Math.max(g, 0), 0) + ' % : avec cette charge ou ce rythme, la forme de la consigne compte peu.', g > 3 ? 'yes' : 'warn');
+    }
+  };
+  const go = k => v => { S6[k] = v; later('d6', draw); }, re = o => { Object.assign(S6, o); root.innerHTML = ''; mount6(root); };
+  root.append(h('div', { class: 'chips' }, [['echelon', 'Régulation en charge'], ['cycle', 'Aller-retour et consommation']].map(m => h('button', { class: 'chip' + (S6.mode === m[0] ? ' on' : ''), type: 'button', onclick: () => re({ mode: m[0], pate: m[0] === 'cycle' ? 'vide' : 'pain' }) }, m[1]))), h('div', { class: 'chips' }, Object.keys(PATES).map(k => h('button', { class: 'chip' + (S6.pate === k ? ' on' : ''), type: 'button', onclick: () => re({ pate: k }) }, PATES[k][0]))));
+  if (!ech) root.append(h('div', { class: 'chips' }, Object.keys(TYPES).map(k => h('button', { class: 'chip' + (S6.type === k ? ' on' : ''), type: 'button', onclick: () => re({ type: k }) }, TYPES[k]))));
+  root.append(h('div', { class: 'opts' }, ech ? sld('Consigne', 10, 200, 2.5, S6.N, v => fm(v, 1) + ' tr/min', go('N')) : [sld('Tours par passage', 0.5, 2, 0.25, S6.A, v => fm(v, 2), go('A')), sld('Durée d’un passage', 0.5, 2, 0.1, S6.Tm, v => fm(v, 1) + ' s', go('Tm')), sld('Part d’accélération', 0.05, 1, 0.05, S6.al, v => fm(v * 100, 0) + ' %', go('al'))], sld('Kp', 0.02, 0.5, 0.01, S6.Kp, v => fm(v, 2) + ' V·s/rad', go('Kp')), sld('Ti', 10, 300, 5, S6.Ti, v => v + ' ms', go('Ti'))), box, st, tab, msg);
+  const ta = h('textarea', { rows: 3, placeholder: 't;vitesse (une ligne par point)', 'aria-label': 'Mesure à importer' }); ta.value = S6.meas; ta.addEventListener('input', () => go('meas')(ta.value));
+  root.append(h('h3', null, 'Comparer avec une mesure réelle'), h('p', { class: 'small' }, 'Collez un relevé du système (temps en s, vitesse du porte-satellite en tr/min, séparés par « ; » ou une tabulation) : la courbe s’ajoute au tracé.'), h('label', { class: 'fld' }, h('span', null, 'Mesure importée'), ta)); draw();
+}
+WORKSHOPS.push({ id: 's6', title: 'Vitesse et énergie', hint: 'Réglez la vitesse en charge, puis cherchez la consigne d’aller-retour la plus économe.', mount: mount6, reset: () => { Object.assign(S6, { mode: 'echelon', N: 100, pate: 'pain', Kp: 0.12, Ti: 50, type: 'trapeze', A: 1, Tm: 1, al: 0.3, meas: '' }); } });
+
+/* ================= Atelier 7 : fréquentiel ================= */
+const S7 = { Kp: 0.12, Ti: 50, tc: 20, ret: true, f: 1, A: 10 };
+function mount7(root) {
+  root.append(h('h2', null, 'Marges de stabilité et réponse harmonique (PSI*)'),
+    h('p', null, 'La boucle ouverte réunit le correcteur PI, le moteur, du second ordre, et le filtre du capteur de vitesse. L’échantillonnage ajoute un retard. Le sinus du bas montre ce que devient une consigne sinusoïdale, comme dans la dernière partie de l’épreuve.'));
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm7' });
+  const draw = () => {
+    const Q = Object.assign({}, P, { Kp: S7.Kp, Ti: S7.Ti / 1000, tc: S7.tc / 1000 }), m = margins(Q, S7.ret), x = WS; box.innerHTML = ''; st.innerHTML = '';
+    const bf = w => { const b = ftbo(Q, w, S7.ret), a = b.ph * D2R, re = b.mag * Math.cos(a), im = b.mag * Math.sin(a), d = Math.hypot(1 + re, im), cap = Math.hypot(1, Q.tc * w); return { g: b.mag * cap / d, ph: a - Math.atan2(im, 1 + re) + Math.atan(Q.tc * w) }; };
+    box.append(plot({ title: 'Boucle ouverte : gain', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: 'dB', yr: [-60, 50], series: [{ x, y: m.b.map(b => 20 * Math.log10(b.mag)), c: 'var(--c1)', l: 'gain (dB)' }], hl: [{ y: 0, l: '0 dB' }] }), plot({ title: 'Boucle ouverte : phase', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: '°', yr: [-280, -30], series: [{ x, y: m.b.map(b => b.ph), c: 'var(--c4)', l: 'phase (°)' }], hl: [{ y: -180, l: '−180°' }] }));
+    const w = 2 * Math.PI * S7.f, o = simulate(Q, { T: 1 + 3 / S7.f, ref: t => 60 + S7.A * Math.sin(w * t) }), k0 = o.t.findIndex(t => t >= 1), cut = a => a.slice(k0), r = bf(w), y = cut(o.n), at = (Math.max(...y) - Math.min(...y)) / 2;
+    box.append(plot({ title: 'Consigne sinusoïdale autour de 60 tr/min', xl: 'temps (s)', yl: 'tr/min', series: [{ x: cut(o.t), y: cut(o.ref), c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: cut(o.t), y, c: 'var(--c1)', l: 'jumeau' }] }));
+    let ph = r.ph / D2R; while (ph > 90) ph -= 360;
+    st.append(stats([['Pulsation de coupure', m.wc ? fm(m.wc, 1) + ' rad/s' : '—'], ['Marge de phase', m.pm == null ? '—' : fm(m.pm, 0) + ' °'], ['Marge de gain', m.gm == null ? '—' : fm(m.gm, 1) + ' dB'], ['Gain en boucle fermée à ' + fm(S7.f, 1) + ' Hz', fm(r.g, 2)], ['Déphasage prévu', fm(ph, 0) + ' °'], ['Rapport d’amplitude simulé', fm(at / S7.A, 2)]]));
+    const ok = m.pm >= 45, neg = m.pm == null || m.pm <= 0; setMsg('#m7', neg ? 'La marge de phase est négative : la boucle est instable.' : ok ? 'Marge de phase de ' + fm(m.pm, 0) + '° : le réglage est stable et bien amorti.' : 'Marge de phase de ' + fm(m.pm, 0) + '° : la boucle est stable, mais la réponse oscille.', neg ? 'no' : ok ? 'yes' : 'warn');
+  };
+  const go = k => v => { S7[k] = v; later('d7', draw); };
+  const tab = tableau(['Réglage', 'Coupure', 'Marge de phase', 'Dépassement à 12,5 tr/min', 'Dépassement à 100 tr/min'], [[0.05, 50], [0.12, 50], [0.2, 50], [0.12, 20], [0.3, 50]].map(c => { const Q = Object.assign({}, P, { Kp: c[0], Ti: c[1] / 1000 }), m = margins(Q, true), d = n => perfEch(simulate(Q, { T: 2, ref: () => n }), n, 2).D; return ['Kp = ' + fm(c[0], 2) + ' ; Ti = ' + c[1] + ' ms', fm(m.wc, 1) + ' rad/s', fm(m.pm, 0) + ' °', fm(d(12.5), 1) + ' %', fm(d(100), 1) + ' %']; }));
+  root.append(h('div', { class: 'opts' }, sld('Kp', 0.02, 0.6, 0.01, S7.Kp, v => fm(v, 2) + ' V·s/rad', go('Kp')), sld('Ti', 10, 300, 5, S7.Ti, v => v + ' ms', go('Ti')), sld('Filtre du capteur', 5, 60, 5, S7.tc, v => v + ' ms', go('tc')), chk('Retard d’échantillonnage (15 ms)', S7.ret, go('ret')), sld('Fréquence de la consigne', 0.2, 10, 0.2, S7.f, v => fm(v, 1) + ' Hz', go('f')), sld('Amplitude', 2, 20, 1, S7.A, v => v + ' tr/min', go('A'))), box, st, msg, h('h3', null, 'Plan d’essais'), h('p', { class: 'small' }, '12,5 tr/min au porte-satellite correspondent à l’échelon de 750 tr/min au moteur cité dans un témoignage. À 100 tr/min, la limite de 6 A intervient.'), tab); draw();
+}
+WORKSHOPS.push({ id: 's7', title: 'Fréquentiel (PSI*)', hint: 'Lisez les marges de la boucle de vitesse et prévoyez la réponse à une consigne sinusoïdale.', mount: mount7, reset: () => { Object.assign(S7, { Kp: 0.12, Ti: 50, tc: 20, ret: true, f: 1, A: 10 }); } });
+/* ---------- activités ---------- */
+const ACT = {
+  s1: {
+    title: 'Découvrir le robot', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
+    goal: 'Suivre le mouvement du moteur à l’outil, décrire les chaînes d’information et d’énergie et repérer d’où vient chaque valeur du jumeau.',
+    steps: [
+      'Observez l’outil au ralenti. Dans quel sens tourne son axe autour du bol ? Dans quel sens tourne-t-il sur lui-même ?',
+      'Cliquez sur « Voir la transmission » et passez au ralenti ×100. Suivez le mouvement depuis la vis jusqu’au satellite. Quelles pièces ont un axe horizontal ? vertical ?',
+      'Repérez la couronne. Tourne-t-elle ? Que se passerait-il si elle était libre ?',
+      'Comparez la maquette et le schéma cinématique. Nommez les classes d’équivalence cinématique et la liaison entre chacune et le bâti.',
+      'Relevez la vitesse du moteur et celle du porte-satellite. Quel est leur rapport ? Comment le mesurer sur le système réel, en tournant à la main ?',
+      'Dans le tableau, repérez ce qui vient du fabricant et ce qui est calé. Quelles valeurs mesureriez-vous en premier le jour de l’épreuve ?'
+    ],
+    defi: { q: 'Le capteur à effet Hall est placé sur l’arbre du moteur et non sur l’outil. Avec une impulsion par tour de moteur, combien d’impulsions reçoit-on par tour du porte-satellite ? Et pendant 10 ms à 60 tr/min ?',
+      a: 'Le rapport vaut 60 : on reçoit <b>60 impulsions par tour</b> du porte-satellite. À 60 tr/min, cela fait 60 impulsions par seconde, soit <b>0,6 impulsion en 10 ms</b>. Compter les impulsions ne suffit donc pas : il faut une bague à plusieurs pôles ou mesurer la durée entre deux impulsions.' },
+    qcm: [
+      { q: 'Quel est le mouvement de l’outil par rapport au bâti ?', o: ['Une rotation autour de l’axe du bol', 'Une rotation autour de son propre axe seulement', 'Un mouvement plan, combinaison de deux rotations d’axes parallèles', 'Une translation circulaire'], a: 2, w: 'Son axe tourne autour de l’axe du bol, et l’outil tourne en plus autour de cet axe mobile. Les deux axes sont parallèles : le mouvement est plan.' },
+      { q: 'Quelle pièce du train épicycloïdal est fixe ?', o: ['Le satellite', 'La couronne', 'Le porte-satellite', 'Aucune'], a: 1, w: 'La couronne est liée à la tête du robot. Le satellite roule à l’intérieur, entraîné par le porte-satellite.' },
+      { q: 'Où est mesurée la vitesse ?', o: ['Sur l’outil', 'Sur la sortie lente', 'Sur l’arbre du moteur, par effet Hall', 'Dans le bol'], a: 2, w: 'Une bague magnétique tourne avec l’arbre du moteur devant un capteur à effet Hall. On en déduit la vitesse de l’outil par les rapports de réduction.' },
+      { q: 'À quoi sert la sortie lente ?', o: ['À refroidir le moteur', 'À entraîner des accessoires à faible vitesse et fort couple', 'À mesurer la vitesse', 'À bloquer l’outil'], a: 1, w: 'Elle est prélevée avant le train épicycloïdal et ajoute sa propre réduction. En TP, elle permet de hisser une masse.' },
+      { q: 'Quel élément appartient à la chaîne d’information ?', o: ['La vis sans fin', 'Le variateur', 'Le capteur à effet Hall', 'La couronne'], a: 2, w: 'Il acquiert une image de la vitesse. Le variateur module l’énergie, la vis et la couronne la transmettent.' }
+    ]
+  },
+  s2: {
+    title: 'Willis et composition des vitesses', level: 'Niveau 1 · Découvrir', time: '45 min', course: 'cinematique',
+    goal: 'Établir le rapport de chaque étage, puis calculer la vitesse d’un point de l’outil et la comparer à une exigence.',
+    steps: [
+      'Écrivez le rapport de la roue et vis sans fin, puis celui de l’engrenage simple. À quelle vitesse tourne le moteur quand le porte-satellite fait 60 tr/min ?',
+      'Écrivez la relation de Willis avec la couronne fixe. Montrez que ω5/ω4 = 1 − zc/zs. Que signifie le signe obtenu ?',
+      'Affichez un tour, puis sept. Au bout de combien de tours la trajectoire se referme-t-elle ? Reliez ce nombre aux dentures.',
+      'Exprimez la vitesse de M en additionnant celle de A et la rotation propre. Dans quelles positions est-elle maximale ? minimale ? Vérifiez avec les bornes affichées.',
+      'Réglez AM à 15,75 mm. Que remarquez-vous sur la trajectoire et la vitesse ? Reliez ce résultat au roulement sans glissement du satellite.',
+      'Copiez le relevé (t, x, y) et retrouvez la vitesse au tableur. Pourquoi l’écart augmente-t-il si l’on espace les points ?',
+      'Revenez à AM = 70 mm. Quelle vitesse du porte-satellite garantit au moins 0,5 m/s à tout instant ?'
+    ],
+    defi: { q: 'À 60 tr/min, avec OA = 29,25 mm, AM = 70 mm et ω5/ω4 = −13/7, calculez les vitesses minimale et maximale de M.',
+      a: 'ω4 = 6,28 rad/s. Vitesse de A : 0,02925 × 6,28 = 0,184 m/s. Rotation propre : 0,070 × (13/7) × 6,28 = 0,817 m/s. Les deux vecteurs s’ajoutent ou se retranchent : <b>0,633 m/s ≤ V ≤ 1,001 m/s</b>.' },
+    qcm: [
+      { q: 'Que vaut le rapport d’une vis à 2 filets entraînant une roue de 40 dents ?', o: ['1/80', '1/40', '1/20', '1/2'], a: 2, w: 'La roue avance de 2 dents par tour de vis : ω2/ω1 = z1/z2 = 2/40.' },
+      { q: 'Quelle est la raison du train, vue du porte-satellite ?', o: ['ω5/ωcouronne = + zc/zs', 'ω5/ωcouronne = − zc/zs', 'ω5/ωcouronne = zs/zc', '0'], a: 0, w: 'Porte-satellite supposé fixe, l’engrènement intérieur conserve le sens : (ω5 − ω4)/(ω0 − ω4) = + zc/zs. Avec ω0 = 0, on trouve ω5/ω4 = 1 − zc/zs.' },
+      { q: 'Le rapport ω5/ω4 est négatif. Qu’observe-t-on ?', o: ['L’outil est immobile', 'L’outil tourne sur lui-même en sens inverse de son axe autour du bol', 'La couronne tourne', 'Le moteur recule'], a: 1, w: 'Avec 60 et 21 dents, ω5 = −1,86·ω4.' },
+      { q: 'Quel point du satellite a une vitesse nulle ?', o: ['Son centre A', 'Le point de contact avec la couronne', 'Le point le plus proche de O', 'Aucun'], a: 1, w: 'Il y a roulement sans glissement sur la couronne fixe : le point de contact est le centre instantané de rotation.' },
+      { q: 'La vitesse minimale de M à 60 tr/min vaut 0,633 m/s. Que vaut-elle à 120 tr/min ?', o: ['0,633 m/s', '1,27 m/s', '2,53 m/s', '0,317 m/s'], a: 1, w: 'Toutes les vitesses sont proportionnelles à ω4 : la géométrie de la trajectoire ne dépend pas de la vitesse.' }
+    ]
+  },
+  s3: {
+    title: 'Volume balayé', level: 'Niveau 2 · Comprendre', time: '35 min', course: 'volume',
+    goal: 'Calculer un volume par la méthode des rectangles et vérifier que l’outil atteint la plus grande partie de la préparation.',
+    steps: [
+      'À une hauteur donnée, l’outil a une demi-largeur r. Quelle surface balaie-t-il pendant son mouvement si r > OA ? et si r < OA ?',
+      'Écrivez le volume balayé comme une somme de tranches d’épaisseur dh.',
+      'Passez de 200 à 4 tranches. De combien le résultat change-t-il ? Quel nombre de tranches suffit pour 1 % d’écart ?',
+      'Mettez l’excentration à 0 avec le batteur K. Quelle part du volume reste balayée ? Concluez sur l’intérêt du mouvement planétaire.',
+      'Augmentez l’excentration jusqu’au contact avec le bol. Quel jeu garderiez-vous ?',
+      'Comparez les trois outils. Pourquoi accepte-t-on qu’un crochet balaie moins de la moitié de la préparation ?',
+      'Complétez le script Python et retrouvez les valeurs de la page.'
+    ],
+    defi: { q: 'À mi-hauteur, le batteur a une demi-largeur de 67 mm, OA vaut 29,25 mm et le bol a un rayon de 101 mm. Quelle part de la section du bol est balayée, avec et sans excentration ?',
+      a: 'Avec : ((67 + 29,25)/101)² = (96,25/101)² ≈ <b>91 %</b>. Sans : (67/101)² ≈ <b>44 %</b>. L’excentration fait plus que doubler la surface atteinte.' },
+    qcm: [
+      { q: 'À une hauteur où r > OA, quelle est la section balayée ?', o: ['Un disque de rayon r', 'Un disque de rayon OA + r', 'Une couronne de rayons OA et r', 'Un carré'], a: 1, w: 'L’outil dépasse l’axe du bol : tout point à une distance inférieure à OA + r est atteint à un moment.' },
+      { q: 'Quand reste-t-il une zone non balayée au centre ?', o: ['Quand r < OA', 'Quand r > OA', 'Toujours', 'Quand la vitesse est faible'], a: 0, w: 'L’outil n’atteint alors pas l’axe du bol : il reste un trou de rayon OA − r.' },
+      { q: 'Quelle part de la préparation le batteur K balaie-t-il à 80 mm de remplissage ?', o: ['Environ 38 %', 'Environ 50 %', 'Environ 84 %', '100 %'], a: 2, w: '1,81 L balayés pour 2,14 L de préparation. Sans excentration, on tomberait à 38 %.' },
+      { q: 'Pourquoi augmenter le nombre de tranches ?', o: ['Pour augmenter le volume', 'Pour rapprocher la somme de l’intégrale', 'Pour accélérer le calcul', 'Pour tenir compte de la vitesse'], a: 1, w: 'La méthode des rectangles suppose le rayon constant dans chaque tranche : l’erreur diminue avec dh.' },
+      { q: 'Qu’est-ce qui limite l’excentration ?', o: ['Le couple du moteur', 'Le jeu entre l’outil et la paroi du bol', 'La vitesse du moteur', 'Le capteur'], a: 1, w: 'Il faut OA + r(z) < R(z) à toute hauteur, avec une marge pour les défauts de montage.' }
+    ]
+  },
+  s4: {
+    title: 'Identifier le moteur', level: 'Niveau 2 · Comprendre', time: '50 min', course: 'moteur',
+    goal: 'Proposer un protocole pour chaque paramètre du moteur, exploiter les mesures et critiquer la précision obtenue.',
+    steps: [
+      'Rappelez les équations électrique et mécanique du moteur. Que devient la première quand le rotor est bloqué et le courant établi ? Déduisez R.',
+      'Sur le même essai, relevez le temps pour atteindre 63 % du courant final. Déduisez L.',
+      'Avec l’essai 2, calculez la force électromotrice pour chaque point. Comment obtenir K ? Pourquoi une régression vaut-elle mieux qu’un seul point ?',
+      'Tracez K·i en fonction de la vitesse du moteur. À quoi correspondent la pente et l’ordonnée à l’origine ?',
+      'Écrivez l’équation du mouvement moteur coupé. Déduisez Jeq de la pente du ralentissement.',
+      'Affichez les valeurs identifiées et comparez-les aux vôtres. Quel paramètre est le moins précis ?',
+      'Décochez « Outil monté ». Le ralentissement change-t-il ? Expliquez avec le rapport de réduction.'
+    ],
+    defi: { q: 'Moteur coupé, le porte-satellite passe de 200 à 150,2 tr/min en 1,5 s. À la vitesse moyenne, les frottements valent 42 mN·m sur l’arbre du moteur. Le rapport vaut 60. Que vaut Jeq ?',
+      a: 'Le moteur perd 60 × 49,8 = 2 990 tr/min, soit 313 rad/s en 1,5 s : 209 rad/s². Moteur coupé, Jeq·|dω/dt| = Cf, donc Jeq = 0,042/209 ≈ <b>2,01·10⁻⁴ kg·m²</b>, la valeur du jumeau.' },
+    qcm: [
+      { q: 'Pourquoi bloque-t-on le rotor pour mesurer R ?', o: ['Pour annuler la force électromotrice', 'Pour augmenter K', 'Pour réduire le courant', 'Pour mesurer l’inertie'], a: 0, w: 'À vitesse nulle, e = K·ω = 0. En régime établi, le terme L·di/dt est nul aussi : u = R·i.' },
+      { q: 'Quelle précaution prendre pendant l’essai rotor bloqué ?', o: ['Appliquer la tension nominale', 'Rester à faible tension et peu de temps', 'Enlever la vis', 'Ajouter de la pâte'], a: 1, w: 'Sans force électromotrice, 230 V donneraient près de 29 A : le bobinage chaufferait très vite.' },
+      { q: 'À vitesse constante et à vide, que mesure K·i ?', o: ['L’inertie', 'Le couple de frottement total', 'La tension', 'Le rendement'], a: 1, w: 'Jeq·dω/dt = 0 : le couple moteur compense exactement les frottements Cs + f·ω.' },
+      { q: 'Pourquoi l’outil change-t-il si peu Jeq ?', o: ['Il est en plastique', 'Son inertie est divisée par le carré du rapport, soit 3 600', 'Il tourne trop vite', 'Il est équilibré'], a: 1, w: 'L’outil tourne bien plus lentement que le moteur. Son inertie ramenée est environ 600 fois plus petite que celle du rotor.' },
+      { q: 'Moteur coupé, le ralentissement n’est pas tout à fait rectiligne. Pourquoi ?', o: ['À cause du frottement visqueux', 'À cause de l’inductance', 'À cause de la couronne', 'À cause du capteur'], a: 0, w: 'Le frottement sec seul donnerait une droite. Le terme f·ω freine davantage à grande vitesse.' }
+    ]
+  },
+  s5: {
+    title: 'Couple et rendement', level: 'Niveau 2 · Comprendre', time: '40 min', course: 'rendement',
+    goal: 'Calculer le couple moteur nécessaire pour hisser une masse, puis comparer le rendement annoncé au rendement mesuré.',
+    steps: [
+      'Isolez la masse, puis l’arbre de la sortie lente. Quel couple faut-il pour hisser 1 kg à vitesse constante ?',
+      'Calculez le rapport entre le moteur et la sortie lente. Quels étages traverse-t-on ?',
+      'Avec les rendements annoncés (0,70, 0,96 et 0,95), déduisez le couple moteur théorique.',
+      'Comparez la courbe mesurée à la prévision. Les deux partent du même point : pourquoi ? Pourquoi leurs pentes diffèrent-elles ?',
+      'Calculez le rendement réel à partir de la pente. Pourquoi ne pas utiliser un seul point de mesure ?',
+      'Exportez les mesures et refaites la régression en Python.',
+      'Calculez l’inertie de la masse ramenée au moteur. Faut-il en tenir compte ?'
+    ],
+    defi: { q: 'La pente mesurée vaut 19,7 mA/kg. Avec K = 0,2 N·m/A, un rayon de 25 mm et un rapport de 120, quel est le rendement de la transmission ?',
+      a: 'Couple moteur par kilogramme : 0,2 × 19,7 = 3,94 mN·m. Sans pertes, il faudrait 9,81 × 0,025 / 120 = 2,04 mN·m. Rendement : 2,04/3,94 ≈ <b>52 %</b>, contre 64 % annoncés.' },
+    qcm: [
+      { q: 'Comment combine-t-on les rendements d’étages en série ?', o: ['On les additionne', 'On les multiplie', 'On prend le plus grand', 'On fait la moyenne'], a: 1, w: 'Chaque étage transmet une fraction de la puissance reçue : 0,70 × 0,96 × 0,95 ≈ 0,64.' },
+      { q: 'Avec un rapport 1/120 et un rendement η, que vaut le couple moteur utile ?', o: ['C·120·η', 'C/(120·η)', 'C·η/120', 'C/120'], a: 1, w: 'Conservation de la puissance avec pertes : η·Cm·ωm = C·ωs, et ωs = ωm/120.' },
+      { q: 'Pourquoi le rendement global est-il très faible avec 1 kg ?', o: ['La corde glisse', 'Les frottements à vide dominent la puissance utile', 'La masse est trop lourde', 'Le moteur sature'], a: 1, w: 'La puissance utile n’est que de 0,77 W, pour environ 12 W absorbés : le rendement global est voisin de 6 %.' },
+      { q: 'Que donne la pente du courant en fonction de la masse ?', o: ['Le frottement sec', 'Le couple moteur par kilogramme, donc le rendement de la transmission', 'La résistance', 'L’inertie'], a: 1, w: 'Les frottements à vide décalent la droite sans changer sa pente.' },
+      { q: 'Quel étage a en général le plus mauvais rendement ?', o: ['L’engrenage droit', 'Le couple conique', 'La roue et vis sans fin', 'Ils sont égaux'], a: 2, w: 'Le glissement entre les filets et les dents y est important, contrairement à un engrenage droit où il reste faible.' }
+    ]
+  },
+  s6: {
+    title: 'Tenir la vitesse, économiser l’énergie', level: 'Niveau 2 · Comprendre', time: '50 min', course: 'energie',
+    goal: 'Régler la vitesse malgré la pâte, estimer une consommation et choisir la forme de consigne la plus économe pour un aller-retour.',
+    steps: [
+      'En régulation, relevez la chute de vitesse quand la pâte à pain est ajoutée. Combien de temps faut-il pour la compenser ? Quel terme du correcteur annule l’écart ?',
+      'Regardez le courant au démarrage. Que se passe-t-il à 6 A ? Passez Kp à 0,20 : d’où vient le dépassement ?',
+      'Relevez la puissance électrique et estimez la consommation sur 5 min pour chaque préparation.',
+      'Passez à l’aller-retour, à vide. Comparez créneaux, trapèzes et sinus pour le même nombre de tours. Où part l’énergie au moment des inversions ?',
+      'Sur la dernière courbe, cherchez la part d’accélération la plus économe. Pourquoi existe-t-il un optimum ?',
+      'Refaites l’étude avec la pâte à pain. Le choix de la consigne compte-t-il encore ?',
+      'Répondez en trois phrases à la question de l’épreuve : peut-on optimiser la consommation en agissant sur la consigne ?'
+    ],
+    defi: { q: 'En créneaux d’un tour par seconde, le moteur passe de +3 600 à −3 600 tr/min. Avec Jeq = 2,01·10⁻⁴ kg·m², quelle énergie cinétique faut-il fournir à chaque relance ? Quelle part cela représente-t-il de l’énergie prise par tour, voisine de 49 J ?',
+      a: 'ω = 377 rad/s, donc ½·Jeq·ω² = 0,5 × 2,01·10⁻⁴ × 377² ≈ <b>14 J</b> par relance, soit près de 30 % de l’énergie d’un passage. Elle est perdue au freinage suivant si le variateur ne la récupère pas. S’y ajoutent les pertes Joule pendant les pointes de courant.' },
+    qcm: [
+      { q: 'Quel terme du correcteur annule l’écart de vitesse dû à la pâte ?', o: ['Le terme proportionnel', 'Le terme intégral', 'La saturation', 'Aucun'], a: 1, w: 'L’intégrale continue d’augmenter la tension tant que l’écart n’est pas nul : une perturbation constante est rejetée.' },
+      { q: 'Quelle est la consommation sur 5 min avec la pâte à pain à 100 tr/min ?', o: ['Environ 2 Wh', 'Environ 19 Wh', 'Environ 80 Wh', 'Environ 300 Wh'], a: 1, w: 'Environ 232 W pendant 300 s : près de 70 kJ, soit 19 Wh.' },
+      { q: 'À vide, pour un tour par seconde, quelle part d’accélération est la plus économe ?', o: ['0 % (créneaux)', 'Environ 25 %', 'Environ 60 %', '100 %'], a: 1, w: 'Environ 40 J par tour contre 49 J en créneaux, soit près de 19 % d’économie.' },
+      { q: 'Pourquoi une rampe trop longue redevient-elle coûteuse ?', o: ['Le moteur s’arrête', 'Pour faire autant de tours, il faut une vitesse de pointe plus élevée', 'Les frottements disparaissent', 'La tension diminue'], a: 1, w: 'L’énergie cinétique varie comme le carré de la vitesse de pointe : elle finit par l’emporter sur le gain en pertes Joule.' },
+      { q: 'Avec la pâte à pain, pourquoi la forme de la consigne compte-t-elle moins ?', o: ['La pâte n’a pas de masse', 'Le travail fourni à la pâte domine et dépend surtout du nombre de tours', 'Le moteur est coupé', 'Le capteur sature'], a: 1, w: 'Le couple résistant est presque constant : le travail par tour change peu avec la consigne.' }
+    ]
+  },
+  s7: {
+    title: 'Marges et réponse harmonique', level: 'Niveau 3 · Approfondir (PSI*)', time: '45 min', course: 'bode',
+    goal: 'Établir la boucle ouverte, lire les marges, choisir un correcteur PI et prévoir la réponse à une consigne sinusoïdale.',
+    steps: [
+      'Écrivez la fonction de transfert du moteur entre tension et vitesse. Calculez la constante de temps électromécanique R·Jeq/K².',
+      'Écrivez la FTBO avec le correcteur PI et le filtre du capteur. Quelle est sa classe ?',
+      'Relevez la pulsation de coupure et la marge de phase avec Kp = 0,12 et Ti = 50 ms.',
+      'Décochez le retard d’échantillonnage. Combien de degrés perd-on à cause de lui ? Vérifiez avec T·ωc.',
+      'Réduisez Ti à 20 ms. Pourquoi la marge s’effondre-t-elle ?',
+      'Réglez la consigne à 0,2 Hz, puis à 10 Hz. Relevez l’amplitude et le déphasage. Dans quelle zone la sortie ne suit-elle plus ?',
+      'Dans le plan d’essais, comparez les dépassements à 12,5 et 100 tr/min. Pourquoi diffèrent-ils, alors que les marges sont les mêmes ?'
+    ],
+    defi: { q: 'On prend Ti égal à la constante de temps électromécanique, 40 ms, et on néglige L et le retard. La boucle ouverte devient Kp/(K·Ti·p·(1 + 0,02·p)), avec K = 0,2. Quel Kp donne une marge de phase de 60° ?',
+      a: 'Marge : 90° − arctan(0,02·ωc) = 60°, donc 0,02·ωc = tan 30° = 0,577 et ωc = 28,9 rad/s. Le gain vaut 1 à ωc : Kp = K·Ti·ωc·√(1 + 0,577²) = 0,2 × 0,04 × 28,9 × 1,155 ≈ <b>0,27 V·s/rad</b>. Le retard et l’inductance obligent en pratique à descendre nettement plus bas.' },
+    qcm: [
+      { q: 'Quelle est la classe de la boucle ouverte avec le correcteur PI ?', o: ['0', '1', '2', '3'], a: 1, w: 'Le moteur, vu en vitesse, ne contient pas d’intégrateur. Celui du PI donne la classe 1 : l’écart statique est nul.' },
+      { q: 'Avec Kp = 0,12 et Ti = 50 ms, quelle est la marge de phase, retard compris ?', o: ['Environ 10°', 'Environ 45°', 'Environ 70°', 'Environ 120°'], a: 2, w: 'La coupure est à 12,5 rad/s et la marge vaut 70°.' },
+      { q: 'Quel est l’effet d’un retard T dans la boucle ?', o: ['Il diminue le gain', 'Il retire T·ω radians de phase sans changer le gain', 'Il ajoute un intégrateur', 'Il annule l’écart'], a: 1, w: 'À 12,5 rad/s, 15 ms retirent 0,19 rad, soit environ 11°.' },
+      { q: 'Pourquoi l’échelon de 100 tr/min dépasse-t-il plus que celui de 12,5 tr/min avec Kp = 0,20 ?', o: ['Le capteur est plus lent', 'Le courant est limité et l’intégrale s’accumule pendant ce temps', 'Le moteur a plus de frottements', 'La marge change avec l’amplitude'], a: 1, w: 'La limitation est une non-linéarité. L’analyse fréquentielle ne vaut que pour de petits signaux.' },
+      { q: 'Bien au-delà de la bande passante, que devient la réponse à une consigne sinusoïdale ?', o: ['Elle suit parfaitement', 'Elle est atténuée et en retard', 'Elle s’amplifie sans limite', 'Elle devient carrée'], a: 1, w: 'À 10 Hz, soit 63 rad/s, on est loin au-dessus de la pulsation de coupure : l’outil reste presque à la vitesse moyenne.' }
+    ]
+  }
+};
+
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d/.test(o)) || /^Aucun|^Ils/.test(q.o[3])) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
+
+/* ---------- cours ---------- */
+const COURSE = [];
+COURSE.push({ id: 'presentation', t: 'Le robot pâtissier', h: `
+<p>Le robot pâtissier figure parmi les supports de l’oral de TP de Centrale-Supélec, session 2025. Il s’agit d’un robot de cuisine Kenwood kMix instrumenté. Aucun dossier technique du système instrumenté n’a été trouvé en ligne : cette page s’appuie sur des témoignages de candidats et sur la documentation du modèle du commerce.</p>
+<table class="ctable"><tr><th>Élément</th><th>Donnée publiée pour le modèle du commerce</th></tr>
+<tr><td>Puissance</td><td>1000 W</td></tr><tr><td>Bol</td><td>5 L, acier inoxydable</td></tr><tr><td>Masse</td><td>9,26 kg</td></tr>
+<tr><td>Moteur</td><td>à charbons et collecteur, 19 000 tr/min annoncés</td></tr><tr><td>Premier étage</td><td>vis sur l’arbre du moteur et roue primaire de 40 dents</td></tr><tr><td>Capteur</td><td>effet Hall, en bout de moteur</td></tr></table>
+<h3>Structure</h3>
+<ul><li>Le <b>moteur</b> 1, bridé sur le réducteur, porte la vis sans fin.</li><li>La <b>roue primaire</b> 2 est solidaire du pignon 3.</li><li>La roue 4 entraîne l’arbre vertical, lié au <b>porte-satellite</b>.</li><li>Le <b>satellite</b> 5, lié à l’outil, roule dans la <b>couronne</b> fixe.</li><li>La <b>sortie lente</b> 6 est prélevée sur l’arbre vertical.</li></ul>
+<p>L’agencement du second étage et de la sortie lente est celui de la maquette. Il reste à vérifier sur le système réel.</p>
+<div class="retain"><b>À retenir.</b> L’outil combine deux rotations d’axes parallèles : celle de son axe autour du bol et sa rotation propre.</div>` });
+COURSE.push({ id: 'cinematique', t: 'Rapports et vitesses', h: `
+<h3>Roue et vis sans fin</h3>
+<div class="formula">|ω2/ω1| = z1/z2 = 2/40 = 1/20</div>
+<h3>Engrenage simple</h3>
+<div class="formula">|ω4/ω2| = z3/z4 = 17/51 = 1/3     ⇒     |ω4/ω1| = 1/60</div>
+<h3>Train épicycloïdal</h3>
+<p>On se place sur le porte-satellite 4 : le train devient ordinaire. L’engrènement est intérieur, donc le rapport est positif.</p>
+<div class="formula">(ω5 − ω4) / (ω0 − ω4) = zc/zs     avec ω0 = 0 (couronne fixe)<br>ω5/ω4 = 1 − zc/zs = 1 − 60/21 = −13/7 ≈ −1,86</div>
+<p>On retrouve ce résultat par le roulement sans glissement. Au point I de contact, la couronne est fixe, donc <b>V</b>(I, 5/0) = <b>0</b> :</p>
+<div class="formula">e·ω4 + rs·ω5 = 0     avec e = OA = rc − rs = 29,25 mm et rs = 15,75 mm</div>
+<h3>Vitesse d’un point de l’outil</h3>
+<div class="formula"><b>V</b>(M, 5/0) = <b>V</b>(A, 5/0) + <b>MA</b> ∧ <b>Ω</b>(5/0)<br>V² = (e·ω4)² + (ρ·ω5)² + 2·e·ρ·ω4·ω5·cos ψ     avec ρ = AM et ψ = (<b>OA</b>, <b>AM</b>)</div>
+<p>La vitesse varie donc entre | e·|ω4| − ρ·|ω5| | et e·|ω4| + ρ·|ω5|. Si ρ = rs, elle s’annule à chaque contact avec la couronne.</p>
+<h3>Trajectoire</h3>
+<p>M décrit une hypotrochoïde. Avec un rapport −13/7, l’outil retrouve sa position initiale après 7 tours du porte-satellite.</p>
+<div class="retain"><b>À retenir.</b> Pour Willis, on compte toutes les vitesses par rapport au porte-satellite, puis on annule celle de la pièce fixe.</div>` });
+COURSE.push({ id: 'volume', t: 'Volume balayé', h: `
+<p>À la hauteur z, l’outil occupe un segment de demi-largeur r(z), centré sur A. Pendant le mouvement, il atteint tous les points dont la distance à O est comprise entre :</p>
+<div class="formula">max(0, e − r(z))     et     e + r(z)</div>
+<p>Il faut pour cela que l’outil prenne toutes les orientations pour chaque position de A. C’est vrai en régime établi si la trajectoire est assez dense, avec un rapport qui ne tombe pas sur un nombre entier.</p>
+<div class="formula">V_balayé = ∫ π·[(e + r)² − max(0, e − r)²] dz ≈ Σ π·[(e + rk)² − max(0, e − rk)²]·dh</div>
+<p>Avec le batteur K et 80 mm de remplissage, le jumeau donne 1,81 L balayés pour 2,14 L, soit 84 %. Un outil centré n’en balaierait que 38 %.</p>
+<div class="retain"><b>À retenir.</b> La méthode des rectangles prend le rayon au milieu de chaque tranche. On vérifie la convergence en doublant le nombre de tranches.</div>` });
+COURSE.push({ id: 'moteur', t: 'Modèle et identification du moteur', h: `
+<p>Le moteur du commerce est à collecteur. Vu à travers son variateur, on le décrit par le modèle du moteur à courant continu :</p>
+<div class="formula">u = R·i + L·di/dt + e     e = K·ω     Cm = K·i<br>Jeq·dω/dt = K·i − Cs − f·ω − Cr</div>
+<h3>Rotor bloqué</h3>
+<p>ω = 0, donc e = 0. En régime établi, R = U/i. Le courant suit un premier ordre de constante de temps L/R, ici 3,75 ms.</p>
+<h3>Vitesse constante</h3>
+<p>K = (u − R·i)/ω. On trace ensuite K·i en fonction de ω : la pente est f, l’ordonnée à l’origine Cs.</p>
+<h3>Moteur coupé</h3>
+<div class="formula">Jeq·dω/dt = −(Cs + f·ω)     ⇒     Jeq = (Cs + f·ω_moy) / |pente|</div>
+<h3>Inertie équivalente</h3>
+<div class="formula">Jeq = Jm + (Jporte-satellite + Joutil)/60²</div>
+<p>On ajoute de même, sous une forme voisine, l’énergie cinétique de translation de l’outil : elle est comprise dans les inerties du jumeau. Le rotor représente plus de 99 % du total.</p>
+<div class="retain"><b>À retenir.</b> Un essai par inconnue : immobile pour R, vitesse constante pour K et les frottements, transitoire pour l’inertie.</div>` });
+COURSE.push({ id: 'rendement', t: 'Sortie lente et rendement', h: `
+<p>La masse M monte à vitesse constante : la corde exerce une tension M·g, et la sortie lente un couple M·g·r.</p>
+<div class="formula">η·Cu·ωm = M·g·r·ωs     ⇒     Cu = M·g·r / (120·η)</div>
+<p>Avec les rendements annoncés, η = 0,70 × 0,96 × 0,95 ≈ 0,64 : il faut 3,2 mN·m au moteur pour 1 kg. C’est six fois moins que le frottement sec du moteur.</p>
+<h3>Rendement réel</h3>
+<p>Le courant mesuré vaut i = (Cs + f·ω + Cu)/K. À vitesse fixée, seul Cu dépend de la masse :</p>
+<div class="formula">pente = di/dM = g·r / (120·η·K)     ⇒     η = g·r / (120·K·pente)</div>
+<h3>Inertie de la masse</h3>
+<p>Son énergie cinétique ½·M·v², avec v = r·ωm/120, donne une inertie ramenée M·(r/120)², soit 4,3·10⁻⁸ kg·m² pour 1 kg. On la néglige.</p>
+<div class="retain"><b>À retenir.</b> Distinguez le rendement d’une transmission, presque constant, et le rendement global, qui s’effondre à faible charge.</div>` });
+COURSE.push({ id: 'energie', t: 'Régulation et consommation', h: `
+<h3>Correcteur PI</h3>
+<div class="formula">C(p) = Kp·(1 + 1/(Ti·p))</div>
+<p>La pâte se comporte comme un couple perturbateur. L’intégrateur, placé avant elle dans la boucle, annule son effet en régime permanent. En transitoire, la chute de vitesse dépend de l’inertie et de Kp.</p>
+<h3>Énergie électrique</h3>
+<div class="formula">E = ∫ u·i·dt = ½·Jeq·Δ(ω²) + ∫ R·i²·dt + ∫ Cfrottements·ω·dt + travail transmis à la pâte</div>
+<p>Pour un fonctionnement établi, E = P·Δt : 232 W pendant 5 min font environ 70 kJ, ou 19 Wh.</p>
+<h3>Forme de la consigne</h3>
+<p>On impose le même nombre de tours dans le même temps.</p>
+<ul><li>Les <b>créneaux</b> demandent un fort courant à chaque inversion : les pertes Joule, en i², sont élevées.</li><li>Les <b>trapèzes</b> étalent le courant, mais la vitesse de pointe augmente : V = V_moy/(1 − α/2), avec α la part du temps passée à accélérer et à freiner.</li><li>L’optimum se situe à vide autour de α = 25 %, avec environ 19 % d’économie pour un tour par seconde.</li></ul>
+<p>Le jumeau suppose que l’énergie de freinage n’est pas renvoyée au réseau.</p>
+<div class="retain"><b>À retenir.</b> On agit sur la consigne pour réduire les pertes Joule et l’énergie cinétique perdue. Le travail utile, lui, ne se comprime pas.</div>` });
+COURSE.push({ id: 'bode', t: 'Marges et réponse harmonique (PSI*)', h: `
+<h3>Moteur</h3>
+<div class="formula">H(p) = Ω(p)/U(p) ≈ (1/K) / (1 + τm·p + τm·τe·p²)     τm = R·Jeq/K² = 40 ms     τe = L/R = 3,75 ms</div>
+<p>On néglige ici R·f devant K².</p>
+<h3>Boucle ouverte</h3>
+<div class="formula">FTBO(p) = Kp·(1 + Ti·p)/(Ti·p) · H(p) · 1/(1 + τc·p) · e^(−T·p)</div>
+<p>τc = 20 ms est la constante du filtre de vitesse. T = 15 ms regroupe une période de calcul et le demi-pas du bloqueur.</p>
+<h3>Choix de Ti</h3>
+<p>Prendre Ti proche de τm compense le pôle dominant du moteur. Il reste un intégrateur, un pôle rapide et le retard. On règle ensuite Kp pour obtenir la marge voulue.</p>
+<h3>Consigne sinusoïdale</h3>
+<p>En régime permanent, la sortie est une sinusoïde de même fréquence. Son amplitude est multipliée par |FTBF(jω)| et sa phase décalée de arg FTBF(jω). Au-delà de la bande passante, l’outil ne suit plus.</p>
+<h3>Limite du modèle linéaire</h3>
+<p>Un échelon de 100 tr/min demande plus de 6 A. Pendant la limitation, la boucle est ouverte et l’intégrale s’accumule. Une rampe de démarrage ou un dispositif d’anti-emballement réduit le dépassement.</p>
+<div class="retain"><b>À retenir.</b> Le Bode renseigne sur de petits signaux. Vérifiez toujours que la commande et le courant restent sous leurs limites.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures et s’évalue uniquement à l’oral, avec une synthèse finale de 3 minutes. Deux candidats passés sur ce système rapportent des sujets différents. Voici les travaux demandés et les ateliers correspondants.</p>
+<table class="ctable"><tr><th>Partie</th><th>Travail demandé</th><th>Atelier</th></tr>
+<tr><td>Prise en main</td><td>gain tension-vitesse, chaîne d’énergie, écarts pour des échelons et une rampe, rapport moteur/spatule à la main, vitesse d’un point au tableur</td><td>1, 2 et 6</td></tr>
+<tr><td>Moteur ou cinématique</td><td>R rotor bloqué, K, couple résistant, f, Jeq ; ou rapports de réduction et vitesse théorique de la spatule</td><td>2 et 4</td></tr>
+<tr><td>Sortie lente et dynamique</td><td>couple en sortie avec rendements, masse de 1 kg hissée, rendement réel, script Python, Jeq avec et sans spatule</td><td>4 et 5</td></tr>
+<tr><td>Synthèse et validation</td><td>mouvement d’aller-retour, stabilité sur Bode, consigne sinusoïdale, consommation sur 5 min ; ou volume balayé en Python</td><td>3, 6 et 7</td></tr></table>
+<h3>Conseils</h3>
+<ul><li>Faites d’abord tourner la spatule à la main : compter les tours du moteur donne le rapport en deux minutes.</li><li>Précisez toujours sur quel arbre vous exprimez une vitesse, un couple ou une inertie.</li><li>Rotor bloqué, travaillez à faible tension et relâchez vite.</li><li>Terminez par une réponse chiffrée à la problématique, avec ses hypothèses.</li></ul>
+<div class="retain"><b>À retenir.</b> Le jury attend une démarche : problème, modèle, essai, comparaison, conclusion.</div>` });
+COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
+<dl class="gloss"><dt>Porte-satellite</dt><dd>pièce qui porte l’axe de l’outil et tourne autour de l’axe du bol</dd><dt>Satellite</dt><dd>pignon lié à l’outil, qui roule dans la couronne</dd><dt>Excentration e</dt><dd>distance entre l’axe du bol et l’axe de l’outil</dd><dt>Hypotrochoïde</dt><dd>courbe décrite par un point lié à un cercle qui roule à l’intérieur d’un autre</dd><dt>Sortie lente</dt><dd>arbre secondaire réservé aux accessoires à faible vitesse</dd><dt>Rotor bloqué</dt><dd>essai à vitesse nulle, qui supprime la force électromotrice</dd></dl>
+<h3>Sources consultées</h3>
+<ul>
+<li><a href="https://www.kenwoodworld.com/fr-fr/p/robots-patissiers-kmix-kmix-noir-kmx750bk/KMX750ABK.html" target="_blank" rel="noopener">Fiche Kenwood kMix KMX750</a> : puissance, bol, masse, dimensions, mouvement planétaire.</li>
+<li><a href="https://dls.delonghigroup.com/files/docs/4/KMX750-disassembly-FINAL---REVISED-070617.pdf" target="_blank" rel="noopener">Procédure de démontage KMX750</a> : moteur bridé sur le réducteur, pignon primaire, arbre vertical, planétaire, sortie lente. Consultée sous forme de résumé, sans les photos.</li>
+<li><a href="https://www.huoltopalvelu.com/Kenwood-Kmix-primary-gear-KW710638" target="_blank" rel="noopener">Pièce KW710638</a> : roue primaire de 40 dents, diamètre 45 mm, entraînée par la vis du moteur.</li>
+<li><a href="https://pgservice.cc/en/products/kenwood-motor-1000w-230v-planetary-kmix-kmx75-kmx750-kmx76-kmx760-kmx77-kmx770" target="_blank" rel="noopener">Pièce KW716679</a> : moteur de 1000 W, 19 000 tr/min.</li>
+<li><a href="https://www.usinages.com/threads/panne-robot-patissier-kenwood-kmix.64680/" target="_blank" rel="noopener">Dépannage d’un kMix</a> : charbons, capteur à effet Hall, variateur.</li>
+<li>Témoignages de deux candidats sur ce TP.</li></ul>
+<h3>Ce qui n’est pas publié</h3>
+<p>Le nombre de filets de la vis, les autres dentures, l’excentration, les profils des outils, les constantes du moteur, les frottements, les rendements, les réglages de la régulation et le cahier des charges chiffré. Le jumeau utilise des valeurs calées, signalées dans l’atelier 1.</p>` });
+/* ---------- interface ---------- */
+const UI = { cur: 's1' };
+const AS = { key: 's1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'presentation' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : le robot pâtissier'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Sept ateliers autour du robot pâtissier : présentation du système, rapports et vitesses, volume balayé, identification du moteur, sortie lente, régulation et consommation, analyse fréquentielle. Le dernier vise le niveau PSI*.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
+    '<h3>Limites du jumeau</h3><p>Seules quelques données du modèle du commerce sont publiées, dont les 40 dents de la roue primaire. Les autres dentures, le moteur, les frottements et les rendements sont estimés. Vous pouvez remplacer les dentures et les constantes du moteur dans l’atelier 1.</p>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
+});
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const b = $('#bTheme'); b.setAttribute('aria-pressed', dark ? 'true' : 'false'); b.textContent = dark ? 'Mode clair' : 'Mode sombre';
+}
+$('#bTheme').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') !== 'dark'; applyTheme(d); lsSet('patissier-theme', d ? 'dark' : 'light'); mountWs(); });
+(function init() { applyTheme(lsGet('patissier-theme', 'light') === 'dark'); AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); })();
+</script>
+
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>

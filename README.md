@@ -12,3 +12,5 @@
 
 [Bras de pelleteuse](https://siicpgeamansur.github.io/Jumeaux_numeriques/pelleteuse.html)
 
+
+[Robot pâtissier](https://siicpgeamansur.github.io/Jumeaux_numeriques/robot_patissier.html)
