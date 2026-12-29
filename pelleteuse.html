@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jumeau numérique bras de pelleteuse — SII · PCSI / PSI*</title>
+<meta name="description" content="Six ateliers autour du bras de pelleteuse didactisé : maquette 3D animée, loi entrée-sortie, charge maximale, courant et frottements, asservissement, marges et correcteurs. Entraînement à l’oral de TP Centrale-Supélec.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils, onglets d'ateliers, zone de travail, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. Même structure que l'Atelier Algorithmes de tri. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;--grid:#e3e6ea;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  --c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;
+  --energy:#c9741a;--info:#2e6da4;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#000000;--bar:#111111;--panel:#0a0a0a;--panel2:#1a1a1a;--field:#000000;--line:#3a3a3a;--grid:#222222;
+  --fg:#eeeeee;--muted:#a3a3a3;--accent:#5b9bd5;--accent-fg:#000000;--accent-soft:#1c1c1c;--accent-ink:#a9cdee;
+  --ok:#52b564;--warn:#e0a64a;--bad:#ef6a60;--violet:#a98bea;
+  --c1:#5b9bd5;--c2:#e8a33a;--c3:#52b564;--c4:#a98bea;--c5:#9a9a9a;--energy:#e8a33a;--info:#5b9bd5;
+  color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.18)}.opt.bad{background:rgba(192,40,31,.18)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto;font-family:var(--font-mono)}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:190px;max-width:100%}
+.opts textarea{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.16);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.14);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.15);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+.dt input[type=number]{width:84px;font-family:var(--font-mono)}
+.tag{display:inline-block;font-size:11.5px;border-radius:10px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.tag.doc{border-color:var(--ok);color:var(--ok)}.tag.cat{border-color:var(--info);color:var(--info)}.tag.cal{border-color:var(--warn);color:var(--warn)}
+/* tracés */
+.pbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;background:var(--panel);margin:8px 0}
+.pbox svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.pbox .pt{font-size:12.5px;font-weight:600;margin:0 0 2px}
+.leg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 4px}
+.leg i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:3px;margin-right:5px}
+.leg i.d{border-top-style:dashed}
+.ro{font:12px var(--font-mono);color:var(--muted);min-height:17px;margin-top:2px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.armbox svg{width:100%;max-width:760px;height:auto;display:block}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .twocol{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="6" cy="19" r="3" fill="var(--energy)"/><path d="M6 19 L21 7" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="7" r="2.5" fill="var(--ok)"/></svg><span>Jumeau numérique bras de pelleteuse <small>SII · PCSI / PSI*</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" hidden id="bTheme" type="button" aria-pressed="false">Mode sombre</button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'pelleteuse-twin-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+const WORKSHOPS = [];
+/*LOGIC-START*/
+const D2R = Math.PI / 180, G0 = 9.81;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* Géométrie (m), plan du mouvement. Repère bâti : origine O1 (pivot flèche/bâti), x0 vers le bac, y0 vers le haut.
+   Flèche : A = attache du vérin sur le bâti (−c, 0), B sur la flèche à la distance lam et à l'angle beta de O1O2. c, lam et beta sont identifiés sur les cotes publiées
+   (233 mm à 79,46° ; 313 mm à 21,23°) et sur la courbe loi entrée-sortie du dossier. Autres longueurs : relevées sur le dessin à l'échelle du dossier.
+   D (corps du vérin 2) dans le repère flèche ; F, G, H dans le repère balancier (O2, x2 vers O3) ; triangle H-J-I, bielle I-K, godet O3-K. */
+const GEO = { c: 0.09225, lam: 0.2468, beta: 29.95, L1: 0.517, L2: 0.298, D: [0.2929, 0.1211], F: [-0.0339, 0.0094], G: [0.0061, 0.0309], H: [0.264, 0], HJ: 0.047, HI: 0.064, aJI: 46.4, IK: 0.0405, OK: 0.0486 };
+const LIM = { l1: [0.233, 0.313], l2: [0.233, 0.275], l3: [0.23355, 0.29203] };
+const rot = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)], plus = (a, b) => [a[0] + b[0], a[1] + b[1]], moins = (a, b) => [a[0] - b[0], a[1] - b[1]], nor = a => Math.hypot(a[0], a[1]), arg = a => Math.atan2(a[1], a[0]);
+/* vérin de flèche : l1² = c² + λ² + 2·c·λ·cos(γ1 + β) */
+const l1Of = g => Math.sqrt(GEO.c ** 2 + GEO.lam ** 2 + 2 * GEO.c * GEO.lam * Math.cos((g + GEO.beta) * D2R));
+const g1Of = l => Math.acos(clamp((l * l - GEO.c ** 2 - GEO.lam ** 2) / (2 * GEO.c * GEO.lam), -1, 1)) / D2R - GEO.beta;
+/* bras de levier du vérin par rapport à O1 : b = −dl1/dγ1 (m/rad) */
+const levier = g => GEO.c * GEO.lam * Math.sin((g + GEO.beta) * D2R) / l1Of(g);
+const alk = (a, b, l) => Math.acos(clamp((a * a + b * b - l * l) / (2 * a * b), -1, 1));       /* angle opposé au côté l (Al-Kashi) */
+const g2Of = l2 => { const d = moins(GEO.D, [GEO.L1, 0]); return (arg(d) - arg(GEO.F) - alk(nor(d), nor(GEO.F), l2)) / D2R; };
+/* triangle : angle de HJ dans le repère balancier ; godet par le quadrilatère H-I-K-O3 */
+const aJOf = l3 => { const d = moins(GEO.G, GEO.H); return arg(d) - alk(nor(d), GEO.HJ, l3); };
+function godet(l3) {
+  const aJ = aJOf(l3), J = plus(GEO.H, rot([GEO.HJ, 0], aJ)), I = plus(GEO.H, rot([GEO.HI, 0], aJ - GEO.aJI * D2R)), O = [GEO.L2, 0], d = moins(I, O), n = nor(d);
+  const aK = arg(d) - alk(n, GEO.OK, GEO.IK);
+  return { aJ, J, I, K: plus(O, rot([GEO.OK, 0], aK)), g3: aK / D2R, ok: n < GEO.IK + GEO.OK && n > Math.abs(GEO.IK - GEO.OK) };
+}
+/* centres de masse : flèche et corps du vérin 2 (repère flèche) ; balancier et vérin 3 (repère balancier) ; godet et charge (repère godet, x3 vers K) */
+const CG = { f: [0.23, 0.075], v2: [0.35, 0.12], b: [0.13, 0.008], v3: [0.12, 0.065], t: [0.29, 0.01], g: [0.038, -0.034], q: [0.045, -0.055], dent: [0.0589, -0.1248] };
+function pose(g1, l2, l3) {
+  const a1 = g1 * D2R, g2 = g2Of(l2), a2 = a1 + g2 * D2R, gd = godet(l3), a3 = a2 + gd.g3 * D2R;
+  const r1 = p => rot(p, a1), O2 = r1([GEO.L1, 0]), r2 = p => plus(O2, rot(p, a2)), O3 = r2([GEO.L2, 0]), r3 = p => plus(O3, rot(p, a3));
+  return { g1, g2, g3: gd.g3, g5: (aJOf(LIM.l3[0]) - gd.aJ) / D2R, a1, a2, a3, r1, r2, r3, O1: [0, 0], O2, O3, A: [-GEO.c, 0], B: r1(rot([GEO.lam, 0], GEO.beta * D2R)), D: r1(GEO.D), F: r2(GEO.F), G: r2(GEO.G), H: r2(GEO.H), J: r2(gd.J), I: r2(gd.I), K: r2(gd.K), T: r3(CG.dent), l1: l1Of(g1), l2, l3 };
+}
+const Q0 = { R: 3.35, K: 0.0278, J: 1.2e-5, Cs: 0.024, f: 1.73e-5, mu: 1.09, n: 7.16, Umax: 24, Fmax: 1500, wv: 20, seuil: 0.3,
+  mf: 2.2, mv: 1.3, mb: 1.2, mt: 0.3, mg: 1.2, mq: 0, l2: 0.254, l3: 0.27, Kp: 5, Ki: 0, Kd: 0, vmax: 5 };
+const masses = Q => [[Q.mf, 1, CG.f], [Q.mv, 1, CG.v2], [Q.mb, 2, CG.b], [Q.mv, 2, CG.v3], [Q.mt, 2, CG.t], [Q.mg, 3, CG.g], [Q.mq, 3, CG.q]];
+/* moment de pesanteur par rapport à O1 (N·m) : Σ m·g·x, positif = tend à abaisser la flèche */
+function pesanteur(Q, g1, l2, l3) { const s = pose(g1, l2 == null ? Q.l2 : l2, l3 == null ? Q.l3 : l3), r = [0, s.r1, s.r2, s.r3]; return G0 * masses(Q).reduce((a, m) => a + m[0] * r[m[1]](m[2])[0], 0); }
+/* forme Cγ = C0·cos(γ1 + δ) : le balancier et le godet sont bloqués par leurs vérins irréversibles */
+function pesForme(Q) { const a = pesanteur(Q, 0), b = pesanteur(Q, 90); return { C0: Math.hypot(a, b), d: Math.atan2(-b, a) / D2R }; }
+const inertie = Q => { const s = pose(50, Q.l2, Q.l3), r = [0, s.r1, s.r2, s.r3]; return masses(Q).reduce((a, m) => a + m[0] * nor(r[m[1]](m[2])) ** 2, 0); };
+const effort = (Q, g1) => pesanteur(Q, g1) / levier(g1);                      /* traction dans la tige du vérin de flèche (N) */
+const qv = Q => 1e-3 / (2 * Math.PI * Q.n);                                    /* déplacement de tige par radian moteur (m/rad) */
+const Gk = (Q, g1) => qv(Q) / levier(g1);                                      /* dγ1/dθm */
+const Jeq = (Q, g1) => Q.J + inertie(Q) * Gk(Q, g1) ** 2;
+/* couple moteur en régime permanent : ω > 0 en montée. Frottements : sec, visqueux et proportionnel à l'effort (engrenages et vis) */
+function coupleRP(Q, g1, w) { const Cr = effort(Q, g1) * qv(Q); return Cr + Math.sign(w) * (Q.Cs + Q.mu * Math.abs(Cr)) + Q.f * w; }
+/* charge maximale dans le godet pour un effort limite dans le vérin de flèche */
+function chargeMax(Q, g1, Fl) { const a = pesanteur(Object.assign({}, Q, { mq: 0 }), g1), b = pesanteur(Object.assign({}, Q, { mq: 1 }), g1) - a; return b <= 0 ? Infinity : (Fl * levier(g1) - a) / b; }
+/* consignes : f(t) = [angle, vitesse] */
+function consigne(o) {
+  const A = o.A, g0 = o.g0;
+  if (o.type === 'echelon') return { T: o.T || 6, f: t => [t < 0.5 ? g0 : g0 + A, 0] };
+  const tm = o.tm || 2.5, pl = o.type === 'trapeze' ? (o.tp || 5) : 0, T = 0.5 + 2 * tm + pl + 2.5, v = A / tm;
+  return { T, f: t => { const u = t - 0.5; if (u < 0) return [g0, 0]; if (u < tm) return [g0 + v * u, v]; if (u < tm + pl) return [g0 + A, 0]; if (u < 2 * tm + pl) return [g0 + A - v * (u - tm - pl), -v]; return [g0, 0]; } };
+}
+/* jumeau complet : correcteur échantillonné à 10 ms → consigne de vitesse de tige saturée → PI de vitesse (codeur Hall) → moteur, frottements, vérin, flèche */
+function simulate(Q, o) {
+  const dt = 5e-4, nTs = 20, Ts = dt * nTs, q = qv(Q), out = { t: [], g: [], ref: [], err: [], v: [], vc: [], i: [], u: [], F: [] };
+  const pf = pesForme(Q), In = inertie(Q), Kpv = Q.J * Q.R * Q.wv / Q.K, Kiv = Kpv * (Q.f + Q.K * Q.K / Q.R) / Q.J;
+  let g = o.g0, w = 0, Ip = 0, Iv = 0, vc = 0, dF = 0, mPrev = null, sat = 0, pf2 = pf;
+  const Q2 = o.pert ? Object.assign({}, Q, { mq: Q.mq + o.pert.m }) : null; if (Q2) pf2 = pesForme(Q2);
+  const N = Math.round(o.T / dt);
+  for (let k = 0; k <= N; k++) {
+    const t = k * dt, r = o.ref(t);
+    if (k % nTs === 0) {
+      const m = Math.round(g / 0.044) * 0.044, e = r[0] - m, dRaw = mPrev == null ? 0 : -(m - mPrev) / Ts; mPrev = m; dF += Ts / (0.03 + Ts) * (dRaw - dF);
+      const c = Q.Kp * (e + Q.Ki * Ip + Q.Kd * dF), cs = clamp(c, -Q.vmax, Q.vmax); sat = c !== cs ? 1 : 0;
+      if (!(sat && Math.sign(e) === Math.sign(c))) Ip += e * Ts;
+      vc = Math.abs(cs) < Q.seuil ? 0 : cs;
+    }
+    const wc = vc * 1e-3 / q, ev = wc - w, uu = Kpv * ev + Kiv * Iv, u = clamp(uu, -Q.Umax, Q.Umax);
+    if (vc === 0 && Math.abs(w) < 1) Iv = 0; else if (u === uu || Math.sign(ev) !== Math.sign(uu)) Iv += ev * dt;
+    const i = (u - Q.K * w) / Q.R, b = levier(g), pp = o.pert && t >= o.pert.t0 ? pf2 : pf, F = pp.C0 * Math.cos((g + pp.d) * D2R) / b, Cr = F * q, Jt = Q.J + In * (q / b) ** 2;
+    w += dt / Jt * (Q.K * i - Cr - Q.f * w); const fr = dt / Jt * (Q.Cs + Q.mu * Math.abs(Cr)); w = Math.abs(w) <= fr ? 0 : w - Math.sign(w) * fr;
+    g += w * q / b * dt / D2R;
+    if (g < 21.23 && w < 0) { g = 21.23; w = 0; } if (g > 79.46 && w > 0) { g = 79.46; w = 0; }
+    if (k % 10 === 0) { out.t.push(t); out.g.push(g); out.ref.push(r[0]); out.err.push(r[0] - g); out.v.push(w * q * 1e3); out.vc.push(vc); out.i.push(i); out.u.push(u); out.F.push(F); }
+  }
+  return out;
+}
+/* performances d'un échelon : dépassement (%), temps de réponse à 5 %, erreur finale */
+function perfEch(out, g0, A) {
+  const y = out.g.map(v => (v - g0) / A), n = y.length; let tr = 0;
+  for (let k = 0; k < n; k++) if (Math.abs(y[k] - 1) > 0.05) tr = out.t[k];
+  return { D: Math.max(0, (Math.max(...y) - 1) * 100), tr: tr >= out.t[n - 1] - 0.02 ? null : Math.max(0, tr - 0.5), es: out.err[n - 1] };
+}
+/* boucle ouverte linéarisée autour de γ0 : C(p)·1/(1 + p/ωv)·(1/b)/p, avec Kp en (mm/s)/° ; retard : échantillonnage et bloqueur */
+const K5 = g => 1 / (levier(g) * 1000 * D2R);                                  /* °/mm */
+function ftbo(Q, g0, ws, retard) {
+  return ws.map(w => {
+    const re = Q.Kp, im = Q.Kp * (Q.Kd * w - Q.Ki / w), C = Math.hypot(re, im), a = Math.atan2(im, re);
+    return { w, mag: C * K5(g0) / (w * Math.hypot(1, w / Q.wv)), ph: (a - Math.PI / 2 - Math.atan(w / Q.wv) - (retard ? 0.015 * w : 0)) / D2R };
+  });
+}
+/* moindres carrés : y = a·x1 + b·x2 + c */
+function moindres(X, y) {
+  const n = X[0].length, A = Array.from({ length: n }, (_, i) => Array.from({ length: n + 1 }, (_, j) => X.reduce((s, r, k) => s + r[i] * (j < n ? r[j] : y[k]), 0)));
+  for (let i = 0; i < n; i++) { for (let j = i + 1; j < n; j++) { const f = A[j][i] / A[i][i]; for (let k = i; k <= n; k++) A[j][k] -= f * A[i][k]; } }
+  const s = []; for (let i = n - 1; i >= 0; i--) { s[i] = (A[i][n] - A[i].slice(i + 1, n).reduce((a, v, k) => a + v * s[i + 1 + k], 0)) / A[i][i]; } return s;
+}
+/*LOGIC-END*/
+/* ---------- aides d'interface ---------- */
+const trTxt = (tr, te) => tr >= te - 0.02 ? '> ' + fm(te, 1) + ' s' : fm(tr, 2) + ' s';
+const fm = (v, d) => (v == null || !isFinite(v)) ? '—' : v.toFixed(d == null ? 1 : d).replace('.', ',');
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function setMsg(sel, text, kind) { const m = $(sel); if (!m) return; m.textContent = text; m.className = 'verdict' + (kind ? ' ' + kind : ''); }
+function sld(label, min, max, step, val, fmt, cb) {
+  const out = h('b', { class: 'mono' }, fmt(val));
+  const inp = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label });
+  inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); cb(v); });
+  return h('label', { class: 'fld' }, h('span', null, label + ' : ', out), inp);
+}
+function chk(label, val, cb) { const i = h('input', { type: 'checkbox', checked: !!val }); i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'fld', style: 'flex-direction:row;align-items:center;gap:6px' }, i, h('span', null, label)); }
+let raf = {}; function later(key, fn) { cancelAnimationFrame(raf[key]); raf[key] = requestAnimationFrame(fn); }
+const P = Object.assign({}, Q0);
+
+/* ---------- tracés SVG ---------- */
+function niceTicks(a, b, n) {
+  const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) t.push(+v.toFixed(10));
+  return t;
+}
+let plotId = 0;
+/* o : {title, series:[{x,y,c,l,dash,w}], xr, yr, xl, yl, logx, hl:[{y,l}], h} */
+function plot(o) {
+  const W = 720, H = o.h || 230, m = { l: 48, r: 12, t: 8, b: 34 }, id = 'pc' + (++plotId);
+  let xr = o.xr, yr = o.yr;
+  if (!xr) { let a = Infinity, b = -Infinity; o.series.forEach(s => { a = Math.min(a, s.x[0]); b = Math.max(b, s.x[s.x.length - 1]); }); xr = [a, b]; }
+  if (!yr) { let a = Infinity, b = -Infinity; o.series.forEach(s => s.y.forEach(v => { if (isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } })); const p = (b - a) * 0.08 || 1; yr = [a - p, b + p]; }
+  const lx = a => o.logx ? Math.log10(a) : a;
+  const sx = v => m.l + (lx(v) - lx(xr[0])) / (lx(xr[1]) - lx(xr[0])) * (W - m.l - m.r);
+  const sy = v => H - m.b - (v - yr[0]) / (yr[1] - yr[0]) * (H - m.t - m.b);
+  const xt = o.logx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(xr[0])); e <= Math.floor(Math.log10(xr[1])); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(xr[0], xr[1], 6);
+  const yt = niceTicks(yr[0], yr[1], 5);
+  let g = '';
+  yt.forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:var(--grid)" stroke-width="1"/><text x="${m.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  xt.forEach(v => { g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)" stroke-width="1"/><text x="${sx(v)}" y="${H - m.b + 15}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--line)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line)"/>`;
+  if (o.xl) g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11.5" style="fill:var(--muted)">${o.xl}</text>`;
+  if (o.yl) g += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11.5" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" style="fill:var(--muted)">${o.yl}</text>`;
+  (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
+  let paths = '';
+  o.series.forEach(s => {
+    const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
+    for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
+    paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  });
+  const wrap = h('div', { class: 'pbox' });
+  if (o.title) wrap.append(h('p', { class: 'pt' }, o.title));
+  wrap.append(h('div', { class: 'leg', html: o.series.filter(s => s.l).map(s => `<span><i class="${s.dash ? 'd' : ''}" style="border-color:${s.c}"></i>${s.l}</span>`).join('') }));
+  const holder = h('div'); holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title || 'Tracé'}"><defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g><line class="cur" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--fg)" stroke-width="1" opacity="0"/></svg>`;
+  const svg = holder.firstChild, cur = svg.querySelector('.cur'), ro = h('div', { class: 'ro' }, 'Survolez le tracé pour lire les valeurs.');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    if (px < m.l || px > W - m.r) return;
+    const f = (px - m.l) / (W - m.l - m.r); const xv = o.logx ? Math.pow(10, lx(xr[0]) + f * (lx(xr[1]) - lx(xr[0]))) : xr[0] + f * (xr[1] - xr[0]);
+    cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('opacity', '.5');
+    const parts = [(o.xn || 't') + ' = ' + fm(xv, o.logx ? 2 : 3)];
+    o.series.forEach(s => { if (!s.l) return; let lo = 0, hi = s.x.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.x[mid] < xv) lo = mid; else hi = mid; } const k = Math.abs(s.x[lo] - xv) < Math.abs(s.x[hi] - xv) ? lo : hi; parts.push(s.l.replace(/ \(.*\)/, '') + ' = ' + fm(s.y[k], 2)); });
+    ro.textContent = parts.join(' · ');
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', () => cur.setAttribute('opacity', '0'));
+  wrap.append(holder.firstChild, ro); return wrap;
+}
+
+function blk(x, y, w, hh, t, kind) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="7" style="fill:var(--panel2);stroke:${col}" stroke-width="2"/>` + t.split('|').map((l, i, a) => `<text x="${x + w / 2}" y="${y + hh / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" font-size="12" style="fill:var(--fg)">${l}</text>`).join('');
+}
+function arrow(x1, y1, x2, y2, kind, lab) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col}" stroke-width="2"/><path d="M${x2} ${y2} l${x2 > x1 ? -7 : x2 < x1 ? 7 : -4} ${y2 > y1 ? -7 : y2 < y1 ? 7 : -4} m0 0" fill="none"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="3" style="fill:${col}"/>` + (lab ? (x1 === x2 ? `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" font-size="11" style="fill:var(--muted)">${lab}</text>` : `<text x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${lab}</text>`) : '');
+}
+/* ---------- schéma du bras dans le plan du mouvement (mm, 0,56 px/mm) ---------- */
+const COL = { v1: '#c98a00', v2: '#c0506a', v3: '#1597ad', fl: '#3b63d6', ba: '#2e9d57', tr: '#c03fb5', bi: '#d2372c', go: '#7a5a32' };
+/* contours relevés sur le dessin du dossier (mm) : flèche (repère O1, x1), balancier (repère O2, x2), godet (repère O3, x3 vers K) */
+const CTR = {
+  fl: [[-15.5, 5.7], [-3.2, 24.9], [22, 50.9], [54.9, 75.9], [110.6, 108.3], [176.1, 131.1], [241.7, 142.4], [310.4, 137.6], [382.2, 117.6], [449, 83.7], [496.5, 45.3], [534, 14], [536, -6], [516, -17], [457.7, 11], [399, 43], [334.9, 60.1], [266.6, 65.6], [202, 57.5], [129.1, 38.3], [63.1, 14], [13.6, -11.1], [-5.9, -16.3]],
+  ba: [[-44, -1], [-45, 16], [-24, 36], [4, 44], [24.7, 39.5], [40, 22], [299.3, 18.5], [314, 7], [313, -9], [298, -19], [2, -19]],
+  ventre: [[58.9, -124.8], [75, -95], [80.7, -75.3], [84.7, -53.5], [78.7, -32.9], [64.3, -17.5], [45.1, -10], [24.5, -8.1], [5.6, -16.9], [0.2, -30]]
+};
+function brasSvg(s, o) {
+  o = o || {}; const E = 560, X = v => 150 + v * E, Y = v => 372 - v * E, P2 = p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1);
+  const poly = (l, r, c, op) => `<path d="M${l.map(p => P2(r([p[0] / 1000, p[1] / 1000]))).join(' L')} Z" style="fill:${c};fill-opacity:${op == null ? 0.16 : op};stroke:${c}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const seg = (a, b, c, w) => `<path d="M${P2(a)} L${P2(b)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const piv = (p, c, r) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${r || 4.5}" stroke="${c}" stroke-width="2.2" style="fill:var(--bg)"/>`;
+  const txt = (px, py, t, c, an) => `<text x="${px.toFixed(1)}" y="${py.toFixed(1)}" font-size="12.5" text-anchor="${an || 'start'}" style="fill:${c || 'var(--muted)'}">${t}</text>`;
+  const nom = (p, t, dx, dy) => txt(X(p[0]) + dx, Y(p[1]) + dy, t, 'var(--fg)');
+  const ver = (a, b, c) => { const u = moins(b, a), l = nor(u), e = [u[0] / l, u[1] / l], n = [-e[1], e[0]], q = (d, t) => [a[0] + e[0] * d + n[0] * t, a[1] + e[1] * d + n[1] * t]; return seg(q(0.15, 0), b, c, 3) + `<path d="M${P2(q(0.02, -0.013))} L${P2(q(0.165, -0.013))} L${P2(q(0.165, 0.013))} L${P2(q(0.02, 0.013))} Z" stroke="${c}" stroke-width="2" style="fill:var(--bg)"/>` + seg(a, q(0.02, 0), c, 3); };
+  const sable = []; for (let x = 0.127; x <= 0.986; x += 0.02) sable.push(P2([x, ySable(x)]));
+  const x1 = s.r1([0.6, 0]), G = o.Gc, F = o.F;
+  const c1 = `<path d="M${P2(s.O1)} H${X(0.24)} M${P2([0.19, 0])} A${0.19 * E} ${0.19 * E} 0 0 0 ${P2(s.r1([0.19, 0]))}" fill="none" style="stroke:var(--fg)" stroke-width="1.2" stroke-dasharray="5 3"/><path d="M${P2(s.O1)} L${P2(x1)}" style="stroke:var(--fg)" stroke-width="1" stroke-dasharray="7 3 2 3"/>`;
+  return `<svg viewBox="0 0 740 522" role="img" aria-label="Schéma du bras de pelleteuse : flèche à ${fm(s.g1, 0)} degrés, vérin de flèche de ${fm(s.l1 * 1000, 0)} mm">
+  <path d="M${sable.join(' L')} L${P2([0.986, -0.186])} L${P2([0.127, -0.186])} Z" style="fill:#c9a36a;fill-opacity:.35;stroke:#b08a52"/>
+  <path d="M${P2([-0.206, -0.012])} H${X(0.994)} V${Y(-0.215)} H${X(-0.206)} Z M${X(0.112)} ${Y(-0.012)} V${Y(-0.215)} M${P2([-0.115, -0.012])} L${P2(s.A)} L${P2([-0.07, -0.012])} M${P2([-0.024, -0.012])} L${P2(s.O1)} L${P2([0.024, -0.012])}" fill="none" style="stroke:var(--fg)" stroke-width="2.4" stroke-linejoin="round"/>
+  ${o.angle === false ? '' : c1}
+  ${ver(s.D, s.F, COL.v2)}${poly(CTR.fl, s.r1, COL.fl)}${ver(s.A, s.B, COL.v1)}${poly(CTR.ventre, s.r3, COL.go, 0.35)}${seg(s.O3, s.K, COL.go, 4)}${poly(CTR.ba, s.r2, COL.ba)}${ver(s.G, s.J, COL.v3)}
+  <path d="M${P2(s.H)} L${P2(s.J)} L${P2(s.I)} Z" fill="${COL.tr}" fill-opacity=".3" stroke="${COL.tr}" stroke-width="2.5" stroke-linejoin="round"/>${seg(s.I, s.K, COL.bi, 4)}
+  ${[s.A, s.B].map(p => piv(p, COL.v1)).join('')}${[s.D, s.F].map(p => piv(p, COL.v2)).join('')}${[s.G, s.J].map(p => piv(p, COL.v3)).join('')}${piv(s.O1, COL.fl, 6)}${piv(s.O2, COL.fl, 6)}${piv(s.O3, COL.ba, 5.5)}${piv(s.H, COL.tr)}${piv(s.I, COL.bi)}${piv(s.K, COL.bi)}
+  ${G ? `<circle cx="${X(G[0]).toFixed(1)}" cy="${Y(G[1]).toFixed(1)}" r="4" style="fill:var(--bad)"/><path d="M${P2(G)} v${clamp(o.P * 0.25, 14, 90).toFixed(0)} m-4 -7 l4 7 l4 -7" fill="none" style="stroke:var(--bad)" stroke-width="2.2"/>` + txt(X(G[0]) - 9, Y(G[1]) + 4, 'G, poids ' + fm(o.P, 0) + ' N', 'var(--bad)', 'end') : ''}
+  ${nom(s.A, 'A', -16, 2)}${nom(s.B, 'B', -14, -6)}${nom(s.O1, 'O₁', 8, 16)}${nom(s.O2, 'O₂', -7, 24)}${nom(s.O3, 'O₃', -24, 12)}
+  ${o.angle === false ? '' : txt(X(0.215), Y(0.215 * Math.tan(s.g1 * D2R / 2.4)) - 3, 'γ₁ = ' + fm(s.g1, 1) + ' °', 'var(--fg)')}
+  ${F ? txt(8, 20, 'Traction dans la tige du vérin de flèche : ' + fm(F, 0) + ' N', COL.v1) : ''}
+  ${[['vérin de flèche', COL.v1], ['vérin de pénétration', COL.v2], ['vérin de cavage', COL.v3], ['flèche', COL.fl], ['balancier', COL.ba], ['triangle', COL.tr], ['bielle', COL.bi], ['godet', COL.go]].map((l, i) => { const lx = [6, 118, 264, 382, 445, 526, 600, 660][i]; return `<rect x="${lx}" y="507" width="11" height="7" rx="2" fill="${l[1]}"/>` + txt(lx + 15, 514.5, l[0]); }).join('')}</svg>`;
+}
+const ySable = x => -0.108 + 0.024 * Math.sin((x - 0.3) * 13) - 0.018 * Math.cos(x * 7);
+/* centre de gravité de l'ensemble mobile et poids */
+function gravite(Q, s) { const r = [0, s.r1, s.r2, s.r3]; let M = 0, x = 0, y = 0; masses(Q).forEach(m => { const p = r[m[1]](m[2]); M += m[0]; x += m[0] * p[0]; y += m[0] * p[1]; }); return { Gc: [x / M, y / M], P: M * G0 }; }
+
+/* ================= Atelier 1 : le système ================= */
+const S1 = { l1: 0.285, l2: 0.236, l3: 0.236, mq: 0 };
+const PARAMS = [
+  ['Architecture', '6 sous-ensembles : bâti, flèche 1, balancier 2, godet 3, bielle 4, triangle 5 ; 3 vérins électriques', 'doc', 'dossier ressources (A. Roux) ; module « Pelleteuse »'],
+  ['Encombrement et masse', '1200 × 320 × 580 mm ; 25 kg avec le châssis', 'doc', 'fiche ERM S2I//1200'],
+  ['Vérin de flèche', '233 mm ≤ l1 ≤ 313 mm, soit 79,46° ≥ γ1 ≥ 21,23°', 'doc', 'dossier ressources, dessins cotés'],
+  ['Vérin de pénétration', '233 mm ≤ l2 ≤ 275 mm', 'doc', 'dossier ressources'],
+  ['Vérin de cavage', '233,55 mm ≤ l3 ≤ 292,03 mm ; triangle de 0 à 78°', 'doc', 'dossier ressources'],
+  ['Transmission du vérin', 'vis sans fin à 2 filets et roue de 25 dents, puis 6 et 11 dents, puis vis-écrou ; 7,16 tr moteur par mm de tige', 'doc', 'dossier ressources ; on en déduit un rapport de 22,9 et un pas de 3,2 mm'],
+  ['Capteurs', 'codeur absolu 12 bits par axe ; codeur à effet Hall sur chaque moteur ; capteur d’effort en bout de tige', 'doc', 'dossier ressources ; fiche ERM'],
+  ['Correcteur', 'C(p) = Kp·(1 + Ki/p + Kd·p) ; vitesse de tige saturée à 5 mm/s, réglable jusqu’à 10 mm/s', 'doc', 'dossier ressources ; sujet de TP d’A. Roux'],
+  ['Vérin TA38', '1500 N ; 9 mm/s à pleine charge, 15,7 mm/s à vide, sous 24 V', 'cat', 'catalogue TiMOTION TA38 (course voisine, version exacte non précisée)'],
+  ['Longueurs c, λ, β', 'c = 92 mm, λ = 247 mm, β = 29,95°', 'cal', 'identifiées sur les cotes et la courbe publiées : écart inférieur à 0,1° sur toute la course'],
+  ['Autres longueurs', 'O₁O₂ = 517 mm, O₂O₃ = 298 mm, HJ = 47 mm…', 'cal', 'mesurées sur les dessins à l’échelle du dossier ; elles redonnent les 78° du triangle'],
+  ['Moteur', 'R = 3,35 Ω, K = 0,0278 N·m/A', 'cal', 'déduits de deux points du catalogue : 1,3 A à vide et 3,8 A à 1500 N'],
+  ['Frottements', 'sec 24 mN·m ; visqueux 1,7·10⁻⁵ N·m·s ; proportionnel à la charge μ = 1,09', 'cal', 'même calage ; μ > 1 rend le vérin irréversible'],
+  ['Inertie du moteur', 'J = 1,2·10⁻⁵ kg·m²', 'cal', 'ordre de grandeur'],
+  ['Masses', 'flèche 2,2 kg ; chaque vérin 1,3 kg ; balancier 1,2 kg ; godet 1,2 kg', 'cal', 'ordres de grandeur compatibles avec 25 kg au total'],
+  ['Boucle de vitesse du vérin', 'premier ordre de 50 ms, seuil de 0,3 mm/s', 'cal', 'choisis faute de donnée publiée']
+];
+const EDIT = [
+  ['Distance c = AO₁ (mm)', () => GEO.c * 1000, v => { GEO.c = v / 1000; }], ['Distance λ = O₁B (mm)', () => GEO.lam * 1000, v => { GEO.lam = v / 1000; }], ['Angle β (°)', () => GEO.beta, v => { GEO.beta = v; }],
+  ['Masse de la flèche (kg)', () => P.mf, v => { P.mf = v; }], ['Masse d’un vérin (kg)', () => P.mv, v => { P.mv = v; }], ['Masse du balancier (kg)', () => P.mb, v => { P.mb = v; }], ['Masse du godet (kg)', () => P.mg, v => { P.mg = v; }],
+  ['Résistance R (Ω)', () => P.R, v => { P.R = v; }], ['Constante K (N·m/A)', () => P.K, v => { P.K = v; }], ['Inertie J du moteur (10⁻⁶ kg·m²)', () => P.J * 1e6, v => { P.J = v * 1e-6; }], ['Couple de frottement sec (N·m)', () => P.Cs, v => { P.Cs = v; }],
+  ['Constante de temps du vérin (ms)', () => 1000 / P.wv, v => { P.wv = 1000 / v; }]
+];
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: () => { home(); if (api.viser) api.viser(m.cible); } }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    api.viser = (c, o) => { tgt.set(...c); if (o) Object.assign(orb, o); };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* indice de la valeur d'un tableau la plus proche de v */
+const procheDe = (a, v) => a.reduce((b, x, i) => Math.abs(x - v) < Math.abs(a[b] - v) ? i : b, 0);
+/* valeur interpolée dans un tableau échantillonné à pas constant */
+const lire = (a, dt, t) => { const u = clamp(t / dt, 0, a.length - 1), k = Math.min(Math.floor(u), a.length - 2); return a[k] + (u - k) * (a[k + 1] - a[k]); };
+/* ---------- bras de pelleteuse en 3D (1 unité = 100 mm, origine au pivot flèche/bâti) ---------- */
+/* cycle d'excavation : [nom, l1, l2, l3 (m), sable dans le godet à l'arrivée (0 à 1)] ; durées calculées pour des tiges limitées à 10 mm/s */
+const PHASES = [['approche', 0.302, 0.238, 0.236, 0], ['plongée', 0.307, 0.243, 0.240, 0], ['pénétration', 0.3065, 0.254, 0.248, 0.35], ['cavage', 0.303, 0.262, 0.274, 1], ['fin de cavage', 0.297, 0.262, 0.291, 1], ['levage', 0.268, 0.258, 0.291, 1], ['transport', 0.262, 0.236, 0.291, 1], ['dépose', 0.262, 0.236, 0.236, 0], ['retour', 0.285, 0.236, 0.236, 0]];
+const CYC = (() => {
+  let t = 0, a = PHASES[PHASES.length - 1]; const s = PHASES.map(b => { const d = Math.max(0.8, 1000 * Math.max(...[1, 2, 3].map(i => Math.abs(b[i] - a[i]))) * Math.PI / 20), r = { t0: t, d, a, b }; t += d + 0.3; a = b; return r; });
+  return { T: t, f: x => { x = ((x % t) + t) % t; const p = s.find(k => x < k.t0 + k.d + 0.3) || s[s.length - 1], u = clamp((x - p.t0) / p.d, 0, 1), e = (1 - Math.cos(Math.PI * u)) / 2, m = i => p.a[i] + (p.b[i] - p.a[i]) * e; return { l1: m(1), l2: m(2), l3: m(3), q: p.b[0] === 'dépose' ? 1 - clamp((u - 0.35) / 0.35, 0, 1) : m(4), nom: p.b[0] }; } };
+})();
+const A3 = { t: 0, q: 0, nom: 'retour', ouvert: false }; let vue3 = null;
+const Q1 = () => Object.assign({}, P, { mq: S1.mq, l2: S1.l2, l3: S1.l3 });
+const spec3 = {
+  aria: 'Maquette 3D animée du bras de pelleteuse : le godet creuse le sable, le lève puis le dépose', cible: [3.7, 1.45, 0], yaw: 0.3, pitch: 0.2, dist: 16.5,
+  vitesse: 3, vitesses: [[1, 'Vitesse réelle (tiges à 10 mm/s au plus)'], [3, 'Accéléré ×3'], [6, 'Accéléré ×6']],
+  step(dt) { A3.t += dt; const c = CYC.f(A3.t); S1.l1 = c.l1; S1.l2 = c.l2; S1.l3 = c.l3; S1.mq = 2 * c.q; A3.q = c.q; A3.nom = c.nom; },
+  reprise() { let b = 1e9, tb = 0; for (let t = 0; t < CYC.T; t += 0.1) { const c = CYC.f(t), e = Math.abs(c.l1 - S1.l1) + Math.abs(c.l2 - S1.l2) + Math.abs(c.l3 - S1.l3); if (e < b) { b = e; tb = t; } } A3.t = tb; },
+  hud: () => { const g = g1Of(S1.l1); return (vue3 && vue3.st.play ? 'phase     ' + A3.nom : 'commande manuelle') + '\nflèche γ1 ' + fm(g, 0) + ' °\nvérin l1  ' + fm(S1.l1 * 1000, 0) + ' mm\ntraction  ' + fm(effort(Q1(), g), 0) + ' N'; },
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group, barre, sph } = k, S = 10;
+    const alu = mat(0xd3d8dd, { metalness: 0.12, roughness: 0.55 }), alu2 = mat(0xdde1e5), profil = mat(0xc4cad0, { metalness: 0.1, roughness: 0.6 }), noir = mat(0x24282d), gris = mat(0x8b939b), acier = mat(0xd4d8dc, { metalness: 0.4, roughness: 0.25 }), jaune = mat(0xd9c21c), rouge = mat(0xcc2b22), cuivre = mat(0xd98a2b), rose = mat(0xe58a8a), vert = mat(0x2f8f5b), godetM = mat(0x6b7076, { side: T.DoubleSide }), sableM = mat(0xd9bd8c, { metalness: 0, roughness: 1 }), capot = mat(0x24282d, { transparent: true, opacity: 1 });
+    const deux = f => { f(1); f(-1); }, plq = (pts, ep, mt) => k.plaque(pts.map(p => [p[0] / 100, p[1] / 100]), ep, mt);
+    k.sol(-2.75, 26);
+    /* ---- châssis : profilés, compartiment électronique, bac à sable ---- */
+    const x0 = -2.06, x1 = 9.94, yh = -0.24, yb = -2.05, z = 1.5, pr = 0.24, prof = (a, b, c, x, y, zz) => add(box(a, b, c, profil), null, x, y, zz);
+    deux(e => { prof(x1 - x0, pr, pr, (x0 + x1) / 2, yh, e * z); prof(x1 - x0, pr, pr, (x0 + x1) / 2, yb, e * z); [x0 + 0.12, 1.12, x1 - 0.12].forEach(x => prof(pr, yh - yb, pr, x, (yh + yb) / 2, e * z)); });
+    [x0 + 0.12, 1.12, x1 - 0.12].forEach(x => { prof(pr, pr, 2 * z, x, yh, 0); prof(pr, pr, 2 * z, x, yb, 0); });
+    const vitre = k.verre(0xb9d3e6, 0.14); deux(e => add(box(x1 - x0 - 0.4, 1.6, 0.03, vitre), null, (x0 + x1) / 2, -1.15, e * 1.52)); add(box(0.03, 1.6, 2.8, vitre), null, x1 - 0.12, -1.15, 0); add(box(0.05, 1.7, 2.8, alu2), null, 1.12, -1.15, 0);
+    add(box(3.1, 0.06, 2.9, alu2), null, -0.45, yh + 0.14, 0); add(box(x1 - 1.2, 0.05, 2.8, alu2), null, (x1 + 1.1) / 2, yb + 0.05, 0);
+    add(box(2.3, 0.08, 1.7, vert), null, -0.5, -1.75, 0); [[-1.2, 0.4], [-0.5, -0.4], [0.2, 0.3]].forEach(c => add(box(0.42, 0.2, 0.4, noir), null, c[0], -1.62, c[1])); add(box(0.6, 0.45, 0.6, gris), null, 0.1, -1.5, -0.45);
+    add(cyl(0.22, 0.2, 'x', jaune), null, x0 - 0.08, -1.1, 0.7); add(cyl(0.19, 0.22, 'x', rouge), null, x0 - 0.26, -1.1, 0.7);
+    const prS = [[1.27, yb + 0.1]]; for (let x = 1.27; x <= 9.75; x += 0.15) prS.push([x, ySable(x / 10) * 10]); prS.push([9.75, yb + 0.1]); add(k.plaque(prS, 2.72, sableM), null, 0, 0, 0);
+    /* chapes du bâti */
+    deux(e => { add(k.plaque([[-1.2, -0.12], [-0.68, -0.12], [-0.8, 0.12], [-1.04, 0.12]], 0.08, noir), null, 0, 0, e * 0.24); add(k.plaque([[-0.3, -0.12], [0.3, -0.12], [0.14, 0.16], [-0.14, 0.16]], 0.1, noir), null, 0, 0, e * 0.58); });
+    add(cyl(0.07, 0.6, 'z', acier), null, -GEO.c * S, 0, 0); add(cyl(0.09, 1.3, 'z', acier), null, 0, 0, 0);
+    /* ---- flèche : deux flasques entretoisées ---- */
+    const fl = group(), ba = group(), go = group(), tri = group(), bie = group();
+    deux(e => { const pl = plq(CTR.fl, 0.08, alu); pl.position.z = e * 0.46; fl.add(pl); add(cyl(0.17, 0.16, 'z', jaune), fl, 5.17, 0, e * 0.55); });
+    [[1.0, 0.72], [1.75, 0.95], [4.35, 0.62]].forEach(p => add(cyl(0.05, 0.92, 'z', acier), fl, p[0], p[1], 0));
+    const bB = rot([GEO.lam * S, 0], GEO.beta * D2R); [[bB[0], bB[1]], [2.45, 0.98], [2.62, 1.22], [GEO.D[0] * S, GEO.D[1] * S]].forEach(p => { add(cyl(0.07, 1.06, 'z', acier), fl, p[0], p[1], 0); deux(e => add(cyl(0.11, 0.06, 'z', noir), fl, p[0], p[1], e * 0.53)); });
+    /* ---- balancier ---- */
+    deux(e => { const pl = plq(CTR.ba, 0.07, alu2); pl.position.z = e * 0.33; ba.add(pl); [[2.64, 0], [2.98, 0]].forEach(p => add(cyl(0.13, 0.1, 'z', jaune), ba, p[0], p[1], e * 0.4)); });
+    [[0, 0, 1.1, 0.09], [GEO.F[0] * S, GEO.F[1] * S, 0.72, 0.06], [GEO.G[0] * S, GEO.G[1] * S, 0.72, 0.06], [2.64, 0, 0.74, 0.06], [2.98, 0, 0.74, 0.06], [1.7, 0, 0.66, 0.05]].forEach(p => add(cyl(p[3], p[2], 'z', acier), ba, p[0], p[1], 0));
+    /* ---- triangle, bielle, godet ---- */
+    const J0 = rot([GEO.HJ * S, 0], 0), I0 = rot([GEO.HI * S, 0], -GEO.aJI * D2R); deux(e => { const p = k.plaque([[-0.1, 0.02], [J0[0], J0[1] + 0.1], [J0[0] + 0.1, J0[1]], [I0[0] + 0.1, I0[1] - 0.04], [I0[0] - 0.05, I0[1] - 0.1]], 0.06, alu); p.position.z = e * 0.17; tri.add(p); });
+    [[0, 0], J0, I0].forEach(p => add(cyl(0.05, 0.5, 'z', acier), tri, p[0], p[1], 0));
+    deux(e => { const p = box(GEO.IK * S + 0.12, 0.13, 0.06, alu2); add(p, bie, GEO.IK * S / 2, 0, e * 0.24); });
+    const LG = 1.5, vv = CTR.ventre, int = vv.map((p, i) => { const a = vv[Math.max(0, i - 1)], b = vv[Math.min(vv.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - 3.5 * (b[1] - a[1]) / n, p[1] + 3.5 * (b[0] - a[0]) / n]; }).reverse();
+    go.add(plq(vv.concat(int), LG, godetM)); deux(e => { const p = plq(vv, 0.05, godetM); p.position.z = e * LG / 2; go.add(p); const o = plq([[-9, 0], [-4, 9], [50, 9], [58, 0], [52, -12], [10, -17]], 0.07, godetM); o.position.z = e * 0.12; go.add(o); });
+    add(cyl(0.05, 0.6, 'z', acier), go, GEO.OK * S, 0, 0); [-0.6, -0.2, 0.2, 0.6].forEach(zz => { const d = box(0.05, 0.24, 0.16, noir); d.rotation.z = 0.5; add(d, go, 0.55, -1.34, zz); });
+    /* sable porté par le godet : volume compris entre le ventre et l'ouverture */
+    const charge = group(go), chM = plq(vv.concat([[22, -92], [8, -62]]), LG - 0.12, sableM); chM.position.set(-0.45, 0.55, 0); charge.add(chM); charge.position.set(0.45, -0.55, 0);
+    const grains = []; for (let i = 0; i < 46; i++) { const g = sph(0.035 + 0.03 * ((i * 7) % 5) / 5, sableM); g.userData = { z: ((i * 37) % 100 / 100 - 0.5) * 1.2, x: ((i * 61) % 100 / 100 - 0.5) * 0.8, p: (i * 29) % 100 / 100 }; g.visible = false; k.scene.add(g); grains.push(g); }
+    /* ---- vérins : corps (moteur, réducteur, vis) et tige avec capteur d'effort ---- */
+    const verin = ouvrable => {
+      const g = group(), c = group(g), t = group(g), cm = ouvrable ? capot : noir;
+      add(box(1.3, 0.34, 0.46, cm), c, 0.85, 0.02, 0); add(box(1.18, 0.36, 0.44, cm), c, 0.9, 0.34, 0); add(cyl(0.11, 0.24, 'x', gris), c, 0.12, 0, 0); add(cyl(0.12, 0.62, 'x', gris, true), c, 1.6, 0, 0);
+      add(cyl(0.075, 1.3, 'x', acier), t, -0.72, 0, 0); add(cyl(0.12, 0.13, 'x', cuivre), t, -0.3, 0, 0); add(box(0.24, 0.14, 0.2, acier), t, -0.08, 0, 0);
+      let vis = null, rotor = null, roue = null;
+      if (ouvrable) { add(cyl(0.15, 0.62, 'x', gris), c, 1.05, 0.36, 0); rotor = group(c); add(cyl(0.045, 0.3, 'x', acier), rotor, 0.62, 0.36, 0); rotor.children[0].position.y = 0; rotor.position.y = 0.36; const fv = k.filet(0.055, 0.22, 0.07, 0.018, acier); fv.position.x = 0.5; rotor.add(fv); roue = group(c); add(cyl(0.13, 0.1, 'z', rose), roue, 0, 0, 0); add(box(0.2, 0.03, 0.12, mat(0xb34d4d)), roue, 0, 0, 0); roue.position.set(0.6, 0.19, 0); vis = group(c); add(cyl(0.045, 1.0, 'x', cuivre), vis, 0.8, 0, 0); const f = k.filet(0.055, 0.98, 0.1, 0.016, cuivre); f.position.x = 0.3; vis.add(f); }
+      return { g, t, vis, rotor, roue, pose(a, b) { const d = moins(b, a); g.position.set(a[0] * S, a[1] * S, 0); g.rotation.z = arg(d); t.position.x = nor(d) * S; } };
+    };
+    const v1 = verin(true), v2 = verin(false), v3 = verin(false);
+    const place = (g, p, a) => { g.position.set(p[0] * S, p[1] * S, 0); g.rotation.z = a; };
+    const lab = (p, x, y, zz) => add(new T.Object3D(), p, x, y, zz || 0), L = { f: lab(fl, 3.3, 0.6, 0.6), b: lab(ba, 1.4, -0.4, 0.4), t: lab(tri, 1.0, 0.25, 0.3), bi: lab(bie, 0.2, 0.55, 0.4), g: lab(go, 0.6, -0.8, 0.9), v1: lab(v1.g, 0.8, 0.95, 0), v2: lab(v2.g, 0.9, 0.7, 0), v3: lab(v3.g, 0.9, 0.7, 0), e: lab(v1.t, -0.3, 0.45, 0) };
+    let op = 1, temps = 0;
+    return {
+      update(dt) {
+        const s = pose(g1Of(S1.l1), S1.l2, S1.l3); temps += dt;
+        place(fl, s.O1, s.a1); place(ba, s.O2, s.a2); place(go, s.O3, s.a3); place(tri, s.H, arg(moins(s.J, s.H))); place(bie, s.I, arg(moins(s.K, s.I)));
+        v1.pose(s.A, s.B); v2.pose(s.D, s.F); v3.pose(s.G, s.J);
+        /* rotations de la transmission ralenties pour rester lisibles */
+        v1.vis.rotation.x = -S1.l1 * 1000 * 0.9; v1.roue.rotation.z = S1.l1 * 1000 * 1.6; v1.rotor.rotation.x = S1.l1 * 1000 * 5;
+        op += ((A3.ouvert ? 0.13 : 1) - op) * 0.2; capot.opacity = op; capot.depthWrite = op > 0.9;
+        const q = clamp(S1.mq / 2, 0, 1); charge.visible = q > 0.03; charge.scale.set(Math.max(q, 0.05), Math.max(q, 0.05), 1);
+        const tombe = vue3 && vue3.st.play && A3.nom === 'dépose' && A3.q < 0.98 && A3.q > 0.01, b = s.r3([0.03, -0.085]);
+        grains.forEach(g => { const u = (temps * 0.5 + g.userData.p) % 1, y0 = b[1] * S, h0 = y0 - ySable(b[0]) * 10; g.visible = !!tombe; g.position.set(b[0] * S + g.userData.x * 0.6, y0 - h0 * u * u, g.userData.z); });
+      },
+      labels: [['bâti', V(4.6, -2.05, 1.6)], ['flèche', L.f], ['balancier', L.b], ['triangle', L.t], ['bielle', L.bi], ['godet', L.g], ['vérin de flèche', L.v1], ['vérin de pénétration', L.v2], ['vérin de cavage', L.v3], ['capteur d’effort', L.e], ['électronique de commande', V(-0.6, -1.35, 1.6)]]
+    };
+  }
+};
+function mount1(root) {
+  root.append(h('h2', null, 'Le bras de pelleteuse et son jumeau'),
+    h('p', null, 'Le bras de pelleteuse didactisé d’ERM Automatismes (S2I//1200) reproduit à l’échelle réduite le bras d’une mini-pelle électrique. Trois vérins électriques, tous identiques dans leur principe, orientent la flèche, le balancier et le godet au-dessus d’un bac de sable ou de gravier. Chaque articulation est mesurée par un codeur, chaque tige de vérin porte un capteur d’effort. La question de l’épreuve : ', h('b', null, 'quelle charge maximale la pelle peut-elle supporter ?')));
+  if (!vue3) {
+    vue3 = maquette3D(spec3);
+    const bO = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onclick: () => { A3.ouvert = !A3.ouvert; bO.setAttribute('aria-pressed', A3.ouvert ? 'true' : 'false'); bO.textContent = A3.ouvert ? 'Refermer le vérin de flèche' : 'Voir l’intérieur du vérin de flèche'; if (vue3.viser) { if (A3.ouvert) vue3.viser([-0.65, 0.95, 0], { yaw: -0.35, pitch: 0.16, dist: 4.6 }); else vue3.viser(spec3.cible, { yaw: spec3.yaw, pitch: spec3.pitch, dist: spec3.dist }); } } }, 'Voir l’intérieur du vérin de flèche'); vue3.bar.append(bO);
+  }
+  root.append(h('h3', null, 'Le système en mouvement'), h('p', { class: 'small' }, 'Le cycle enchaîne approche, plongée, pénétration, cavage, levage, transport et dépose. Le vérin de flèche est placé derrière le pivot : sa tige rentre pour lever la flèche et sort pour la baisser. Le vérin de cavage agit sur le godet par le triangle et la bielle, qui forment un quadrilatère articulé. Dans le carter transparent, la rotation du moteur est ralentie pour rester visible.'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div');
+  const draw = () => {
+    const s = pose(g1Of(S1.l1), S1.l2, S1.l3), Q = Q1(); arm.innerHTML = brasSvg(s, Object.assign({ F: effort(Q, s.g1) }, gravite(Q, s))); info.innerHTML = '';
+    info.append(stats([['Flèche γ1 = (x0, x1)', fm(s.g1, 1) + ' °'], ['Balancier γ2 = (x1, x2)', fm(s.g2, 1) + ' °'], ['Triangle γ5', fm(s.g5, 1) + ' °'], ['Godet γ3 = (x2, O₃K)', fm(s.g3, 1) + ' °'], ['Dents du godet (x ; y)', fm(s.T[0] * 1000, 0) + ' ; ' + fm(s.T[1] * 1000, 0) + ' mm']]));
+  };
+  const c = [['Vérin de flèche l1', 'l1'], ['Vérin de pénétration l2', 'l2'], ['Vérin de cavage l3', 'l3']].map(x => { const L = LIM[x[1]], f = v => fm(v, 0) + ' mm'; const e = sld(x[0], Math.ceil(L[0] * 1000), Math.floor(L[1] * 1000), 0.5, S1[x[1]] * 1000, f, v => { vue3.setPlay(false); S1[x[1]] = v / 1000; draw(); }); return { e, k: x[1], f }; });
+  const cm = sld('Masse dans le godet', 0, 20, 0.5, S1.mq, v => fm(v, 1) + ' kg', v => { vue3.setPlay(false); S1.mq = v; draw(); });
+  spec3.sync2 = () => { c.forEach(x => setSld(x.e, S1[x.k] * 1000, x.f(S1[x.k] * 1000))); setSld(cm, S1.mq, fm(S1.mq, 1) + ' kg'); draw(); };
+  root.append(h('div', { class: 'opts' }, c.map(x => x.e), cm), vue3.bar, vue3.el, h('p', { class: 'small' }, 'Schéma dans le plan du mouvement, au même instant que la maquette. Déplacez un curseur pour piloter un vérin, comme avec les joysticks du système réel.'), arm, info);
+  draw(); vue3.start();
+  root.append(h('h3', null, 'Chaînes d’information et d’énergie d’un axe'));
+  const dg = h('div', { class: 'pbox' }); dg.innerHTML = `<svg viewBox="0 0 880 250" role="img" aria-label="Schéma-blocs d'un axe du bras" style="width:100%;height:auto">
+  ${blk(10, 30, 150, 50, 'Consigne d’angle|MyViz ou joysticks', 'i')}${blk(185, 30, 150, 50, 'PID d’angle|(boucle externe)', 'i')}${blk(360, 30, 150, 50, 'Saturation|vitesse de tige', 'i')}${blk(535, 30, 150, 50, 'Régulation|de vitesse', 'i')}${blk(710, 30, 150, 50, 'Hacheur 24 V', 'e')}
+  ${blk(710, 150, 150, 50, 'Moteur à|courant continu', 'e')}${blk(535, 150, 150, 50, 'Vis sans fin, engrenage|et vis-écrou', 'e')}${blk(360, 150, 150, 50, 'Structure articulée|l1 → γ1', 'e')}${blk(185, 150, 150, 50, 'Codeur absolu|12 bits', 'i')}
+  ${arrow(160, 55, 185, 55, 'i')}${arrow(335, 55, 360, 55, 'i')}${arrow(510, 55, 535, 55, 'i')}${arrow(685, 55, 710, 55, 'i')}
+  ${arrow(785, 80, 785, 150, 'e')}${arrow(710, 175, 685, 175, 'e')}${arrow(535, 175, 510, 175, 'e')}${arrow(360, 175, 335, 175, 'i')}${arrow(260, 150, 260, 80, 'i', 'angle mesuré')}${arrow(740, 150, 640, 80, 'i')}
+  <text x="600" y="120" font-size="11" text-anchor="middle" style="fill:var(--muted)">codeur à effet Hall</text>
+  <text x="10" y="232" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="190" y="232" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie</text></svg>`;
+  root.append(dg, h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = relevé dans un document du système ; catalogue = fiche du fabricant du vérin ; calé = identifié ou choisi par l’auteur de cette page. Tous les ateliers utilisent ces valeurs.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, p[2] === 'doc' ? 'documenté' : p[2] === 'cat' ? 'catalogue' : 'calé')), h('td', { class: 'small' }, p[3])))))));
+  root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Si vous avez accès au système ou à son dossier technique, saisissez les valeurs réelles : tous les ateliers se recalculent.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('tbody', null, EDIT.map(e => { const inp = h('input', { type: 'number', step: 'any', value: +e[1]().toPrecision(4), 'aria-label': e[0] }); inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v) && v > 0) { e[2](v); toast('Valeur enregistrée : ' + e[0]); draw(); } }); return h('tr', null, h('td', null, e[0]), h('td', null, inp)); })))));
+}
+WORKSHOPS.push({ id: 's1', title: 'Le système', hint: 'Observez un cycle d’excavation, pilotez les trois vérins et repérez l’origine de chaque paramètre.', mount: mount1, reset: () => { Object.assign(S1, { l1: 0.285, l2: 0.236, l3: 0.236, mq: 0 }); if (vue3) vue3.setPlay(true); } });
+/* ================= Atelier 2 : loi entrée-sortie ================= */
+const S2 = { ax: 'l1', x: 0.273, V: 5 };
+const AXES = {
+  l1: { nm: 'Flèche', y: 'γ1', f: l => g1Of(l), L: LIM.l1 }, l2: { nm: 'Balancier', y: 'γ2', f: l => g2Of(l), L: LIM.l2 }, l3: { nm: 'Godet', y: 'γ3', f: l => godet(l).g3, L: LIM.l3 }
+};
+/* points relevés sur la courbe « Loi entrée-sortie géométrique » du dossier : sortie de tige (mm), rotation de la flèche (°) */
+const DOSSIER = [[0, 0], [20, -12.6], [40, -25.9], [60, -40.5], [80, -58.2]];
+function mount2(root) {
+  root.append(h('h2', null, 'Loi entrée-sortie : de la tige à l’articulation'),
+    h('p', null, 'Chaque vérin ferme une boucle géométrique. Pour la flèche, le triangle A O₁ B relie la longueur l1 du vérin à l’angle γ1. La pente de cette loi fixe à la fois la vitesse de rotation obtenue et l’effort que le vérin doit fournir.'));
+  const box = h('div'), st = h('div'), arm = h('div', { class: 'pbox armbox' }), msg = h('div', { class: 'verdict', id: 'm2' });
+  const draw = () => {
+    const a = AXES[S2.ax], l = [], y = [], d = [], N = 120, e = 1e-5; box.innerHTML = ''; st.innerHTML = '';
+    for (let k = 0; k <= N; k++) { const v = a.L[0] + (a.L[1] - a.L[0]) * k / N; l.push(v * 1000); y.push(a.f(v)); d.push(Math.abs((a.f(Math.min(v + e, a.L[1])) - a.f(Math.max(v - e, a.L[0]))) / (Math.min(v + e, a.L[1]) - Math.max(v - e, a.L[0])) / 1000)); }
+    const x = clamp(S2.x, a.L[0], a.L[1]), y0 = a.f(x), p0 = (a.f(Math.min(x + e, a.L[1])) - a.f(Math.max(x - e, a.L[0]))) / (Math.min(x + e, a.L[1]) - Math.max(x - e, a.L[0])) / 1000;
+    const ser = [{ x: l, y, c: 'var(--c1)', l: a.y + ' (°)' }, { x: [l[0], l[N]], y: [l[0], l[N]].map(v => y0 + p0 * (v - x * 1000)), c: 'var(--c5)', l: 'tangente (°)', dash: '5 4' }];
+    if (S2.ax === 'l1') ser.push({ x: DOSSIER.map(p => 233 + p[0]), y: DOSSIER.map(p => 79.46 + p[1]), c: 'var(--c2)', l: 'relevé du dossier (°)', dash: '2 5', w: 4 });
+    box.append(plot({ title: a.nm + ' : ' + a.y + ' en fonction de la longueur du vérin', xn: 'l', xl: 'longueur du vérin (mm)', yl: a.y + ' (°)', yr: [Math.min(...y) - 6, Math.max(...y) + 6], series: ser }));
+    box.append(plot({ title: 'Gain cinématique |d' + a.y + '/dl|', xn: 'l', xl: 'longueur du vérin (mm)', yl: '°/mm', yr: [0, Math.max(...d) * 1.1], h: 190, series: [{ x: l, y: d, c: 'var(--c2)', l: 'gain (°/mm)' }] }));
+    const s = pose(S2.ax === 'l1' ? y0 : 50, S2.ax === 'l2' ? x : 0.246, S2.ax === 'l3' ? x : 0.27); arm.innerHTML = brasSvg(s, { angle: S2.ax === 'l1' });
+    const rpm = S2.V * P.n * 60, w = Math.abs(p0) * S2.V;
+    st.append(stats([['Longueur du vérin', fm(x * 1000, 1) + ' mm'], ['Angle ' + a.y, fm(y0, 2) + ' °'], ['Gain local', fm(Math.abs(p0), 3) + ' °/mm'], ['Vitesse de l’articulation', fm(w, 2) + ' °/s'], ['Vitesse du moteur', fm(rpm, 0) + ' tr/min'], ['Rapport articulation / moteur', '1 / ' + fm(rpm * 6 / w, 0)]].concat(S2.ax === 'l1' ? [['Bras de levier du vérin', fm(levier(y0) * 1000, 1) + ' mm']] : [])));
+    const r = Math.max(...d) / Math.min(...d);
+    setMsg('#m2', S2.ax === 'l1' ? 'Le gain varie d’un facteur ' + fm(r, 2) + ' sur la course : la loi est presque linéaire, un gain constant suffit pour de petits mouvements autour d’un point.' : S2.ax === 'l2' ? 'Le gain varie d’un facteur ' + fm(r, 2) + ' : le bras de levier de 35 mm, très court, donne un balancier rapide mais demande plus d’effort.' : 'Le gain varie d’un facteur ' + fm(r, 2) + ' : le quadrilatère articulé amplifie la rotation, le godet tourne d’environ ' + fm(Math.abs(y[0] - y[N]), 0) + '° pour 78° au triangle.', r < 2 ? 'yes' : 'warn');
+  };
+  const cx = h('div');
+  const cur = () => { const a = AXES[S2.ax]; S2.x = clamp(S2.x, a.L[0], a.L[1]); cx.innerHTML = ''; cx.append(sld('Longueur du vérin', Math.ceil(a.L[0] * 1000), Math.floor(a.L[1] * 1000), 0.5, S2.x * 1000, v => fm(v, 1) + ' mm', v => { S2.x = v / 1000; later('d2', draw); })); };
+  const chips = h('div', { class: 'chips' }, Object.keys(AXES).map(k => h('button', { class: 'chip' + (S2.ax === k ? ' on' : ''), type: 'button', onclick: ev => { S2.ax = k; [...chips.children].forEach(b => b.classList.toggle('on', b === ev.currentTarget)); cur(); draw(); } }, AXES[k].nm)));
+  cur(); root.append(chips, h('div', { class: 'opts' }, cx, sld('Vitesse de la tige', 0.5, 10, 0.5, S2.V, v => fm(v, 1) + ' mm/s', v => { S2.V = v; later('d2', draw); })), arm, box, st, msg); draw();
+}
+WORKSHOPS.push({ id: 's2', title: 'Loi entrée-sortie', hint: 'Établissez la fermeture géométrique, puis lisez l’angle, le gain cinématique et la vitesse du moteur.', mount: mount2, reset: () => { Object.assign(S2, { ax: 'l1', x: 0.273, V: 5 }); } });
+
+/* ================= Atelier 3 : charge maximale ================= */
+const S3 = { g: 50, mq: 10, l2: 0.254, l3: 0.27, F: 1500 };
+function mount3(root) {
+  root.append(h('h2', null, 'Quelle charge maximale la pelle peut-elle supporter ?'),
+    h('p', null, 'Balancier et godet bloqués, on isole l’ensemble {flèche, balancier, godet, charge}. Le théorème du moment statique en O₁ équilibre la pesanteur et la traction du vérin de flèche. L’effort admissible du vérin donne la charge maximale, qui dépend de la position du bras.'));
+  const arm = h('div', { class: 'pbox armbox' }), box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm3' });
+  const draw = () => {
+    const Q = Object.assign({}, P, { mq: S3.mq, l2: S3.l2, l3: S3.l3 }), Q0_ = Object.assign({}, Q, { mq: 0 }), s = pose(S3.g, S3.l2, S3.l3); box.innerHTML = ''; st.innerHTML = '';
+    arm.innerHTML = brasSvg(s, Object.assign({ F: effort(Q, S3.g) }, gravite(Q, s)));
+    const g = [], F = [], F0 = [], M = []; for (let a = 21.5; a <= 79.4; a += 0.5) { g.push(a); F.push(effort(Q, a)); F0.push(effort(Q0_, a)); M.push(Math.min(chargeMax(Q, a, S3.F), 80)); }
+    box.append(plot({ title: 'Traction dans la tige du vérin de flèche', xn: 'γ1', xl: 'angle de flèche γ1 (°)', yl: 'N', yr: [0, Math.max(S3.F * 1.15, Math.max(...F) * 1.08)], series: [{ x: g, y: F, c: 'var(--c1)', l: 'avec la charge (N)' }, { x: g, y: F0, c: 'var(--c5)', l: 'à vide (N)', dash: '5 4' }], hl: [{ y: S3.F, l: 'effort admissible' }] }));
+    box.append(plot({ title: 'Charge maximale dans le godet', xn: 'γ1', xl: 'angle de flèche γ1 (°)', yl: 'kg', yr: [0, Math.max(...M) * 1.08], series: [{ x: g, y: M, c: 'var(--c3)', l: 'charge max (kg)' }], hl: [{ y: S3.mq, l: 'charge choisie' }] }));
+    const Fg = effort(Q, S3.g), mc = chargeMax(Q, S3.g, S3.F), mn = Math.min(...M), ko = g.filter((a, i) => F[i] > S3.F);
+    st.append(stats([['Moment de pesanteur en O₁', fm(pesanteur(Q, S3.g), 1) + ' N·m'], ['Bras de levier du vérin', fm(levier(S3.g) * 1000, 1) + ' mm'], ['Traction dans la tige', fm(Fg, 0) + ' N'], ['Charge max à cet angle', fm(mc, 1) + ' kg'], ['Charge max sur toute la course', fm(mn, 1) + ' kg']]));
+    setMsg('#m3', !ko.length ? 'Une charge de ' + fm(S3.mq, 1) + ' kg passe sur toute la course de la flèche.' : ko.length === g.length ? 'Une charge de ' + fm(S3.mq, 1) + ' kg dépasse l’effort admissible à tous les angles.' : 'Une charge de ' + fm(S3.mq, 1) + ' kg dépasse l’effort admissible tant que γ1 < ' + fm(ko[ko.length - 1], 0) + '° : c’est flèche basse que le vérin est le plus chargé.', !ko.length ? 'yes' : Fg > S3.F ? 'no' : 'warn');
+  };
+  const chips = h('div', { class: 'chips' }, [['Bras tendu', { l2: 0.236, l3: 0.245 }], ['Bras replié', { l2: 0.272, l3: 0.285 }], ['Godet de sable (2 kg)', { mq: 2 }], ['Essai du TP (20 kg)', { mq: 20 }]].map(c => h('button', { class: 'chip', type: 'button', onclick: () => { Object.assign(S3, c[1]); root.innerHTML = ''; mount3(root); } }, c[0])));
+  root.append(chips, h('div', { class: 'opts' }, sld('Angle de flèche γ1', 22, 79, 1, S3.g, v => v + ' °', v => { S3.g = v; later('d3', draw); }), sld('Charge dans le godet', 0, 40, 0.5, S3.mq, v => fm(v, 1) + ' kg', v => { S3.mq = v; later('d3', draw); }), sld('Vérin de pénétration l2', 233, 275, 1, S3.l2 * 1000, v => fm(v, 0) + ' mm', v => { S3.l2 = v / 1000; later('d3', draw); }), sld('Vérin de cavage l3', 234, 292, 1, S3.l3 * 1000, v => fm(v, 0) + ' mm', v => { S3.l3 = v / 1000; later('d3', draw); }), sld('Effort admissible du vérin', 500, 2000, 50, S3.F, v => v + ' N', v => { S3.F = v; later('d3', draw); })), arm, box, st, msg); draw();
+}
+WORKSHOPS.push({ id: 's3', title: 'Charge maximale', hint: 'Calculez l’effort dans le vérin de flèche et trouvez la charge admissible selon la position du bras.', mount: mount3, reset: () => { Object.assign(S3, { g: 50, mq: 10, l2: 0.254, l3: 0.27, F: 1500 }); } });
+
+/* ================= Atelier 4 : courant, frottements, inertie ================= */
+const S4 = { v: 5, mq: 5, bruit: true, graine: 1 };
+/* campagne virtuelle : courant en régime permanent, en montée et en descente, tous les 3° */
+function campagne(Q, v, bruit, graine) {
+  let r = graine * 7919 + Math.round(v * 100); const al = () => { r = (r * 16807 + 11) % 2147483647; return r / 2147483647 - 0.5; }, w = v * 1e-3 / qv(Q), o = { g: [], im: [], id: [] };
+  for (let i = 0; i < 6; i++) al();
+  for (let g = 24; g <= 78; g += 3) { o.g.push(g); o.im.push(coupleRP(Q, g, w) / Q.K + (bruit ? 0.05 * al() : 0)); o.id.push(coupleRP(Q, g, -w) / Q.K + (bruit ? 0.05 * al() : 0)); }
+  return o;
+}
+function depouille(Q, c) {
+  const Cr = c.g.map((_, i) => Q.K * (c.im[i] + c.id[i]) / 2), Cf = c.g.map((_, i) => Q.K * (c.im[i] - c.id[i]) / 2);
+  const Cg = c.g.map((g, i) => Cr[i] * levier(g) / qv(Q)), a = moindres(c.g.map(g => [Math.cos(g * D2R), Math.sin(g * D2R)]), Cg), b = moindres(Cr.map(x => [x, 1]), Cf);
+  return { Cr, Cf, Cg, C0: Math.hypot(a[0], a[1]), d: Math.atan2(-a[1], a[0]) / D2R, mu: b[0], c0: b[1] };
+}
+function mount4(root) {
+  root.append(h('h2', null, 'Courant, frottements et inertie équivalente'),
+    h('p', null, 'On fait monter puis descendre la flèche à vitesse constante et on relève le courant. En régime permanent, le couple moteur K·i équilibre la pesanteur ramenée au moteur Cr et les frottements Cf. En comparant montée et descente, on sépare les deux.'));
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm4' }); let csv = '';
+  const draw = () => {
+    const Q = Object.assign({}, P, { mq: S4.mq }), c = campagne(Q, S4.v, S4.bruit, S4.graine), D = depouille(Q, c), v2 = S4.v / 2, c2 = campagne(Q, v2, S4.bruit, S4.graine + 3), D2 = depouille(Q, c2), pf = pesForme(Q), g = c.g, moy = a => a.reduce((x, y) => x + y, 0) / a.length;
+    box.innerHTML = ''; st.innerHTML = '';
+    box.append(plot({ title: 'Courant du moteur de flèche à ' + fm(S4.v, 1) + ' mm/s', xn: 'γ1', xl: 'angle de flèche γ1 (°)', yl: 'A', series: [{ x: g, y: c.im, c: 'var(--c1)', l: 'montée (A)' }, { x: g, y: c.id, c: 'var(--c2)', l: 'descente (A)' }, { x: [24, 78], y: [0, 0], c: 'var(--c5)', dash: '3 4' }] }));
+    box.append(h('div', { class: 'twocol' },
+      plot({ title: 'Demi-somme : pesanteur ramenée au moteur', xn: 'γ1', xl: 'γ1 (°)', yl: 'mN·m', series: [{ x: g, y: D.Cr.map(x => x * 1000), c: 'var(--c3)', l: 'mesure' }, { x: g, y: g.map(a => 1000 * D.C0 * Math.cos((a + D.d) * D2R) * qv(Q) / levier(a)), c: 'var(--c5)', l: 'modèle ajusté', dash: '5 4' }] }),
+      (() => { const o = D.Cr.map((x, i) => i).sort((a, b) => D.Cr[a] - D.Cr[b]), X = o.map(i => D.Cr[i] * 1000); return plot({ title: 'Demi-différence : frottements selon la charge', xn: 'Cr', xl: 'Cr (mN·m)', yl: 'mN·m', series: [{ x: X, y: o.map(i => D.Cf[i] * 1000), c: 'var(--c4)', l: 'Cf mesuré' }, { x: X, y: X.map(x => D.mu * x + D.c0 * 1000), c: 'var(--c5)', l: 'droite ajustée', dash: '5 4' }] }); })()));
+    const w = S4.v * 1e-3 / qv(Q), w2 = w / 2, f = (moy(D.Cf) - D.mu * moy(D.Cr) - (moy(D2.Cf) - D.mu * moy(D2.Cr))) / (w - w2), Jr = Jeq(Q, 50) - Q.J, iu = coupleRP(Q, 50, w) / Q.K, eta = effort(Q, 50) * S4.v * 1e-3 / ((Q.R * iu + Q.K * w) * iu);
+    st.append(stats([['Pesanteur identifiée', fm(D.C0, 1) + '·cos(γ1 ' + (D.d < 0 ? '− ' : '+ ') + fm(Math.abs(D.d), 0) + '°) N·m'], ['Valeur du modèle', fm(pf.C0, 1) + ' N·m ; ' + fm(pf.d, 0) + ' °'], ['Pente μ des frottements', fm(D.mu, 2)], ['Ordonnée Cs + f·ω', fm(D.c0 * 1000, 1) + ' mN·m'], ['f estimé avec un essai à ' + fm(v2, 1) + ' mm/s', fm(f * 1e5, 1) + '·10⁻⁵ N·m·s'], ['Inertie du bras en O₁', fm(inertie(Q), 2) + ' kg·m²'], ['La même, ramenée au moteur', fm(Jr * 1e7, 1) + '·10⁻⁷ kg·m²'], ['Part dans Jeq', fm(Jr / (Q.J + Jr) * 100, 1) + ' %'], ['Rendement en montée à 50°', fm(eta * 100, 0) + ' %']]));
+    const irr = D.mu > 1; setMsg('#m4', irr ? 'La pente μ dépasse 1 : les frottements dus à la charge l’emportent toujours sur la pesanteur. Le vérin est irréversible, la flèche ne descend pas moteur coupé, et le courant reste négatif en descente.' : 'La pente mesurée est inférieure à 1. Avec du bruit, refaites la mesure ou ajoutez de la charge pour étendre la plage de Cr.', irr ? 'yes' : 'warn');
+    csv = 'gamma1_deg;i_montee_A;i_descente_A\n' + g.map((a, i) => [a, c.im[i].toFixed(3), c.id[i].toFixed(3)].join(';')).join('\n');
+  };
+  const copie = h('button', { class: 'btn', type: 'button', onclick: () => { const ok = () => toast('Mesures copiées : collez-les dans un fichier .csv'), non = () => openDlg('Mesures à copier', h('pre', { class: 'code' }, csv)); try { navigator.clipboard.writeText(csv).then(ok, non); } catch (e) { non(); } } }, 'Copier les mesures (CSV)');
+  root.append(h('div', { class: 'opts' }, sld('Vitesse de la tige', 2, 9, 0.5, S4.v, v => fm(v, 1) + ' mm/s', v => { S4.v = v; later('d4', draw); }), sld('Charge dans le godet', 0, 10, 0.5, S4.mq, v => fm(v, 1) + ' kg', v => { S4.mq = v; later('d4', draw); }), chk('Bruit de mesure', S4.bruit, v => { S4.bruit = v; later('d4', draw); }), h('button', { class: 'btn', type: 'button', onclick: () => { S4.graine++; draw(); } }, 'Refaire la mesure'), copie), box, st, msg,
+    h('h3', null, 'Dépouiller les mesures en Python'), h('p', { class: 'small' }, 'Enregistrez le CSV sous « mesures.csv », puis complétez ce script comme le jour de l’oral.'), h('pre', { class: 'code' }, PYTHON)); draw();
+}
+const PYTHON = `import numpy as np
+import matplotlib.pyplot as plt
+
+K = 0.0278            # constante de couple (N.m/A)
+q = 1e-3/(2*np.pi*7.16)   # déplacement de tige par radian moteur (m/rad)
+c, lam, beta = 0.0923, 0.2468, np.radians(29.95)
+
+g, im, ides = np.loadtxt("mesures.csv", delimiter=";", skiprows=1, unpack=True)
+g = np.radians(g)
+
+# loi entrée-sortie et bras de levier b = -dl/dgamma
+l = np.sqrt(c**2 + lam**2 + 2*c*lam*np.cos(g + beta))
+b = ...               # à compléter
+
+Cr = ...              # demi-somme : pesanteur ramenée au moteur
+Cf = ...              # demi-différence : frottements
+
+# pesanteur au pivot : Cg = A*cos(g) + B*sin(g), par moindres carrés
+Cg = Cr*b/q
+M = np.column_stack([np.cos(g), np.sin(g)])
+(A, B), *_ = np.linalg.lstsq(M, Cg, rcond=None)
+print("C0 =", np.hypot(A, B), "N.m")
+
+mu, c0 = np.polyfit(Cr, Cf, 1)
+print("mu =", mu, " Cs + f.w =", c0, "N.m")
+
+plt.plot(np.degrees(g), Cg, "o"); plt.show()`;
+WORKSHOPS.push({ id: 's4', title: 'Courant et frottements', hint: 'Relevez le courant en montée et en descente, puis séparez la pesanteur des frottements.', mount: mount4, reset: () => { Object.assign(S4, { v: 5, mq: 5, bruit: true, graine: 1 }); } });
+
+/* ================= Atelier 5 : asservissement ================= */
+const S5 = { type: 'echelon', g0: 50, A: 10, Kp: 5, Ki: 0, Kd: 0, vmax: 10, mq: 0, pert: false, meas: '', memo: null };
+function parseMeas(txt) {
+  const x = [], y = []; txt.split(/\r?\n/).forEach(l => { l = l.trim(); if (!l) return; const p = /[;\t]/.test(l) ? l.replace(/,/g, '.').split(/[;\t]/) : l.split(','); const a = parseFloat(p[0]), b = parseFloat(p[1]); if (isFinite(a) && isFinite(b)) { x.push(a); y.push(b); } });
+  return x.length > 1 ? { x, y } : null;
+}
+const CDC = { D: 10, tr: 3, es: 0.2, tn: 0.6, pm: 45 };
+function essai(S) {
+  const Q = Object.assign({}, P, { Kp: S.Kp, Ki: S.Ki, Kd: S.Kd, vmax: S.vmax, mq: S.mq }), c = consigne({ type: S.type, g0: S.g0, A: S.A, T: 8 });
+  return { Q, c, out: simulate(Q, { g0: S.g0, ref: c.f, T: c.T, pert: S.pert ? { t0: c.T / 2, m: 20 } : null }) };
+}
+function mount5(root) {
+  root.append(h('h2', null, 'Asservissement de l’angle de flèche'),
+    h('p', null, 'Le correcteur calcule une consigne de vitesse de tige, limitée à une valeur maximale. Une boucle interne règle ensuite la vitesse du moteur. Le jumeau simule toute la chaîne : codeur 12 bits, calcul toutes les 10 ms, saturations, frottements et loi entrée-sortie.'));
+  const out = h('div'), st = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm5' }); let last = null;
+  const draw = () => {
+    const r = essai(S5), o = r.out, e = S5.type === 'echelon'; last = r; out.innerHTML = ''; st.innerHTML = ''; tab.innerHTML = '';
+    const ser = [{ x: o.t, y: o.ref, c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: o.t, y: o.g, c: 'var(--c1)', l: 'jumeau' }]; if (S5.memo) ser.push({ x: S5.memo.t, y: S5.memo.g, c: 'var(--c4)', l: 'courbe mémorisée : ' + S5.memo.nm, dash: '6 3' });
+    const me = parseMeas(S5.meas); if (me) ser.push({ x: me.x, y: me.y, c: 'var(--c2)', l: 'mesure importée' });
+    out.append(plot({ title: 'Angle de flèche', xl: 'temps (s)', yl: 'γ1 (°)', series: ser }));
+    out.append(plot({ title: 'Écart consigne − angle', xl: 'temps (s)', yl: '°', h: 170, series: [{ x: o.t, y: o.err, c: 'var(--c4)', l: 'écart (°)' }] }));
+    out.append(plot({ title: 'Vitesse de tige (positive quand la flèche monte)', xl: 'temps (s)', yl: 'mm/s', h: 170, series: [{ x: o.t, y: o.vc, c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: o.t, y: o.v, c: 'var(--c2)', l: 'vitesse' }], hl: [{ y: S5.vmax, l: '+Vmax' }, { y: -S5.vmax, l: '−Vmax' }] }));
+    out.append(plot({ title: 'Courant du moteur', xl: 'temps (s)', yl: 'A', h: 170, series: [{ x: o.t, y: o.i, c: 'var(--c3)', l: 'i (A)' }] }));
+    const p = perfEch(o, S5.g0, S5.A), em = Math.max(...o.err.map(Math.abs)), ef = Math.abs(o.err[o.err.length - 1]);
+    st.append(stats([['Écart final', fm(ef, 2) + ' °'], ['Courant max', fm(Math.max(...o.i.map(Math.abs)), 1) + ' A'], ['Tension max', fm(Math.max(...o.u.map(Math.abs)), 1) + ' V']].concat(e ? [['Dépassement', fm(p.D, 1) + ' %'], ['Temps de réponse à 5 %', p.tr == null ? 'non stabilisé' : fm(p.tr, 2) + ' s']] : [['Écart max', fm(em, 2) + ' °']])));
+    const li = e ? [['Dépassement', '≤ ' + CDC.D + ' %', fm(p.D, 1) + ' %', p.D <= CDC.D], ['Temps de réponse à 5 %', '≤ ' + CDC.tr + ' s', p.tr == null ? 'non stabilisé' : fm(p.tr, 2) + ' s', p.tr != null && p.tr <= CDC.tr], ['Écart final', '≤ ' + fm(CDC.es, 1) + ' °', fm(ef, 2) + ' °', ef <= CDC.es]] : [['Écart max pendant le suivi', '≤ ' + fm(CDC.tn, 1) + ' °', fm(em, 2) + ' °', em <= CDC.tn], ['Écart final', '≤ ' + fm(CDC.es, 1) + ' °', fm(ef, 2) + ' °', ef <= CDC.es]];
+    tab.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Critère', 'Exigence', 'Jumeau', 'Verdict'].map(x => h('th', null, x)))), h('tbody', null, li.map(l => h('tr', null, h('td', null, l[0]), h('td', { class: 'm' }, l[1]), h('td', { class: 'm' }, l[2]), h('td', null, h('span', { class: 'tag ' + (l[3] ? 'doc' : 'cal') }, l[3] ? 'respecté' : 'non respecté'))))))));
+    const ko = li.filter(l => !l[3]).map(l => l[0].toLowerCase()), sat = o.vc.filter(v => Math.abs(v) >= S5.vmax - 1e-9).length / o.vc.length;
+    setMsg('#m5', (ko.length ? 'Critère non respecté : ' + ko.join(', ') + '. ' : 'Tous les critères sont respectés. ') + (sat > 0.05 ? 'La vitesse de tige sature pendant ' + fm(sat * o.t[o.t.length - 1], 1) + ' s : pendant ce temps, augmenter Kp n’accélère rien.' : 'La vitesse ne sature pas : le modèle linéaire décrit bien cet essai.') + (S5.pert ? ' À mi-parcours, 20 kg s’ajoutent dans le godet : le courant change, l’angle à peine, car la transmission irréversible isole le moteur de la charge.' : ''), ko.length ? 'no' : 'yes');
+  };
+  const pre = [['Échelon de 10°', { type: 'echelon', g0: 50, A: 10, vmax: 10 }], ['Échelon de 1°', { type: 'echelon', g0: 50, A: 1 }], ['Trapèze du TP', { type: 'trapeze', g0: 50, A: 5, vmax: 10 }], ['Triangle du TP', { type: 'triangle', g0: 50, A: 5, vmax: 10 }], ['P, Kp = 1', { Kp: 1, Ki: 0, Kd: 0 }], ['P, Kp = 15', { Kp: 15, Ki: 0, Kd: 0 }], ['PI, Ki = 5', { Kp: 5, Ki: 5, Kd: 0 }], ['PID', { Kp: 15, Ki: 2, Kd: 0.05 }]];
+  const chips = h('div', { class: 'chips' }, pre.map(c => h('button', { class: 'chip', type: 'button', onclick: () => { Object.assign(S5, c[1]); root.innerHTML = ''; mount5(root); } }, c[0])));
+  const go = k => v => { S5[k] = v; later('d5', draw); };
+  const ta = h('textarea', { rows: 3, placeholder: 't;γ1 (une ligne par point)', 'aria-label': 'Mesure à importer' }); ta.value = S5.meas; ta.addEventListener('input', () => go('meas')(ta.value));
+  const bM = h('button', { class: 'btn', type: 'button', onclick: () => { S5.memo = S5.memo ? null : { t: last.out.t, g: last.out.g, nm: 'Kp ' + fm(S5.Kp, 1) + ', Ki ' + fm(S5.Ki, 1) + ', Kd ' + fm(S5.Kd, 2) }; bM.textContent = S5.memo ? 'Oublier la courbe mémorisée' : 'Mémoriser cette courbe'; draw(); } }, S5.memo ? 'Oublier la courbe mémorisée' : 'Mémoriser cette courbe');
+  root.append(chips, h('div', { class: 'opts' }, sld('Angle de départ', 25, 70, 1, S5.g0, v => v + ' °', go('g0')), sld('Amplitude', 1, 20, 1, S5.A, v => v + ' °', v => { S5.A = Math.min(v, 79 - S5.g0); later('d5', draw); }), sld('Kp', 0.5, 40, 0.5, S5.Kp, v => fm(v, 1) + ' mm/s/°', go('Kp')), sld('Ki', 0, 40, 0.5, S5.Ki, v => fm(v, 1) + ' s⁻¹', go('Ki')), sld('Kd', 0, 0.3, 0.01, S5.Kd, v => fm(v, 2) + ' s', go('Kd')), sld('Vitesse max de la tige', 1, 10, 0.5, S5.vmax, v => fm(v, 1) + ' mm/s', go('vmax')), sld('Charge dans le godet', 0, 20, 1, S5.mq, v => v + ' kg', go('mq')), chk('Ajouter 20 kg à mi-parcours', S5.pert, go('pert')), bM), out, st, h('h3', null, 'Cahier des charges'), h('p', { class: 'small' }, 'Les seuils sont choisis pour l’entraînement : le cahier des charges chiffré du système n’est pas publié.'), tab, msg,
+    h('h3', null, 'Comparer avec une mesure réelle'), h('p', { class: 'small' }, 'Collez un relevé du système (temps en s, angle en °, séparés par « ; » ou une tabulation) : la courbe s’ajoute au tracé.'), h('label', { class: 'fld' }, h('span', null, 'Mesure importée'), ta)); draw();
+}
+WORKSHOPS.push({ id: 's5', title: 'Asservissement', hint: 'Réglez le correcteur, comparez deux essais et concluez sur le cahier des charges.', mount: mount5, reset: () => { Object.assign(S5, { type: 'echelon', g0: 50, A: 10, Kp: 5, Ki: 0, Kd: 0, vmax: 10, mq: 0, pert: false, meas: '', memo: null }); } });
+
+/* ================= Atelier 6 : fréquentiel et correcteurs (PSI*) ================= */
+const S6 = { g0: 50, Kp: 5, Ki: 0, Kd: 0, tau: 50, retard: true, C: [{ Kp: 5, Ki: 0, Kd: 0 }, { Kp: 15, Ki: 0, Kd: 0 }, { Kp: 5, Ki: 5, Kd: 0 }, { Kp: 15, Ki: 2, Kd: 0.05 }] };
+const WS = (() => { const w = []; for (let k = -1; k <= 2.5; k += 0.01) w.push(Math.pow(10, k)); return w; })();
+function margins(b) {
+  let wc = null, pm = null, w180 = null, gm = null, ph = [], prev = null, off = 0;
+  b.forEach(p => { let v = p.ph + off; if (prev != null && v - prev > 180) { off -= 360; v -= 360; } else if (prev != null && v - prev < -180) { off += 360; v += 360; } ph.push(v); prev = v; });
+  for (let k = 1; k < b.length; k++) {
+    if (wc == null && b[k - 1].mag >= 1 && b[k].mag < 1) { const f = (1 - b[k - 1].mag) / (b[k].mag - b[k - 1].mag); wc = b[k - 1].w * Math.pow(b[k].w / b[k - 1].w, f); pm = 180 + ph[k - 1] + f * (ph[k] - ph[k - 1]); }
+    if (w180 == null && ph[k - 1] > -180 && ph[k] <= -180) { const f = (ph[k - 1] + 180) / (ph[k - 1] - ph[k]); w180 = b[k - 1].w * Math.pow(b[k].w / b[k - 1].w, f); gm = -20 * Math.log10(b[k - 1].mag * Math.pow(b[k].mag / b[k - 1].mag, f)); }
+  }
+  return { wc, pm, w180, gm, ph };
+}
+function mount6(root) {
+  root.append(h('h2', null, 'Marges de stabilité et choix du correcteur'),
+    h('p', null, 'Autour d’un angle donné et sans saturation, la chaîne directe se résume au correcteur, au vérin (premier ordre entre la vitesse demandée et la vitesse obtenue), à un intégrateur et au gain K5 de la structure articulée. Le diagramme de Bode de la boucle ouverte donne la rapidité et les marges.'));
+  const box = h('div'), st = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm6' });
+  const Qd = c => Object.assign({}, P, { Kp: c.Kp, Ki: c.Ki, Kd: c.Kd, wv: 1000 / S6.tau, vmax: 10 });
+  const draw = () => {
+    const Q = Qd(S6), b = ftbo(Q, S6.g0, WS, S6.retard), m = margins(b); box.innerHTML = ''; st.innerHTML = '';
+    box.append(plot({ title: 'Gain de la boucle ouverte', xn: 'ω', logx: true, xr: [0.1, 300], xl: 'pulsation ω (rad/s)', yl: 'dB', series: [{ x: WS, y: b.map(p => 20 * Math.log10(p.mag)), c: 'var(--c1)', l: '|FTBO| (dB)' }, { x: [0.1, 300], y: [0, 0], c: 'var(--c5)', dash: '3 4' }] }));
+    box.append(plot({ title: 'Phase de la boucle ouverte', xn: 'ω', logx: true, xr: [0.1, 300], xl: 'pulsation ω (rad/s)', yl: '°', yr: [-270, 0], series: [{ x: WS, y: m.ph, c: 'var(--c2)', l: 'phase (°)' }, { x: [0.1, 300], y: [-180, -180], c: 'var(--bad)', dash: '3 4' }] }));
+    const c = consigne({ type: 'echelon', g0: S6.g0, A: 1, T: 4 }), o = simulate(Q, { g0: S6.g0, ref: c.f, T: c.T }), p = perfEch(o, S6.g0, 1);
+    box.append(plot({ title: 'Vérification : échelon de 1° sur le jumeau complet', xl: 'temps (s)', yl: 'γ1 (°)', h: 190, series: [{ x: o.t, y: o.ref, c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: o.t, y: o.g, c: 'var(--c1)', l: 'jumeau' }] }));
+    st.append(stats([['Pulsation de coupure ωc', m.wc ? fm(m.wc, 1) + ' rad/s' : '—'], ['Marge de phase', m.pm != null ? fm(m.pm, 0) + ' °' : '—'], ['Marge de gain', m.gm != null ? fm(m.gm, 0) + ' dB' : '—'], ['Gain K5 de la structure', fm(K5(S6.g0), 2) + ' °/mm'], ['Dépassement simulé (1°)', fm(p.D, 0) + ' %']]));
+    setMsg('#m6', m.pm == null ? 'La boucle ouverte ne coupe pas 0 dB sur la plage tracée.' : m.pm >= CDC.pm ? 'Marge de phase de ' + fm(m.pm, 0) + ' ° : le critère de ' + CDC.pm + ' ° est respecté.' : m.pm > 0 ? 'Marge de phase de ' + fm(m.pm, 0) + ' ° : stable, mais sous les ' + CDC.pm + ' ° demandés.' : 'Marge de phase négative : la boucle fermée linéaire est instable. Sur le système, la saturation de vitesse limite les oscillations, qui s’entretiennent.', m.pm >= CDC.pm ? 'yes' : m.pm > 0 ? 'warn' : 'no');
+  };
+  const table = () => {
+    tab.innerHTML = ''; const lig = S6.C.map(c => { const Q = Qd(c), m = margins(ftbo(Q, S6.g0, WS, S6.retard)), k = consigne({ type: 'echelon', g0: 50, A: 10, T: 8 }), o = simulate(Q, { g0: 50, ref: k.f, T: k.T }), p = perfEch(o, 50, 10), kt = consigne({ type: 'trapeze', g0: 50, A: 5 }), ot = simulate(Q, { g0: 50, ref: kt.f, T: kt.T }); return { m, p, em: Math.max(...ot.err.map(Math.abs)) }; });
+    const num = (c, k, s) => { const i = h('input', { type: 'number', min: 0, step: s, value: c[k], 'aria-label': k }); i.addEventListener('change', () => { c[k] = Math.max(0, +i.value || 0); later('t6', table); }); return h('td', null, i); };
+    tab.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Kp', 'Ki', 'Kd', 'Marge de phase', 'Dépassement (10°)', 'Réponse à 5 %', 'Écart final', 'Écart max (trapèze)', ''].map(x => h('th', null, x)))), h('tbody', null, S6.C.map((c, i) => { const r = lig[i]; return h('tr', null, num(c, 'Kp', 0.5), num(c, 'Ki', 0.5), num(c, 'Kd', 0.01), h('td', { class: 'm' }, r.m.pm == null ? '—' : fm(r.m.pm, 0) + ' °'), h('td', { class: 'm' }, fm(r.p.D, 1) + ' %'), h('td', { class: 'm' }, r.p.tr == null ? 'non stabilisé' : fm(r.p.tr, 2) + ' s'), h('td', { class: 'm' }, fm(Math.abs(r.p.es), 2) + ' °'), h('td', { class: 'm' }, fm(r.em, 2) + ' °'), h('td', null, h('button', { class: 'btn sm', type: 'button', onclick: () => { Object.assign(S6, { Kp: c.Kp, Ki: c.Ki, Kd: c.Kd }); root.innerHTML = ''; mount6(root); } }, 'Voir le Bode'))); })))));
+  };
+  const go = k => v => { S6[k] = v; later('d6', draw); if (k === 'tau' || k === 'retard' || k === 'g0') later('t6', table); };
+  root.append(h('div', { class: 'opts' }, sld('Angle de fonctionnement', 25, 75, 1, S6.g0, v => v + ' °', go('g0')), sld('Kp', 0.5, 40, 0.5, S6.Kp, v => fm(v, 1) + ' mm/s/°', go('Kp')), sld('Ki', 0, 40, 0.5, S6.Ki, v => fm(v, 1) + ' s⁻¹', go('Ki')), sld('Kd', 0, 0.3, 0.01, S6.Kd, v => fm(v, 2) + ' s', go('Kd')), sld('Constante de temps du vérin', 20, 200, 5, S6.tau, v => v + ' ms', go('tau')), chk('Retard d’échantillonnage (15 ms)', S6.retard, go('retard'))), box, st, msg,
+    h('h3', null, 'Plan d’essais'), h('p', { class: 'small' }, 'Comparez quatre réglages sur les essais du TP : échelon de 10° et trapèze de 5° autour de 50°, vitesse limitée à 10 mm/s. Les gains sont modifiables.'), tab); draw(); table();
+}
+WORKSHOPS.push({ id: 's6', title: 'Fréquentiel (PSI*)', hint: 'Lisez les marges de la boucle d’angle, puis choisissez un correcteur à l’aide du plan d’essais.', mount: mount6, reset: () => { Object.assign(S6, { g0: 50, Kp: 5, Ki: 0, Kd: 0, tau: 50, retard: true, C: [{ Kp: 5, Ki: 0, Kd: 0 }, { Kp: 15, Ki: 0, Kd: 0 }, { Kp: 5, Ki: 5, Kd: 0 }, { Kp: 15, Ki: 2, Kd: 0.05 }] }); } });
+/* ---------- activités ---------- */
+const ACT = {
+  s1: {
+    title: 'Découvrir le bras', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
+    goal: 'Identifier les pièces et les actionneurs, suivre les chaînes d’information et d’énergie d’un axe et repérer d’où vient chaque valeur du jumeau.',
+    steps: [
+      'Observez un cycle complet dans la maquette 3D. Pour chaque phase, notez quels vérins sortent et lesquels rentrent. Que fait le vérin de flèche pendant le levage ?',
+      'Mettez en pause et déplacez les trois curseurs un par un. Quelle articulation chaque vérin commande-t-il ? Lequel agit par l’intermédiaire d’un triangle et d’une bielle ?',
+      'Affichez l’intérieur du vérin de flèche. Repérez le moteur, la roue et vis sans fin, la vis de manœuvre et la tige. Quel mouvement transforme quel autre ?',
+      'Comptez les liaisons pivot de la boucle bâti, vérin, flèche. Quelle liaison relie la tige au corps du vérin ? Tracez le schéma cinématique de cette boucle.',
+      'Placez 10 kg dans le godet et comparez l’effort dans le vérin de flèche tige rentrée puis tige sortie.',
+      'Dans le tableau, repérez trois valeurs calées. Lesquelles mesureriez-vous en priorité pour répondre à la question de la charge maximale ?'
+    ],
+    defi: { q: 'La vis sans fin a 2 filets et entraîne une roue de 25 dents, solidaire d’un pignon de 6 dents qui engrène avec une roue de 11 dents liée à la vis de manœuvre. Le moteur fait 7,16 tours par millimètre de tige. Quel est le pas de la vis ?',
+      a: 'Rapport de réduction : (25/2) × (11/6) ≈ <b>22,9</b>. Un tour de vis demande 22,9 tours du moteur, soit 22,9 / 7,16 = <b>3,2 mm</b> de déplacement : le pas vaut 3,2 mm.' },
+    qcm: [
+      { q: 'Combien de vérins électriques actionnent le bras ?', o: ['Un', 'Deux', 'Trois', 'Quatre'], a: 2, w: 'Un vérin de flèche, un vérin de pénétration pour le balancier et un vérin de cavage pour le godet.' },
+      { q: 'Comment lève-t-on la flèche sur ce système ?', o: ['La tige du vérin de flèche sort', 'La tige du vérin de flèche rentre', 'Le vérin de cavage rentre', 'Le bâti pivote'], a: 1, w: 'Le vérin est placé derrière le pivot O₁ : en se raccourcissant, il tire la flèche vers le haut. l1 passe de 313 mm flèche basse à 233 mm flèche haute.' },
+      { q: 'Quel est le rôle du triangle et de la bielle ?', o: ['Rigidifier le balancier', 'Transmettre le mouvement du vérin de cavage au godet', 'Mesurer l’angle du godet', 'Bloquer la flèche'], a: 1, w: 'Balancier, triangle, bielle et godet forment un quadrilatère articulé, qui amplifie la rotation du godet.' },
+      { q: 'Quel capteur ferme la boucle d’angle de la flèche ?', o: ['Le capteur d’effort', 'Le codeur absolu 12 bits de l’articulation', 'Un fin de course', 'Le joystick'], a: 1, w: 'Le codeur absolu mesure γ1 avec une résolution de 360/4096 ≈ 0,088°, affinée par moyennage. Le codeur à effet Hall du moteur sert à la vitesse de tige.' },
+      { q: 'Quel élément appartient à la chaîne d’énergie ?', o: ['Le codeur absolu', 'Le correcteur PID', 'La vis de manœuvre', 'Le logiciel MyViz'], a: 2, w: 'La vis et son écrou transforment la rotation en translation : ils transmettent de la puissance mécanique.' }
+    ]
+  },
+  s2: {
+    title: 'Fermeture géométrique', level: 'Niveau 1 · Découvrir', time: '40 min', course: 'cinematique',
+    goal: 'Établir la relation entre la longueur du vérin et l’angle de flèche, la valider sur les cotes du système et en déduire le gain cinématique.',
+    steps: [
+      'Sur papier, écrivez l’égalité vectorielle <b>AB</b> = <b>AO₁</b> + <b>O₁B</b>, avec AO₁ = c, O₁B = λ et (<b>O₁O₂</b>, <b>O₁B</b>) = β. Projetez, puis éliminez l’inclinaison du vérin. Quelle relation obtenez-vous entre l1 et γ1 ?',
+      'Relevez γ1 pour 233 mm, 273 mm et 313 mm. Comparez avec les cotes du dossier (79,46° et 21,23°) et avec votre formule.',
+      'Dérivez la relation. Montrez que |dl1/dγ1| est la distance de O₁ à la droite (AB), puis vérifiez avec le bras de levier affiché.',
+      'Réglez la tige à 5 mm/s. Relevez la vitesse de rotation à 240 mm et à 310 mm. Dans quelle position la flèche va-t-elle le plus vite ?',
+      'Passez au balancier, puis au godet. Pour quel axe la loi est-elle la moins linéaire ? Quel intérêt y a-t-il à un godet qui tourne de près de 130° ?',
+      'Programmez L(γ1) en Python entre les deux angles extrêmes et superposez vos points à ceux du jumeau.'
+    ],
+    defi: { q: 'Avec c = 92,25 mm, λ = 246,8 mm et β = 29,95°, calculez l1 et le bras de levier du vérin pour γ1 = 50°.',
+      a: 'l1² = 92,25² + 246,8² + 2 × 92,25 × 246,8 × cos 79,95° ≈ 77 370 mm², donc <b>l1 ≈ 278 mm</b>. Le bras de levier vaut c·λ·sin(γ1 + β)/l1 = 92,25 × 246,8 × sin 79,95° / 278 ≈ <b>80,6 mm</b>.' },
+    qcm: [
+      { q: 'Quelle relation lie l1 et γ1 ?', o: ['l1 = c + λ·cos γ1', 'l1² = c² + λ² + 2·c·λ·cos(γ1 + β)', 'l1² = c² + λ²', 'l1 = c·λ·sin γ1'], a: 1, w: 'C’est la relation d’Al-Kashi dans le triangle A O₁ B. Le signe + vient de la position de A, derrière O₁ : l’angle en O₁ vaut 180° − (γ1 + β).' },
+      { q: 'Que représente |dl1/dγ1| en m/rad ?', o: ['La raideur du vérin', 'Le bras de levier du vérin par rapport à O₁', 'Le pas de la vis', 'La course'], a: 1, w: 'Par conservation de la puissance, F·l̇1 = C·γ̇1 : C/F = |dl1/dγ1| est la distance de O₁ à l’axe du vérin.' },
+      { q: 'À vitesse de tige constante, la flèche tourne le plus vite…', o: ['flèche haute', 'flèche basse', 'à 50°', 'à la même vitesse partout'], a: 1, w: 'Flèche basse, le bras de levier n’est que de 57 mm contre 92 mm flèche haute : le gain passe de 0,62 à 1,01 °/mm.' },
+      { q: 'Quelle vitesse de moteur correspond à 5 mm/s en bout de tige ?', o: ['Environ 36 tr/min', 'Environ 430 tr/min', 'Environ 2 150 tr/min', 'Environ 10 000 tr/min'], a: 2, w: '5 mm/s × 7,16 tr/mm = 35,8 tr/s, soit environ 2 150 tr/min.' },
+      { q: 'Peut-on remplacer la loi de la flèche par un gain constant ?', o: ['Oui, pour de petits mouvements autour d’un angle donné', 'Oui, sur toute la course sans erreur', 'Non, jamais', 'Seulement moteur à l’arrêt'], a: 0, w: 'Le gain varie d’un facteur 1,6 sur la course. Autour de 50°, la tangente de 0,71 °/mm convient : c’est le gain K5 du modèle de l’asservissement.' }
+    ]
+  },
+  s3: {
+    title: 'Charge maximale', level: 'Niveau 2 · Comprendre', time: '40 min', course: 'statique',
+    goal: 'Calculer l’effort du vérin de flèche par une étude statique et donner la charge maximale en précisant dans quelle position elle est valable.',
+    steps: [
+      'Isolez l’ensemble {flèche, balancier, godet, charge}. Faites le bilan des actions mécaniques extérieures. Pourquoi applique-t-on le théorème du moment statique en O₁ ?',
+      'Relevez, à vide et à 50°, le moment de pesanteur et le bras de levier. Retrouvez la traction affichée.',
+      'Augmentez la charge à 50° jusqu’à atteindre l’effort admissible. Quelle masse lisez-vous ?',
+      'Déplacez l’angle de flèche. Où la charge admissible est-elle la plus faible ? Deux causes s’ajoutent : lesquelles ?',
+      'Comparez « Bras tendu » et « Bras replié ». Quel conseil donner à un conducteur de pelleteuse ?',
+      'Rédigez en trois phrases la réponse à la question de l’épreuve, avec la valeur, la position et l’hypothèse sur l’effort admissible.'
+    ],
+    defi: { q: 'À γ1 = 50°, avec le balancier et le godet du réglage initial, la charge est à l’abscisse 0,523 m de O₁, le moment de pesanteur à vide vaut 22,4 N·m et le bras de levier du vérin 80,6 mm. Quelle masse maximale correspond à 1500 N ?',
+      a: 'Équilibre en O₁ : F·b = C_vide + m·g·x. D’où m = (1500 × 0,0806 − 22,4) / (9,81 × 0,523) = 98,5 / 5,13 ≈ <b>19,2 kg</b>.' },
+    qcm: [
+      { q: 'Dans quel sens travaille la tige du vérin de flèche sous l’effet de la pesanteur ?', o: ['En compression', 'En traction', 'En flexion', 'Sans effort'], a: 1, w: 'La pesanteur tend à abaisser la flèche, donc à allonger le vérin placé derrière le pivot : la tige est tirée.' },
+      { q: 'Pourquoi écrire le théorème du moment statique en O₁ ?', o: ['Le poids y est nul', 'L’action du bâti dans la liaison pivot n’y apparaît pas', 'Le vérin passe par O₁', 'La flèche y est immobile'], a: 1, w: 'Dans une liaison pivot parfaite d’axe (O₁, z), le moment transmis selon z en O₁ est nul : il reste seulement la pesanteur et le vérin.' },
+      { q: 'À charge égale, l’effort du vérin est maximal…', o: ['flèche haute', 'flèche basse', 'à 50°', 'il est constant'], a: 1, w: 'Flèche basse, la charge est plus loin horizontalement et le bras de levier du vérin est plus court : les deux effets s’ajoutent.' },
+      { q: 'Avec le réglage initial, quelle charge passe sur toute la course pour 1500 N ?', o: ['Environ 1 kg', 'Environ 11 kg', 'Environ 32 kg', 'Environ 100 kg'], a: 1, w: 'Le cas le plus défavorable est γ1 ≈ 21,5° : 11 kg. À 50°, la limite est de 19 kg.' },
+      { q: 'Que gagne-t-on à replier le balancier ?', o: ['Rien', 'La charge se rapproche du pivot : le moment diminue', 'Le vérin de flèche s’allonge', 'La masse diminue'], a: 1, w: 'Sur le cas le plus défavorable, la charge admissible passe d’environ 7 kg bras tendu à 19 kg bras replié.' }
+    ]
+  },
+  s4: {
+    title: 'Identifier les frottements', level: 'Niveau 2 · Comprendre', time: '45 min', course: 'energetique',
+    goal: 'Établir l’équation du mouvement ramenée au moteur, puis identifier la pesanteur et les frottements à partir du courant mesuré.',
+    steps: [
+      'Écrivez le théorème de l’énergie cinétique appliqué à l’ensemble mobile et ramenez tous les termes à la vitesse du moteur. Que devient l’équation à vitesse constante ?',
+      'Relevez le courant à 50° en montée et en descente. Calculez la demi-somme et la demi-différence, multipliées par K. À quoi correspondent-elles ?',
+      'Copiez les mesures et complétez le script Python. Retrouvez-vous C0 et μ ?',
+      'Divisez la vitesse par deux. Quelle partie des frottements change ? Déduisez-en f.',
+      'Comparez l’inertie du bras ramenée au moteur à celle du moteur. Que peut-on négliger dans la suite ?',
+      'Refaites plusieurs fois la mesure avec le bruit. De combien varie C0 ? et f ? Lequel est le mieux identifié ?'
+    ],
+    defi: { q: 'À 50°, à vide et à 5 mm/s, on mesure 1,47 A en montée et −1,02 A en descente. Avec K = 0,0278 N·m/A, un déplacement de 2,22·10⁻⁵ m par radian et un bras de levier de 80,6 mm, retrouvez le moment de pesanteur en O₁ et le couple de frottement.',
+      a: 'Cr = 0,0278 × (1,47 − 1,02)/2 ≈ 6,3 mN·m. Moment en O₁ : Cr × 0,0806 / 2,22·10⁻⁵ ≈ <b>23 N·m</b> (le modèle donne 22,4). Frottements : Cf = 0,0278 × (1,47 + 1,02)/2 ≈ <b>35 mN·m</b>, plus de cinq fois la pesanteur ramenée.' },
+    qcm: [
+      { q: 'En régime permanent, que vaut le couple moteur en montée ?', o: ['J·dω/dt', 'Cr + Cf', 'Cr − Cf', 'Zéro'], a: 1, w: 'À vitesse constante, le terme d’inertie s’annule : le moteur compense la pesanteur ramenée et les frottements.' },
+      { q: 'Pourquoi l’inertie du bras compte-t-elle si peu côté moteur ?', o: ['Le bras est léger', 'Elle est multipliée par le carré du rapport de transmission, environ (2,8·10⁻⁴)²', 'Le bras ne tourne pas', 'Les frottements la compensent'], a: 1, w: '1,53 kg·m² devient 1,2·10⁻⁷ kg·m², soit environ 1 % de l’inertie du moteur choisie dans le jumeau.' },
+      { q: 'Que donne la demi-somme des couples en montée et en descente ?', o: ['Les frottements', 'La pesanteur ramenée au moteur', 'L’inertie', 'La tension'], a: 1, w: 'Les frottements changent de signe avec la vitesse et s’éliminent dans la demi-somme. Il reste Cr.' },
+      { q: 'Le courant reste négatif en descente. Qu’en déduit-on ?', o: ['Le moteur est en panne', 'Le moteur doit pousser la charge vers le bas : la transmission est irréversible', 'La pesanteur a changé de signe', 'Le capteur est inversé'], a: 1, w: 'Les frottements dus à la charge dépassent la pesanteur ramenée (μ > 1). C’est ce qui maintient la flèche en place sans courant.' },
+      { q: 'Quel est l’ordre de grandeur du rendement du vérin en montée, à vide ?', o: ['Environ 8 %', 'Environ 50 %', 'Environ 90 %', '100 %'], a: 0, w: 'La roue et vis sans fin et la vis-écrou dissipent l’essentiel de la puissance : c’est le prix de l’irréversibilité.' }
+    ]
+  },
+  s5: {
+    title: 'Asservir la flèche', level: 'Niveau 2 · Comprendre', time: '45 min', course: 'asservissement',
+    goal: 'Relier les gains du correcteur aux performances, reconnaître l’effet d’une saturation et conclure sur un cahier des charges.',
+    steps: [
+      'Faites l’échelon de 10° avec Kp = 5, puis 15. Le temps de réponse change-t-il beaucoup ? Regardez la vitesse de tige pour l’expliquer.',
+      'Refaites la comparaison sur un échelon de 1°. Quel essai utiliseriez-vous pour identifier un modèle linéaire ?',
+      'Choisissez Kp = 1. Relevez l’écart final. D’où vient-il, alors que la boucle contient un intégrateur ?',
+      'Lancez le triangle du TP avec Kp = 5, puis 15. Comparez l’écart de traînage à la valeur théorique v/(Kp·K5).',
+      'Mémorisez la courbe avec Kp = 5, puis ajoutez Ki = 5. Que gagne-t-on, que perd-on ?',
+      'Ajoutez 20 kg à mi-parcours. L’angle est-il perturbé ? Et le courant ? Reliez ce résultat à l’atelier 4.',
+      'Trouvez un réglage qui respecte tous les critères, pour l’échelon et pour le trapèze.'
+    ],
+    defi: { q: 'Autour de 50°, K5 = 0,71 °/mm. Quel écart de traînage prévoit-on sur une rampe de 2 °/s avec Kp = 5 mm/s/° ? Quel Kp faut-il pour descendre à 0,2° ?',
+      a: 'La boucle ouverte a pour gain de vitesse Kp·K5 = 3,55 s⁻¹. Écart : 2/3,55 ≈ <b>0,56°</b> ; le jumeau donne 0,58° sur le trapèze. Pour 0,2° : Kp = 2/(0,2 × 0,71) ≈ <b>14 mm/s/°</b>. Le jumeau reste un peu au-dessus à cause de la quantification et du seuil de vitesse.' },
+    qcm: [
+      { q: 'Pourquoi le temps de réponse à un échelon de 10° change-t-il peu entre Kp = 5 et Kp = 15 ?', o: ['Le codeur est trop lent', 'La vitesse de tige est saturée pendant presque tout le mouvement', 'Kp n’a jamais d’effet', 'La pesanteur l’impose'], a: 1, w: 'Avec 10° d’écart, la consigne dépasse largement 10 mm/s. La durée est fixée par la distance à parcourir divisée par la vitesse limite.' },
+      { q: 'Avec Kp = 1, d’où vient l’écart final d’environ 0,3° ?', o: ['De la classe 0 de la boucle', 'Du seuil : une consigne de vitesse trop faible ne fait plus tourner le moteur', 'De la masse du godet', 'De la saturation'], a: 1, w: 'La boucle ouverte contient un intégrateur, l’écart devrait s’annuler. Mais sous 0,3 mm/s la tige ne bouge plus : l’écart résiduel est voisin de seuil/Kp.' },
+      { q: 'Quel est l’effet principal du terme intégral sur l’échelon ?', o: ['Il supprime tout dépassement', 'Il augmente le dépassement', 'Il réduit la vitesse maximale', 'Il ne change rien'], a: 1, w: 'La boucle contient déjà un intégrateur. En ajouter un second retire de la phase : avec Kp = 5 et Ki = 5, le dépassement atteint 8 % sur 10°.' },
+      { q: 'Ajouter 20 kg dans le godet perturbe très peu l’angle. Pourquoi ?', o: ['20 kg sont négligeables', 'La transmission irréversible et le grand rapport de réduction isolent le moteur', 'Le correcteur anticipe la charge', 'Le capteur d’effort corrige l’angle'], a: 1, w: 'La charge ajoute environ 28 mN·m de pesanteur au moteur, et des frottements du même ordre : le courant augmente, la boucle de vitesse compense.' },
+      { q: 'Que se passe-t-il si l’on demande une vitesse de tige supérieure à la limite ?', o: ['Le système devient linéaire', 'La consigne est écrêtée et le modèle linéaire ne prédit plus la réponse', 'Kp augmente', 'Le moteur s’arrête'], a: 1, w: 'La saturation est une non-linéarité : dépassement et temps de réponse dépendent alors de l’amplitude de l’échelon.' }
+    ]
+  },
+  s6: {
+    title: 'Marges et correcteur', level: 'Niveau 3 · Approfondir (PSI*)', time: '45 min', course: 'bode',
+    goal: 'Établir la fonction de transfert en boucle ouverte, lire les marges et choisir un correcteur en justifiant le compromis.',
+    steps: [
+      'Écrivez la FTBO avec un correcteur proportionnel. Quelle est sa classe ? son ordre ?',
+      'Avec Kp = 5, relevez ωc et la marge de phase. Vérifiez que ωc est proche de Kp·K5.',
+      'Augmentez Kp jusqu’à atteindre 45° de marge. Quelle valeur trouvez-vous, avec puis sans le retard d’échantillonnage ?',
+      'Revenez à Kp = 5 et augmentez Ki de 0 à 20 s⁻¹. À partir de quand la marge devient-elle insuffisante ?',
+      'Avec Kp = 15, changez l’angle de fonctionnement de 25° à 75°. Pourquoi la marge varie-t-elle ? Sur quel angle faut-il régler le correcteur ?',
+      'Remplissez le plan d’essais avec trois réglages de votre choix et désignez le meilleur compromis.'
+    ],
+    defi: { q: 'Sans retard, la FTBO vaut Kp·(1 + Ki/p)·K5 / (p·(1 + τ·p)), avec τ = 50 ms. Pour quelle valeur de Ki la marge de phase s’annule-t-elle, quel que soit Kp ?',
+      a: 'La phase vaut −180° + arctan(ω/Ki) − arctan(τ·ω). Elle est égale à −180° à toute pulsation si 1/Ki = τ, soit <b>Ki = 1/τ = 20 s⁻¹</b>. Au-delà, la boucle est instable pour tout Kp. Le retard d’échantillonnage abaisse encore cette limite.' },
+    qcm: [
+      { q: 'Quelle est la classe de la boucle ouverte avec un correcteur proportionnel ?', o: ['0', '1', '2', '3'], a: 1, w: 'Le passage de la vitesse de tige à sa position apporte un intégrateur : l’écart statique est nul en théorie, l’écart de traînage ne l’est pas.' },
+      { q: 'Quel Kp donne environ 45° de marge à 50°, retard compris ?', o: ['5', '10', '22', '60'], a: 2, w: 'Pour Kp = 22 mm/s/°, ωc ≈ 13 rad/s et la marge de phase vaut 45,5°.' },
+      { q: 'Pourquoi un Ki élevé est-il dangereux ici ?', o: ['Il augmente la tension d’alimentation', 'Avec l’intégrateur du vérin, la phase tend vers −180° en basse fréquence', 'Il réduit le gain statique', 'Il supprime la saturation'], a: 1, w: 'Deux intégrateurs donnent −180° de phase au départ. Le zéro du PI doit intervenir bien avant ωc pour rendre de la marge.' },
+      { q: 'Pourquoi la marge est-elle plus faible flèche basse ?', o: ['La pesanteur y est plus grande', 'Le gain K5 y est plus grand, donc ωc augmente', 'Le codeur y est moins précis', 'La vitesse y est limitée'], a: 1, w: 'K5 = 1/(bras de levier) : il passe de 0,63 à 0,95 °/mm entre 75° et 25°. Pour Kp = 15, la marge tombe de 59° à 48°.' },
+      { q: 'Quel est l’apport du terme dérivé avec Kd = 0,05 s ?', o: ['Il compense le retard de phase du vérin', 'Il annule l’écart statique', 'Il réduit le bruit de mesure', 'Il augmente la course'], a: 0, w: 'Le zéro du dérivateur, placé à 20 rad/s, compense le pôle du vérin. En contrepartie, il amplifie le bruit du codeur.' }
+    ]
+  }
+};
+
+/* ---------- cours ---------- */
+const COURSE = [];
+COURSE.push({ id: 'presentation', t: 'Le bras de pelleteuse', h: `
+<p>Le bras de pelleteuse électrique didactisé (ERM Automatismes, réf. S2I//1200) figure parmi les supports de l’oral de TP de Centrale-Supélec. Il reprend l’architecture d’une mini-pelle électrique, avec des vérins électriques à la place des vérins hydrauliques.</p>
+<table class="ctable"><tr><th>Élément</th><th>Caractéristique publiée</th></tr>
+<tr><td>Dimensions, masse</td><td>1200 × 320 × 580 mm, 25 kg avec le châssis</td></tr>
+<tr><td>Actionneurs</td><td>3 vérins électriques TiMOTION TA38 : flèche, pénétration, cavage</td></tr>
+<tr><td>Capteurs</td><td>codeur absolu 12 bits par axe, codeur à effet Hall par moteur, capteur d’effort par tige</td></tr>
+<tr><td>Pilotage</td><td>joysticks, logiciel MyViz, Python, mode autonome par apprentissage</td></tr></table>
+<h3>Structure</h3>
+<ul><li>La <b>flèche</b> 1 est en liaison pivot avec le bâti 0 en O₁.</li><li>Le <b>balancier</b> 2 est en liaison pivot avec la flèche en O₂.</li><li>Le <b>godet</b> 3 est en liaison pivot avec le balancier en O₃. Il est entraîné par le <b>triangle</b> 5 et la <b>bielle</b> 4.</li><li>Chaque <b>vérin</b> est articulé à ses deux extrémités ; sa tige est en liaison glissière avec son corps.</li></ul>
+<h3>Intérieur d’un vérin</h3>
+<p>Le moteur à courant continu entraîne une vis sans fin à 2 filets. Elle engrène avec une roue de 25 dents, solidaire d’un pignon de 6 dents, qui entraîne une roue de 11 dents liée à la vis de manœuvre. L’écrou, bloqué en rotation, translate avec la tige.</p>
+<div class="formula">r = (25/2) × (11/6) ≈ 22,9 (1/r ≈ 0,044)     7,16 tr moteur par mm de tige  ⇒  pas ≈ 3,2 mm</div>
+<div class="retain"><b>À retenir.</b> Le vérin de flèche est derrière le pivot : sa tige rentre pour lever la flèche, et la pesanteur la met en traction.</div>` });
+COURSE.push({ id: 'cinematique', t: 'Loi entrée-sortie', h: `
+<p>On étudie la boucle {bâti, vérin, flèche}. A est l’attache du vérin sur le bâti, B son attache sur la flèche.</p>
+<h3>Fermeture géométrique</h3>
+<p>Les vecteurs sont notés en gras.</p>
+<div class="formula"><b>AB</b> = <b>AO₁</b> + <b>O₁B</b>     soit     l1·<b>u</b> = c·<b>x0</b> + λ·<b>xb</b>     avec (<b>x0</b>, <b>xb</b>) = γ1 + β</div>
+<p>On projette sur <b>x0</b> et <b>y0</b>, puis on élimine l’inclinaison du vérin en sommant les carrés :</p>
+<div class="formula">l1·cos θv = c + λ·cos(γ1 + β)<br>l1·sin θv = λ·sin(γ1 + β)<br>l1² = c² + λ² + 2·c·λ·cos(γ1 + β)</div>
+<p>D’où l’angle en fonction de la longueur :</p>
+<div class="formula">γ1 = arccos( (l1² − c² − λ²) / (2·c·λ) ) − β</div>
+<p>Avec c = 92,25 mm, λ = 246,8 mm et β = 29,95°, on retrouve les deux positions cotées dans le dossier : 233 mm pour 79,46° et 313 mm pour 21,23°.</p>
+<h3>Gain cinématique et bras de levier</h3>
+<div class="formula">−dl1/dγ1 = b(γ1) = c·λ·sin(γ1 + β) / l1</div>
+<p>b est la distance de O₁ à la droite (AB). Il sert deux fois : γ̇1 = v/b pour les vitesses, F = C/b pour les efforts. Un petit bras de levier donne un mouvement rapide mais un effort élevé.</p>
+<h3>Balancier et godet</h3>
+<p>Le balancier se traite de la même façon avec le triangle D O₂ F. Pour le godet, on enchaîne deux boucles : le triangle G H J donne l’angle du triangle 5, puis le quadrilatère H I K O₃ donne celui du godet.</p>
+<div class="retain"><b>À retenir.</b> N’hésitez pas à introduire des angles intermédiaires : ils s’éliminent en élevant au carré et en sommant les projections.</div>` });
+COURSE.push({ id: 'statique', t: 'Charge maximale', h: `
+<p>Le balancier et le godet sont immobilisés par leurs vérins. On isole l’ensemble E = {flèche, balancier, godet, charge} et on néglige les frottements dans les articulations.</p>
+<h3>Bilan des actions extérieures</h3>
+<ul><li>le bâti, par la liaison pivot en O₁ : aucun moment selon <b>z</b> en O₁ ;</li><li>le vérin de flèche, solide soumis à deux glisseurs si l’on néglige son poids : effort F porté par (AB) ;</li><li>la pesanteur sur chaque pièce et sur la charge.</li></ul>
+<h3>Théorème du moment statique en O₁, en projection sur <b>z</b></h3>
+<div class="formula">F·b(γ1) = g·Σ mi·xi(γ1) + m·g·xq(γ1)</div>
+<p>xi est l’abscisse du centre de gravité de chaque pièce par rapport à O₁. On en tire l’effort, puis la charge maximale pour un effort admissible Fmax :</p>
+<div class="formula">m_max(γ1) = ( Fmax·b(γ1) − g·Σ mi·xi(γ1) ) / ( g·xq(γ1) )</div>
+<h3>Interprétation</h3>
+<p>Quand la flèche s’abaisse, xq augmente et b diminue : la charge admissible chute. Elle dépend aussi du balancier. Avec 1500 N, le jumeau donne sur toute la course environ 7 kg bras tendu, 11 kg avec le réglage initial et 19 kg bras replié.</p>
+<p>Le godet lui-même contient peu de matière : de l’ordre de 2 kg de sable d’après ses dimensions relevées. Les essais du TP utilisent une charge de 20 kg pour solliciter le vérin.</p>
+<div class="retain"><b>À retenir.</b> Une charge maximale s’annonce toujours avec la position du bras et l’hypothèse sur l’effort admissible.</div>` });
+COURSE.push({ id: 'energetique', t: 'Équation du mouvement et frottements', h: `
+<p>On note ω la vitesse du moteur, positive quand la flèche monte, et q le déplacement de la tige par radian : q = 10⁻³/(2π × 7,16) = 2,22·10⁻⁵ m/rad. Le rapport de transmission vaut γ̇1/ω = q/b ≈ 2,8·10⁻⁴ à 50°.</p>
+<h3>Inertie équivalente</h3>
+<p>On assimile chaque pièce à un point matériel placé en son centre de gravité :</p>
+<div class="formula">T = ½·Jeq·ω²     Jeq = Jm + (Σ mi·O₁Gi²)·(q/b)²</div>
+<p>Avec 1,53 kg·m² en O₁, le bras n’ajoute que 1,2·10⁻⁷ kg·m² : environ 1 % de l’inertie du moteur. On peut donc négliger ses variations.</p>
+<h3>Théorème de l’énergie cinétique</h3>
+<div class="formula">Jeq·dω/dt = K·i − Cr(γ1) − Cf     avec Cr = q·F = C0·cos(γ1 + δ)·q/b</div>
+<p>Balancier et godet bloqués, la pesanteur au pivot est bien de la forme C0·cos(γ1 + δ). Certains sujets considèrent le rapport de transmission constant et écrivent directement Cr = Cr0·cos α.</p>
+<h3>Séparer pesanteur et frottements</h3>
+<p>En régime permanent, on mesure le courant en montée puis en descente au même angle :</p>
+<div class="formula">K·i_montée = Cr + Cf     K·i_descente = Cr − Cf<br>Cr = K·(i_montée + i_descente)/2     Cf = K·(i_montée − i_descente)/2</div>
+<p>Dans le jumeau, Cf = Cs + f·ω + μ·|Cr| : frottement sec, frottement visqueux et frottement des engrenages proportionnel à l’effort transmis.</p>
+<h3>Irréversibilité</h3>
+<p>Moteur coupé, la charge entraîne le vérin si Cr dépasse Cs + μ·Cr. Avec μ > 1, c’est impossible : le vérin est <b>irréversible</b>. C’est une sécurité, payée par un rendement faible.</p>
+<div class="retain"><b>À retenir.</b> Montée et descente au même angle : la demi-somme donne la charge, la demi-différence donne les frottements.</div>` });
+COURSE.push({ id: 'asservissement', t: 'Asservissement de l’angle', h: `
+<p>Le correcteur compare l’angle demandé à l’angle mesuré et calcule une consigne de vitesse de tige :</p>
+<div class="formula">C(p) = Kp·(1 + Ki/p + Kd·p)     |v_consigne| ≤ Vmax (5 mm/s par défaut, 10 mm/s au plus)</div>
+<p>Dans cette page, Kp s’exprime en mm/s par degré d’écart, une hypothèse de lecture : le dossier ne précise pas l’unité.</p>
+<h3>Modèle</h3>
+<ul><li>Vérin : premier ordre entre vitesse demandée et vitesse obtenue, 1/(1 + τ·p).</li><li>Passage de la vitesse à la position : 1/p.</li><li>Structure articulée : gain K5 = dγ1/dl, soit 0,71 °/mm autour de 50°.</li></ul>
+<div class="formula">FTBO(p) = C(p)·K5 / ( p·(1 + τ·p) )</div>
+<h3>Précision</h3>
+<p>Avec un correcteur proportionnel, la boucle est de classe 1 : écart nul à un échelon et écart v/(Kp·K5) sur une rampe de vitesse v. En pratique, un seuil subsiste : sous une vitesse minimale la tige ne bouge plus, d’où un écart résiduel voisin de seuil/Kp.</p>
+<h3>Saturation</h3>
+<p>Un échelon de 10° demande environ 14 mm de tige, soit au moins 1,4 s à 10 mm/s. Tant que la vitesse sature, le système est en boucle ouverte et augmenter Kp ne l’accélère pas. Pour identifier un modèle linéaire, il faut un petit échelon.</p>
+<div class="retain"><b>À retenir.</b> Regardez toujours la commande en même temps que la réponse : c’est elle qui révèle une saturation.</div>` });
+COURSE.push({ id: 'bode', t: 'Marges et correcteurs (PSI*)', h: `
+<h3>Correcteur proportionnel</h3>
+<p>La phase vaut −90° − arctan(τ·ω). La marge de phase est de 90° − arctan(τ·ωc), diminuée du retard d’échantillonnage T·ωc. Avec τ = 50 ms et un retard de 15 ms, Kp ≈ 22 mm/s/° donne 45° de marge.</p>
+<h3>Correcteur proportionnel intégral</h3>
+<div class="formula">arg FTBO = −180° + arctan(ω/Ki) − arctan(τ·ω)</div>
+<p>Il faut Ki nettement inférieur à 1/τ = 20 s⁻¹ pour garder une marge positive. Le terme intégral annule l’écart de traînage, mais il augmente le dépassement. Combiné au seuil de vitesse, il peut provoquer de petites oscillations entretenues autour de la consigne.</p>
+<h3>Terme dérivé</h3>
+<p>Avec Kd = τ, le zéro du correcteur proportionnel dérivé compense le pôle du vérin et la marge remonte. Le bruit et la quantification du codeur limitent la valeur utilisable.</p>
+<h3>Démarche conseillée</h3>
+<ol><li>Régler Kp sur l’angle où K5 est le plus grand, flèche basse.</li><li>Ajouter Kd si la marge manque.</li><li>N’ajouter Ki que si l’écart de traînage le justifie, et le garder faible.</li><li>Vérifier sur le système complet, avec la saturation.</li></ol>
+<div class="retain"><b>À retenir.</b> Le vérin apporte déjà un intégrateur : un second dans le correcteur coûte cher en phase.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures et s’évalue uniquement à l’oral, avec une synthèse finale de 3 minutes. Voici le déroulé rapporté par un candidat passé sur ce système, et l’atelier qui permet de s’y entraîner.</p>
+<table class="ctable"><tr><th>Partie</th><th>Travail demandé</th><th>Atelier</th></tr>
+<tr><td>Prise en main</td><td>prise et dépose de gravier, chaînes d’information et d’énergie, effort maximal du vérin de flèche</td><td>1 et 3</td></tr>
+<tr><td>Cinématique</td><td>schéma cinématique de la flèche, fermeture géométrique, tracé Python de L(α)</td><td>2</td></tr>
+<tr><td>Énergétique</td><td>Jeq, puissance de la pesanteur, courant en régime permanent, identification des frottements</td><td>4</td></tr>
+<tr><td>Validation</td><td>écart, dépassement, sensibilité aux perturbations, marge de phase</td><td>5 et 6</td></tr></table>
+<h3>Conseils</h3>
+<ul><li>Ouvrez un diaporama dès le début et ajoutez une page par question, avec une capture d’écran.</li><li>Annoncez vos hypothèses avant vos calculs : pièces assimilées à des points, articulations parfaites, rapport de transmission constant.</li><li>Terminez par une réponse chiffrée à la problématique, avec son domaine de validité.</li></ul>
+<div class="retain"><b>À retenir.</b> Le jury attend une démarche : problème, modèle, essai, comparaison, conclusion.</div>` });
+COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
+<dl class="gloss">
+<dt>Flèche, balancier, godet</dt><dd>les trois pièces mobiles successives du bras</dd>
+<dt>Pénétration</dt><dd>mouvement du balancier qui ramène le godet vers la machine</dd>
+<dt>Cavage</dt><dd>rotation du godet qui le referme sur les matériaux</dd>
+<dt>Bras de levier b</dt><dd>distance du pivot à l’axe du vérin, en m, égale à |dl1/dγ1|</dd>
+<dt>K5</dt><dd>gain linéarisé de la structure articulée, en °/mm</dd>
+<dt>Irréversible</dt><dd>transmission que la charge ne peut pas entraîner moteur coupé</dd>
+</dl>
+<h3>Sources consultées</h3>
+<ul>
+<li><a href="https://www.erm-automatismes.com/p630-fr-bras-de-pelleteuse-electrique-avec-ia-integree.html" target="_blank" rel="noopener">Fiche produit ERM S2I//1200</a> : dimensions, masse, capteurs, logiciel.</li>
+<li><a href="https://beos.prepas.org/sites/default/files/581f71c40a27743ba6ae260ff7e89707.pdf" target="_blank" rel="noopener">Plaquette du bras de pelleteuse électrique</a> (BEOS) : architecture et liste des TP.</li>
+<li><a href="https://aroux-sii.fr/gallery/Dossier_Ressources_PELLETEUSE.pdf" target="_blank" rel="noopener">Dossier ressources</a> et <a href="http://aroux-sii.fr/gallery/3_Asservissement_TP_PELLETEUSE.pdf" target="_blank" rel="noopener">TP d’asservissement</a> d’A. Roux : paramétrage, courses des vérins, transmission, codeurs, correcteur, essais.</li>
+<li><a href="https://filedn.eu/l2bpHGgwv4dYLpu8bJBwYM7/Syst%20TP/Pelleteuse/co/module_Pelleteuse_pres.html" target="_blank" rel="noopener">Module « Pelleteuse »</a> : dessins cotés de la flèche, courbe de la loi entrée-sortie, structure du vérin.</li>
+<li><a href="https://pdf.directindustry.com/pdf/timotion-europe/ta38/126233-983739.html" target="_blank" rel="noopener">Catalogue TiMOTION TA38</a> : effort et vitesses du vérin.</li>
+</ul>
+<h3>Ce qui n’est pas publié</h3>
+<p>Les masses, les constantes du moteur, les frottements, les réglages de la boucle interne et les seuils chiffrés du cahier des charges ne figurent pas dans ces documents. Le jumeau utilise des valeurs calées, signalées dans l’atelier 1, que vous pouvez remplacer.</p>` });
+/* ---------- interface ---------- */
+const UI = { cur: 's1' };
+const AS = { key: 's1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'presentation' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : le bras de pelleteuse'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Six ateliers autour du bras de pelleteuse didactisé : présentation du système, loi entrée-sortie, charge maximale, courant et frottements, asservissement, analyse fréquentielle et correcteurs. Le dernier vise le niveau PSI*.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
+    '<h3>Limites du jumeau</h3><p>La géométrie de la flèche reproduit les cotes publiées. Les masses, les constantes du moteur et les frottements ne sont pas publiés : ces valeurs sont calées. Vous pouvez les remplacer dans l’atelier 1.</p>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
+});
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const b = $('#bTheme'); b.setAttribute('aria-pressed', dark ? 'true' : 'false'); b.textContent = dark ? 'Mode clair' : 'Mode sombre';
+}
+$('#bTheme').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') !== 'dark'; applyTheme(d); lsSet('pelleteuse-theme', d ? 'dark' : 'light'); mountWs(); });
+(function init() { applyTheme(lsGet('pelleteuse-theme', 'light') === 'dark'); AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); })();
+</script>
+
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>

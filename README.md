@@ -10,3 +10,5 @@
 
 [Pompe Doshydro](https://siicpgeamansur.github.io/Jumeaux_numeriques/Doshydro.html)
 
+[Bras de pelleteuse](https://siicpgeamansur.github.io/Jumeaux_numeriques/pelleteuse.html)
+
