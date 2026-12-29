@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jumeau numérique lyre motorisée Yoke — SII · PCSI / PSI*</title>
+<meta name="description" content="Sept ateliers autour d’une lyre motorisée qui oriente un vidéoprojecteur : maquette 3D animée, grafcet d’initialisation, codeur incrémental, schéma-bloc et inertie équivalente, identification du moteur, trapèze de vitesse et correcteur PI. Entraînement à l’oral de TP Centrale-Supélec.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils, onglets d'ateliers, zone de travail, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. Même structure que l'Atelier Algorithmes de tri. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;--grid:#e3e6ea;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  --c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;
+  --energy:#c9741a;--info:#2e6da4;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#000000;--bar:#111111;--panel:#0a0a0a;--panel2:#1a1a1a;--field:#000000;--line:#3a3a3a;--grid:#222222;
+  --fg:#eeeeee;--muted:#a3a3a3;--accent:#5b9bd5;--accent-fg:#000000;--accent-soft:#1c1c1c;--accent-ink:#a9cdee;
+  --ok:#52b564;--warn:#e0a64a;--bad:#ef6a60;--violet:#a98bea;
+  --c1:#5b9bd5;--c2:#e8a33a;--c3:#52b564;--c4:#a98bea;--c5:#9a9a9a;--energy:#e8a33a;--info:#5b9bd5;
+  color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.18)}.opt.bad{background:rgba(192,40,31,.18)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{white-space:pre-wrap;background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto;font-family:var(--font-mono)}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:190px;max-width:100%}
+.opts textarea{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.16);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.14);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.15);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+.dt input[type=number]{width:84px;font-family:var(--font-mono)}
+.tag{display:inline-block;font-size:11.5px;border-radius:10px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.tag.doc{border-color:var(--ok);color:var(--ok)}.tag.cat{border-color:var(--info);color:var(--info)}.tag.cal{border-color:var(--warn);color:var(--warn)}
+/* tracés */
+.pbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;background:var(--panel);margin:8px 0}
+.pbox svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.pbox .pt{font-size:12.5px;font-weight:600;margin:0 0 2px}
+.leg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 4px}
+.leg i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:3px;margin-right:5px}
+.leg i.d{border-top-style:dashed}
+.ro{font:12px var(--font-mono);color:var(--muted);min-height:17px;margin-top:2px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.armbox svg{width:100%;max-width:760px;height:auto;display:block}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .twocol{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="23" rx="2.5" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M6 7 V16 H20 V7 M13 16 V21 M8.5 21.5 H17.5" fill="none" stroke="var(--energy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="6" width="8" height="6" rx="1" fill="none" stroke="var(--energy)" stroke-width="2"/></svg><span>Jumeau numérique lyre motorisée Yoke <small>SII · PCSI / PSI*</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" hidden id="bTheme" type="button" aria-pressed="false">Mode sombre</button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'yoke-twin-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+const WORKSHOPS = [];
+/*LOGIC-START*/
+const D2R = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), modulo = (a, n) => ((a % n) + n) % n;
+/* moteur (R, L, K, Jm inertie du rotor, fv et Cr frottements ramenés au rotor) ; r réducteur, Zm/Zr poulies ; eta rendement ; nf fentes du codeur ; U tension maximale ; Te période de calcul ;
+   Jf lyre et cage autour de PAN, Jz et Jy vidéoprojecteur autour de l'axe PAN (tilt = 0° puis 90°), Jx équipage basculant autour de TILT, m et d masse et décentrage du vidéoprojecteur */
+const Q0 = { R: 2, L: 1e-3, K: 0.05, Jm: 2e-5, fv: 2e-5, Cr: 0.02, r: 46, Zm: 12, Zr: 30, eta: 0.85, nf: 500, U: 24, Te: 0.005, Jf: 0.25, Jz: 0.10, Jy: 0.068, Jx: 0.07, m: 6, d: 0.01 };
+const NR = Q => Q.r * Q.Zr / Q.Zm;
+const Jaxe = (Q, ax, tilt) => (ax === 'tilt' ? Q.Jx : Q.Jf + Q.Jz * Math.cos((tilt || 0) * D2R) ** 2 + Q.Jy * Math.sin((tilt || 0) * D2R) ** 2);
+const Jeq = (Q, ax, tilt) => Q.Jm + Jaxe(Q, ax, tilt) / NR(Q) ** 2;
+const Km = Q => Q.K / (Q.K ** 2 + Q.R * Q.fv), tauM = (Q, J) => Q.R * J / (Q.K ** 2 + Q.R * Q.fv), Kd = Q => Km(Q) / NR(Q) / D2R, seuil = Q => Q.R * Q.Cr / Q.K, vMax = Q => (Q.U - seuil(Q)) * Kd(Q);
+const quantum = Q => 360 / (4 * Q.nf * NR(Q));
+/* couple de pesanteur ramené au moteur TILT, g = 9,81 ; nul autour de PAN, dont l'axe est vertical */
+const Cpes = (Q, th) => Q.m * 9.81 * Q.d * Math.cos(th * D2R) / (NR(Q) * Q.eta);
+/* tirage pseudo-aléatoire reproductible, entre −0,5 et 0,5 */
+function alea(g) { let r = g * 7919 + 13; const f = () => { r = (r * 16807 + 11) % 2147483647; return r / 2147483647 - 0.5; }; for (let k = 0; k < 6; k++) f(); return f; }
+/* un pas du moteur (inductance négligée) : s = { q (rad), w, i } ; cp couple extérieur ramené au moteur, positif s'il freine le sens + ; frottement sec avec adhérence */
+function moteurPas(Q, J, s, u, dt, cp) {
+  s.i = (u - Q.K * s.w) / Q.R; const net = Q.K * s.i - (cp || 0);
+  if (s.w === 0 && Math.abs(net) <= Q.Cr) return;
+  const sg = s.w ? Math.sign(s.w) : Math.sign(net), w = s.w + dt / J * (net - Q.fv * s.w - sg * Q.Cr);
+  s.w = s.w && w * s.w < 0 && Math.abs(net) <= Q.Cr ? 0 : w; s.q += s.w * dt;
+}
+/* loi en trapèze de vitesse : déplacement D (°), vitesse V, accélération A, départ à t = 0 */
+function trapeze(D, V, A) {
+  const s = Math.sign(D) || 1, d = Math.abs(D), tri = V * V / A > d, v = tri ? Math.sqrt(A * d) : V, ta = v / A, tp = tri ? 0 : (d - v * v / A) / v, T = 2 * ta + tp;
+  return { v, ta, tp, T, tri, pos: t => s * (t <= 0 ? 0 : t < ta ? A * t * t / 2 : t < ta + tp ? A * ta * ta / 2 + v * (t - ta) : t < T ? d - A * (T - t) ** 2 / 2 : d), vit: t => s * (t <= 0 || t >= T ? 0 : t < ta ? A * t : t < ta + tp ? v : A * (T - t)) };
+}
+/* correcteur numérique : c = { Kp (V/°), Ti (s, 0 = sans), aw } ; e en degrés ; m mémoire { I } */
+function correcteur(Q, c, m, e) { const us = c.Kp * (e + (c.Ti ? m.I / c.Ti : 0)), u = clamp(us, -Q.U, Q.U); if (!c.aw || us === u || us * e < 0) m.I += e * Q.Te; m.sat = us !== u; return u; }
+/* boucle de position d'un axe : o = { ax, tilt, T, ref(t) en °, Kp, Ti, aw, th0 angle de départ (TILT), bo tension imposée u(t) } ; mesure par le codeur, sur l'arbre du moteur */
+function boucle(Q, o) {
+  const dt = 2.5e-4, nT = Math.round(Q.Te / dt), n = Math.round(o.T / dt), pas = Math.max(1, Math.round(n / 1500)), J = Jeq(Q, o.ax, o.tilt), N = NR(Q), qi = Math.PI / 2 / Q.nf, s = { q: 0, w: 0, i: 0 }, m = { I: 0 }, r = { t: [], th: [], ref: [], e: [], u: [], i: [], sat: false }; let u = 0;
+  for (let k = 0; k <= n; k++) {
+    const t = k * dt, th = s.q / N / D2R;
+    if (k % nT === 0) { u = correcteur(Q, o, m, o.ref(t) - Math.floor(s.q / qi + 1e-9) * qi / N / D2R); if (m.sat) r.sat = true; }
+    if (k % pas === 0) { r.t.push(t); r.th.push(th); r.ref.push(o.ref(t)); r.e.push(o.ref(t) - th); r.u.push(u); r.i.push((u - Q.K * s.w) / Q.R); }
+    moteurPas(Q, J, s, u, dt, o.ax === 'tilt' ? Cpes(Q, (o.th0 || 0) + th) : 0);
+  }
+  return r;
+}
+/* bilan d'une réponse : c valeur finale de la consigne, t0 instant de l'échelon ou de la fin de la consigne */
+function bilan(o, c, t0) {
+  const T = o.t[o.t.length - 1], f = o.e.slice(-Math.ceil(o.e.length / 20)), r = { D: 0, ts: 0, em: 0, ef: f.reduce((a, b) => a + b, 0) / f.length };
+  o.t.forEach((t, k) => { r.D = Math.max(r.D, (o.th[k] / c - 1) * 100); r.em = Math.max(r.em, Math.abs(o.e[k])); if (t >= t0 && Math.abs(o.th[k] / c - 1) > 0.05) r.ts = t - t0; }); if (r.ts > T - t0 - 0.05) r.ts = null; return r;
+}
+/* FTBO : Kp(1 + 1/(Ti p)) · Kd/(p(1 + tau p)) · e^(−Te p/2) */
+function ftbo(Q, J, c, w) { const t = tauM(Q, J), im = c.Ti ? -1 / (c.Ti * w) : 0; return { mag: c.Kp * Kd(Q) / w / Math.hypot(1, t * w) * Math.hypot(1, im), ph: (Math.atan(im) - Math.PI / 2 - Math.atan(t * w) - Q.Te / 2 * w) / D2R }; }
+const WS = Array.from({ length: 400 }, (_, k) => Math.pow(10, -1 + 4 * k / 399));
+function margins(Q, J, c) {
+  const b = WS.map(w => ftbo(Q, J, c, w)); let wc = null, pm = null;
+  for (let k = 1; k < b.length; k++) if (wc == null && b[k - 1].mag >= 1 && b[k].mag < 1) { const f = Math.log(b[k - 1].mag) / Math.log(b[k - 1].mag / b[k].mag); wc = WS[k - 1] * Math.pow(WS[k] / WS[k - 1], f); pm = 180 + ftbo(Q, J, c, wc).ph; }
+  return { b, wc, pm };
+}
+/* échelon de tension en boucle ouverte, circuit complet (inductance) : relevé du « vrai » moteur */
+function essaiU(Q, J, U, bruit, g, T) {
+  const dt = 1e-5, o = { t: [], w: [], i: [] }, a = alea(g || 1), D = T || 0.2, pas = Math.round(D / dt / 800); let i = 0, w = 0;
+  for (let k = 0; k * dt <= D; k++) { if (k % pas === 0) { o.t.push(k * dt); o.w.push(w + (bruit ? 4 * a() : 0)); o.i.push(i + (bruit ? 0.08 * a() : 0)); } i += dt / Q.L * (U - Q.R * i - Q.K * w); const n = Q.K * i; w = Math.max(0, w + dt / J * (n - Q.fv * w - (w > 0 || n > Q.Cr ? Q.Cr : n))); }
+  return o;
+}
+/* paramètres déduits des quatre lectures : i0 courant initial, wf et ifi valeurs finales, tau tangente à l'origine */
+function identifie(U, l) { const R = U / l.i0, K = (U - R * l.ifi) / l.wf; return { R, K, J: K * K * l.tau / R, C: K * l.ifi }; }
+/* codeur : phase p (en périodes) → voies ; sens direct = A en avance d'un quart de période */
+const voies = p => ({ A: modulo(p, 1) < 0.5 ? 1 : 0, B: modulo(p - 0.25, 1) < 0.5 ? 1 : 0 });
+const FRONTS = [['↑A', 0], ['↓A', 1], ['↑B', 1], ['↓B', 0]];                    /* niveau de l'autre voie en sens direct */
+/* compte les fronts d'un mouvement p(t) avec la table de l'élève : lv[k] niveau annoncé pour le sens direct */
+function compte(ph, lv, mul) {
+  let c = 0, a = voies(ph[0]); const r = [0];
+  for (let k = 1; k < ph.length; k++) { const v = voies(ph[k]); let f = -1; if (v.A !== a.A) f = v.A ? 0 : 1; else if (v.B !== a.B) f = v.B ? 2 : 3;
+    if (f >= 0 && (mul === 4 || (mul === 2 && f < 2) || f === 0)) { const autre = f < 2 ? v.B : v.A; c += lv[f] == null ? 0 : autre === lv[f] ? 1 : -1; } a = v; r.push(c); }
+  return r;
+}
+/* ---------- initialisation : s = { X étape, th, w (°/s), I, cpt (°), t, dt } ; la cible couvre th > 0 ; capteur lu toutes les 5 ms, avec hystérésis ---------- */
+const HYST = 0.3, V0 = { rapide: 40, lente: 5 };
+const initDebut = th => ({ X: 0, th, w: 0, I: th > 0 ? 1 : 0, cpt: 0, t: 0, h: 0, err: null });
+function initPas(s, dt, v) {
+  const n = Math.max(1, Math.ceil(dt / 0.001)), e = dt / n;
+  for (let k = 0; k < n; k++) {
+    const vc = s.X === 1 ? v.rapide : s.X === 2 ? -v.rapide : s.X === 3 ? v.lente : 0; s.w += (vc - s.w) * e / 0.06; if (Math.abs(s.w) < 1e-3) s.w = 0; s.th += s.w * e; s.cpt += s.w * e; s.t += e; s.h += e;
+    if (s.h >= 0.005 - 1e-9) { s.h = 0; if (!s.I && s.th > HYST / 2) s.I = 1; else if (s.I && s.th < -HYST / 2) s.I = 0;
+      if (s.X === 1 && s.I) s.X = 2; else if (s.X === 2 && !s.I) s.X = 3; else if (s.X === 3 && s.I) s.X = 4; else if (s.X === 4) { s.err = s.th; s.cpt = 0; s.X = 5; } }
+  }
+}
+/* consigne limitée en vitesse et en accélération, pour une cible qui change : r = { p, v } */
+function suitCible(r, c, V, A, dt) { const e = c - r.p, vs = Math.sign(e) * Math.min(V, Math.sqrt(2 * A * Math.abs(e))), dv = clamp(vs - r.v, -A * dt * 1.2, A * dt * 1.2); r.v += dv; if (Math.abs(e) < Math.max(0.01, Math.abs(r.v) * dt) && Math.abs(r.v) <= 2.5 * A * dt) { r.p = c; r.v = 0; } else r.p += r.v * dt; }
+/* point visé sur un écran plan à la distance D, vidéoprojecteur sur l'axe : x vers la droite, y vers le haut */
+const impact = (D, pan, tilt) => ({ x: D * Math.tan(pan * D2R), y: D * Math.tan(tilt * D2R) / Math.cos(pan * D2R) });
+/*LOGIC-END*/
+/* ---------- aides d'interface ---------- */
+const trTxt = (tr, te) => tr >= te - 0.02 ? '> ' + fm(te, 1) + ' s' : fm(tr, 2) + ' s';
+const fm = (v, d) => (v == null || !isFinite(v)) ? '—' : v.toFixed(d == null ? 1 : d).replace(/^-(?=[0.]+$)/, '').replace('.', ',');
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function setMsg(sel, text, kind) { const m = $(sel); if (!m) return; m.textContent = text; m.className = 'verdict' + (kind ? ' ' + kind : ''); }
+function sld(label, min, max, step, val, fmt, cb) {
+  const out = h('b', { class: 'mono' }, fmt(val));
+  const inp = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label });
+  inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); cb(v); });
+  return h('label', { class: 'fld' }, h('span', null, label + ' : ', out), inp);
+}
+function chk(label, val, cb) { const i = h('input', { type: 'checkbox', checked: !!val }); i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'fld', style: 'flex-direction:row;align-items:center;gap:6px' }, i, h('span', null, label)); }
+let raf = {}; function later(key, fn) { cancelAnimationFrame(raf[key]); raf[key] = requestAnimationFrame(fn); }
+const P = Object.assign({}, Q0);
+
+/* ---------- tracés SVG ---------- */
+function niceTicks(a, b, n) {
+  const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) t.push(+v.toFixed(10));
+  return t;
+}
+let plotId = 0;
+/* o : {title, series:[{x,y,c,l,dash,w}], xr, yr, xl, yl, logx, hl:[{y,l}], h} */
+function plot(o) {
+  const W = 720, H = o.h || 230, m = { l: 48, r: 12, t: 8, b: 34 }, id = 'pc' + (++plotId);
+  let xr = o.xr, yr = o.yr;
+  if (!xr) { let a = Infinity, b = -Infinity; o.series.forEach(s => { a = Math.min(a, s.x[0]); b = Math.max(b, s.x[s.x.length - 1]); }); xr = [a, b]; }
+  if (!yr) { let a = Infinity, b = -Infinity; o.series.forEach(s => s.y.forEach(v => { if (isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } })); const p = (b - a) * 0.08 || 1; yr = [a - p, b + p]; }
+  const lx = a => o.logx ? Math.log10(a) : a;
+  const sx = v => m.l + (lx(v) - lx(xr[0])) / (lx(xr[1]) - lx(xr[0])) * (W - m.l - m.r);
+  const sy = v => H - m.b - (v - yr[0]) / (yr[1] - yr[0]) * (H - m.t - m.b);
+  const xt = o.logx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(xr[0])); e <= Math.floor(Math.log10(xr[1])); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(xr[0], xr[1], 6);
+  const yt = niceTicks(yr[0], yr[1], 5);
+  let g = '';
+  yt.forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:var(--grid)" stroke-width="1"/><text x="${m.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  xt.forEach(v => { g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)" stroke-width="1"/><text x="${sx(v)}" y="${H - m.b + 15}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--line)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line)"/>`;
+  if (o.xl) g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11.5" style="fill:var(--muted)">${o.xl}</text>`;
+  if (o.yl) g += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11.5" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" style="fill:var(--muted)">${o.yl}</text>`;
+  (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
+  let paths = '';
+  o.series.forEach(s => {
+    const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
+    for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
+    if (s.pts) { s.x.forEach((v, k) => { paths += `<circle cx="${sx(v).toFixed(1)}" cy="${sy(s.y[k]).toFixed(1)}" r="4" style="fill:${s.c}"/>`; }); return; }
+    paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  });
+  const wrap = h('div', { class: 'pbox' });
+  if (o.title) wrap.append(h('p', { class: 'pt' }, o.title));
+  wrap.append(h('div', { class: 'leg', html: o.series.filter(s => s.l).map(s => `<span><i class="${s.dash ? 'd' : ''}" style="border-color:${s.c}"></i>${s.l}</span>`).join('') }));
+  const holder = h('div'); holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title || 'Tracé'}"><defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g><line class="cur" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--fg)" stroke-width="1" opacity="0"/></svg>`;
+  const svg = holder.firstChild, cur = svg.querySelector('.cur'), ro = h('div', { class: 'ro' }, 'Survolez le tracé pour lire les valeurs.');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    if (px < m.l || px > W - m.r) return;
+    const f = (px - m.l) / (W - m.l - m.r); const xv = o.logx ? Math.pow(10, lx(xr[0]) + f * (lx(xr[1]) - lx(xr[0]))) : xr[0] + f * (xr[1] - xr[0]);
+    cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('opacity', '.5');
+    const parts = [(o.xn || 't') + ' = ' + fm(xv, o.logx ? 2 : 3)];
+    o.series.forEach(s => { if (!s.l) return; let lo = 0, hi = s.x.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.x[mid] < xv) lo = mid; else hi = mid; } const k = Math.abs(s.x[lo] - xv) < Math.abs(s.x[hi] - xv) ? lo : hi; parts.push(s.l.replace(/ \(.*\)/, '') + ' = ' + fm(s.y[k], 2)); });
+    ro.textContent = parts.join(' · ');
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', () => cur.setAttribute('opacity', '0'));
+  wrap.append(holder.firstChild, ro); return wrap;
+}
+
+function blk(x, y, w, hh, t, kind) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="7" style="fill:var(--panel2);stroke:${col}" stroke-width="2"/>` + t.split('|').map((l, i, a) => `<text x="${x + w / 2}" y="${y + hh / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" font-size="12" style="fill:var(--fg)">${l}</text>`).join('');
+}
+function arrow(x1, y1, x2, y2, kind, lab) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col}" stroke-width="2"/><path d="M${x2} ${y2} l${x2 > x1 ? -7 : x2 < x1 ? 7 : -4} ${y2 > y1 ? -7 : y2 < y1 ? 7 : -4} m0 0" fill="none"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="3" style="fill:${col}"/>` + (lab ? (x1 === x2 ? `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" font-size="11" style="fill:var(--muted)">${lab}</text>` : `<text x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${lab}</text>`) : '');
+}
+function csvBtn(get, lab) { return h('button', { class: 'btn', type: 'button', onclick: () => { const csv = get(), ok = () => toast('Mesures copiées : collez-les dans un fichier .csv'), non = () => openDlg('Mesures à copier', h('pre', { class: 'code' }, csv)); try { navigator.clipboard.writeText(csv).then(ok, non); } catch (e) { non(); } } }, lab || 'Copier les mesures (CSV)'); }
+const lignes = (t, ...c) => t + '\n' + c[0].map((_, k) => c.map(x => +x[k].toFixed(5)).join(';')).join('\n');
+const tableau = (tt, li) => h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, tt.map(x => h('th', null, x)))), h('tbody', null, li.map(l => h('tr', null, l.map((c, i) => h('td', i ? { class: 'm' } : null, c)))))));
+const verdictTag = ok => h('span', { class: 'tag ' + (ok ? 'doc' : 'cal') }, ok ? 'respecté' : 'non respecté');
+const choix = (label, opts, val, cb) => h('label', { class: 'fld' }, h('span', null, label), h('select', { onchange: e => cb(e.target.value) }, opts.map(o => h('option', { value: o[0], selected: String(o[0]) === String(val) }, o[1]))));
+const PARAMS = [
+  ['Système', 'lyre motorisée qui oriente un vidéoprojecteur : PAN autour de z, TILT autour de x', 'doc', 'témoignage d’un candidat'],
+  ['Moteurs', 'à courant continu, étudiés avec R, L et Ke', 'doc', 'témoignage'],
+  ['Réduction', 'réducteur 1/46 puis poulies 12/30, soit 1/115', 'doc', 'témoignage : rapport lu dans le schéma-bloc'],
+  ['Répartition de la réduction', '1/46 dans le motoréducteur, 12/30 par courroie crantée, identique sur les deux axes', 'cal', 'interprétation du produit 1/46 · 12/30'],
+  ['Capteurs', 'un capteur inductif et un codeur incrémental (voies A et B) par axe', 'doc', 'témoignage'],
+  ['Place du moteur PAN', 'fixe, dans l’embase', 'cat', 'lyre de scène JB Systems iMove 5S, sujet de bac S 2010'],
+  ['Place du moteur TILT', 'dans la poutre de la lyre, tourne avec elle', 'cat', 'même document'],
+  ['Place du codeur', 'sur l’arbre du moteur, avant la réduction', 'cal', 'montage le plus courant ; à vérifier sur le système'],
+  ['Codeur', '500 fentes, soit 2 000 points par tour', 'cal', 'valeur courante'],
+  ['Moteur', '24 V ; R = 2 Ω ; L = 1 mH ; K = 0,05 V·s/rad ; rotor 2·10⁻⁵ kg·m²', 'cal', 'ordre de grandeur d’un moteur de 100 W'],
+  ['Frottements', 'sec 20 mN·m, visqueux 2·10⁻⁵ N·m·s/rad, ramenés au moteur', 'cal', 'ordre de grandeur'],
+  ['Inerties des axes', 'PAN 0,35 kg·m² à TILT nul ; TILT 0,07 kg·m²', 'cal', 'vidéoprojecteur de 6 kg, 35 × 28 × 12 cm, avec sa cage'],
+  ['Décentrage du vidéoprojecteur', '10 mm', 'cal', 'ordre de grandeur'],
+  ['Asservissement', 'position, correcteur P ou PI, période 5 ms', 'cal', 'le PI est cité par le candidat, ses réglages ne sont pas connus'],
+  ['Trapèze de référence', '90°, 60 °/s, 120 °/s²', 'cal', 'choisi pour l’entraînement']
+];
+const EDIT = [
+  ['Résistance R (Ω)', () => P.R, v => { P.R = v; }], ['Constante K (V·s/rad)', () => P.K, v => { P.K = v; }], ['Inductance L (mH)', () => P.L * 1000, v => { P.L = v / 1000; }], ['Inertie du rotor (10⁻⁵ kg·m²)', () => P.Jm * 1e5, v => { P.Jm = v * 1e-5; }], ['Rapport du réducteur (1/…)', () => P.r, v => { P.r = v; }], ['Dents de la petite poulie', () => P.Zm, v => { P.Zm = Math.round(v); }], ['Dents de la grande poulie', () => P.Zr, v => { P.Zr = Math.round(v); }],
+  ['Fentes du codeur', () => P.nf, v => { P.nf = Math.round(v); }], ['Couple sec au moteur (mN·m)', () => P.Cr * 1000, v => { P.Cr = v / 1000; }], ['Frottement visqueux (10⁻⁵ N·m·s/rad)', () => P.fv * 1e5, v => { P.fv = v * 1e-5; }], ['Tension maximale (V)', () => P.U, v => { P.U = v; }], ['Inertie autour de TILT (kg·m²)', () => P.Jx, v => { P.Jx = v; }], ['Inertie de la lyre autour de PAN (kg·m²)', () => P.Jf, v => { P.Jf = v; }]
+];
+/* ---------- vues 2D ---------- */
+const COL = { mot: '#c98a00', emb: '#7b8794', lyr: '#1597ad', vid: '#4a5fd0', cap: '#2e9d57', con: '#d2372c' };
+const TXT = (x, y, t, col, an, fs) => `<text x="${x}" y="${y}" font-size="${fs || 12}" text-anchor="${an || 'start'}" style="fill:${col || 'var(--muted)'}">${t}</text>`;
+const FIL = (d, c, w, x) => `<path d="${d}" fill="none" style="stroke:${c || 'var(--fg)'}" stroke-width="${w || 2}" stroke-linejoin="round" ${x || ''}/>`;
+const BOITE = (x, y, w, hh, t, c, fs) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="3" style="fill:var(--bg)" stroke="${c}" stroke-width="2"/>${TXT(x + w / 2, y + hh / 2 + 4, t, 'var(--fg)', 'middle', fs || 11)}`;
+const hach = (x, y, n) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + k * 7} ${y} l-5 6 `; return FIL(d, null, 1.1); };
+function schemaCine() {
+  return TXT(4, 14, 'Schéma cinématique, PAN = TILT = 0', 'var(--fg)', 'start', 13) +
+    /* embase, pivot z */ FIL('M30 280 H262', COL.emb, 3) + hach(38, 281, 32) + FIL('M100 280 V232', COL.emb, 2.5) + `<rect x="90" y="204" width="20" height="28" style="fill:var(--bg)" stroke="${COL.emb}" stroke-width="2.4"/>` +
+    /* lyre */ FIL('M100 262 V172 M36 172 H188 M36 172 V96 M188 172 V96', COL.lyr, 2.6).replace('M100 262 V172', 'M100 232 V172 M100 262 V250') + FIL('M100 204 V232', COL.lyr, 2.6) +
+    `<rect x="24" y="82" width="24" height="16" style="fill:var(--bg)" stroke="${COL.lyr}" stroke-width="2.4"/><rect x="176" y="82" width="24" height="16" style="fill:var(--bg)" stroke="${COL.lyr}" stroke-width="2.4"/>` +
+    /* vidéoprojecteur */ FIL('M14 90 H222', COL.vid, 2.4) + `<rect x="70" y="64" width="84" height="52" rx="4" style="fill:var(--bg)" stroke="${COL.vid}" stroke-width="2.4"/>` + TXT(112, 94, '2', COL.vid, 'middle', 15) +
+    /* chaîne PAN : courroie dessinée au pied de l'arbre */ FIL('M100 250 V262', COL.lyr, 2.6) + BOITE(186, 236, 40, 24, 'M1', COL.mot) + BOITE(140, 236, 34, 24, '1/46', COL.mot, 10) + FIL('M174 248 H186', COL.mot) +
+    /* chaîne TILT */ BOITE(112, 138, 34, 22, 'M2', COL.mot) + BOITE(152, 138, 32, 22, '1/46', COL.mot, 10) + FIL('M146 149 H152', COL.mot) + FIL('M184 149 H214', COL.mot) + FIL('M210 142 V156 M218 142 V156 M206 78 V102 M222 78 V102', COL.mot, 1) + `<rect x="207" y="142" width="14" height="14" fill="${COL.mot}" fill-opacity=".45" stroke="${COL.mot}"/><rect x="207" y="74" width="14" height="32" fill="${COL.mot}" fill-opacity=".45" stroke="${COL.mot}"/>` + FIL('M214 106 V142', COL.cap, 3, 'stroke-dasharray="4 2"') +
+    TXT(228, 94, '30 dents', COL.mot, 'start', 11) + TXT(228, 153, '12 dents', COL.mot, 'start', 11) + FIL('M140 248 H100', COL.cap, 3, 'stroke-dasharray="4 2"') + TXT(120, 272, '12/30', COL.cap, 'middle', 11) +
+    TXT(12, 66, 'x', 'var(--fg)', 'start', 13) + FIL('M100 172 V130', 'var(--fg)', 1, 'stroke-dasharray="8 3 2 3"') + TXT(88, 142, 'z', 'var(--fg)', 'start', 13) + TXT(42, 164, '1', COL.lyr, 'start', 15) + TXT(42, 272, '0', COL.emb, 'start', 15) + TXT(4, 300, 'pointillés verts : courroies crantées', null, 'start', 11);
+}
+/* cadran d'un axe : angle réel, consigne et zone de la cible du capteur inductif */
+function cadran(X, Y, R, th, ref, nom, col, vert) {
+  const p = (a, r) => { const b = (vert ? 0 : -90) * D2R + a * D2R * (vert ? -1 : 1); return [X + r * Math.cos(b), Y + r * Math.sin(b)]; }, l = (a, r0, r1, c, w, d) => { const u = p(a, r0), v = p(a, r1); return FIL(`M${u[0].toFixed(1)} ${u[1].toFixed(1)} L${v[0].toFixed(1)} ${v[1].toFixed(1)}`, c, w, d); };
+  let g = `<circle cx="${X}" cy="${Y}" r="${R}" style="fill:var(--panel2);stroke:var(--line)"/>`; for (let a = -150; a <= 180; a += 30) g += l(a, R - 5, R, 'var(--muted)', 1);
+  return g + l(ref, 0, R - 6, COL.con, 1.6, 'stroke-dasharray="5 3"') + l(th, -R * 0.35, R - 12, col, 5) + `<circle cx="${X}" cy="${Y}" r="4" fill="${col}"/>` + TXT(X, Y + R + 16, nom + ' ' + fm(th, 1) + '°', col, 'middle', 12.5);
+}
+const MUR = 7, OUV = [0.36, 0.2];                                             /* distance du mur dessiné ; demi-largeur et demi-hauteur de l'image à 1 m */
+/* rayon (u, v, −1) du vidéoprojecteur → point du mur : x à droite, y au-dessus de l'axe TILT */
+function rayon(D, pan, tilt, u, v) { const a = tilt * D2R, b = pan * D2R, y = v * Math.cos(a) + Math.sin(a), z = v * Math.sin(a) - Math.cos(a), x2 = u * Math.cos(b) - z * Math.sin(b), z2 = u * Math.sin(b) + z * Math.cos(b); return z2 > -0.12 ? null : { x: x2 / -z2 * D, y: y / -z2 * D }; }
+const COINS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+const cadre = (D, pan, tilt) => { const c = COINS.map(q => rayon(D, pan, tilt, q[0] * OUV[0], q[1] * OUV[1])); return c.every(q => q && Math.abs(q.x) < 3 * D && Math.abs(q.y) < 3 * D) ? c : null; };
+function ecran2D(X, Y, W, H) {
+  const e = W / 20, pt = q => (X + W / 2 + q.x * e).toFixed(1) + ' ' + (Y + H * 0.72 - q.y * e).toFixed(1), quad = (c, s, f) => (c ? `<path d="M${c.map(pt).join(' L')} Z" style="stroke:${s};fill:${f}" fill-opacity=".35" stroke-width="1.8" ${f === 'none' ? 'stroke-dasharray="5 3"' : ''}/>` : '');
+  return `<clipPath id="ec2"><rect x="${X}" y="${Y}" width="${W}" height="${H}"/></clipPath><rect x="${X}" y="${Y}" width="${W}" height="${H}" style="fill:var(--panel2);stroke:var(--line)"/><g clip-path="url(#ec2)">${quad(cadre(MUR, V1.pan.th, V1.tilt.th), 'var(--c1)', 'var(--c1)')}${quad(cadre(MUR, V1.pan.ref.p, V1.tilt.ref.p), COL.con, 'none')}</g>`;
+}
+
+/* ================= Atelier 1 : le système ================= */
+const REG = { p: { Kp: 2, Ti: 0, aw: true }, pi: { Kp: 1.8, Ti: 0.3, aw: true } }, NOMR = { p: 'proportionnel, Kp = 2 V/°', pi: 'PI, Kp = 1,8 V/° et Ti = 0,3 s' };
+const S1 = { mode: 'show', reg: 'p', V: 60, A: 120, cp: 0, ct: 0 };
+const SUITE = [[0, 0], [32, 6], [-28, 14], [-34, 0], [18, -5], [30, 15], [0, 8]];
+const axe0 = () => ({ s: { q: 0, w: 0, i: 0 }, m: { I: 0 }, ref: { p: 0, v: 0 }, th: 0, u: 0 }), V1 = { pan: axe0(), tilt: axe0(), k: 0, att: 0, h: 0, ini: null, fin: 0, em: 0 };
+function pret1() { Object.assign(V1, { pan: axe0(), tilt: axe0(), k: 0, att: 0, h: 0, em: 0, fin: 0, ini: S1.mode === 'init' ? { pan: initDebut(-55), tilt: initDebut(38) } : null }); if (V1.ini) { V1.pan.th = -55; V1.tilt.th = 38; } }
+const PHASE = ['départ', 'avance rapide', 'recul rapide', 'avance lente', 'remise à zéro', 'origine prise'];
+/* fait avancer les deux boucles d'asservissement, par périodes de calcul de 5 ms */
+function step1(dt) {
+  if (V1.ini) {
+    ['pan', 'tilt'].forEach(a => { const s = V1.ini[a]; if (s.X === 0) { if (a === 'pan' || V1.ini.pan.X === 5) s.X = s.I ? 2 : 1; } else if (s.X < 5) initPas(s, dt, V0); V1[a].th = s.th; V1[a].ref = { p: s.th, v: 0 }; });
+    if (V1.ini.pan.X === 5 && V1.ini.tilt.X === 5) { V1.fin += dt; if (V1.fin > 2.5) pret1(); } return;
+  }
+  V1.h += dt; const N = NR(P);
+  while (V1.h >= P.Te) {
+    V1.h -= P.Te; const c = S1.mode === 'show' ? SUITE[V1.k % SUITE.length] : [S1.cp, S1.ct]; let calme = true;
+    [['pan', c[0]], ['tilt', c[1]]].forEach(([a, cible]) => { const x = V1[a]; suitCible(x.ref, cible, S1.V, S1.A, P.Te); x.u = correcteur(P, REG[S1.reg], x.m, x.ref.p - x.th); const J = Jeq(P, a, V1.tilt.th); for (let k = 0; k < 20; k++) { moteurPas(P, J, x.s, x.u, P.Te / 20, a === 'tilt' ? Cpes(P, x.th) : 0); x.th = x.s.q / N / D2R; } x.e = x.ref.p - x.th; if (x.ref.p !== cible) calme = false; });
+    V1.em = calme ? V1.em : Math.max(V1.em, Math.abs(V1.pan.e), Math.abs(V1.tilt.e)); if (calme) { V1.att += P.Te; if (S1.mode === 'show' && V1.att > 1) { V1.k++; V1.att = 0; V1.em = 0; } } else { if (V1.att > 0 && S1.mode !== 'show') V1.em = 0; V1.att = 0; }
+  }
+}
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: () => { home(); if (api.viser) api.viser(m.cible); } }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    api.viser = (c, o) => { tgt.set(...c); if (o) Object.assign(orb, o); };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); t.el.style.visibility = t.o.visible === false ? 'hidden' : ''; v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* ---------- maquette 3D (1 unité = 10 cm ; x vers la droite, y vers le haut, z vers l'arrière) ---------- */
+const A3 = { ouvert: false, vue: 'tout' }; let vue3 = null;
+const YT = 3.75;                                                              /* hauteur de l'axe TILT */
+const VUES = { tout: { c: [0.3, 3.1, -3], yaw: 0.5, pitch: 0.2, dist: 21 }, sys: { c: [0, 2.2, 0], yaw: 0.65, pitch: 0.2, dist: 9.6 }, pan: { c: [0.35, 0.8, 0], yaw: 0.5, pitch: 0.75, dist: 5.6 }, tilt: { c: [1.6, 2.7, 0], yaw: 1.05, pitch: 0.12, dist: 6 } };
+const spec3 = {
+  aria: 'Maquette 3D animée de la lyre motorisée : l’embase fixe, la lyre qui tourne en PAN et le vidéoprojecteur qui bascule en TILT ; l’image projetée se déplace sur le mur', cible: VUES.tout.c, yaw: VUES.tout.yaw, pitch: VUES.tout.pitch, dist: VUES.tout.dist,
+  vitesse: 1, vitesses: [[1, 'Temps réel'], [0.3, 'Ralenti ×0,3'], [0.1, 'Ralenti ×0,1']],
+  step: step1,
+  hud: () => (V1.ini ? 'mise sous tension\nPAN   ' + PHASE[V1.ini.pan.X] + '\nTILT  ' + (V1.ini.tilt.X === 0 ? 'attend PAN' : PHASE[V1.ini.tilt.X]) : 'PAN   ' + fm(V1.pan.th, 1) + '°  écart ' + fm(V1.pan.ref.p - V1.pan.th, 2) + '°\nTILT  ' + fm(V1.tilt.th, 1) + '°  écart ' + fm(V1.tilt.ref.p - V1.tilt.th, 2) + '°\ncorrecteur ' + (S1.reg === 'p' ? 'P' : 'PI')),
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group } = k, PI = Math.PI;
+    const acier = mat(0xcfd4d9, { metalness: 0.45, roughness: 0.3 }), noir = mat(0x24282d), gris = mat(0x8b939b), ambre = mat(0xc98a00), vert = mat(0x2e9d57), rouge = mat(0xd2372c), blanc = mat(0xe9ecef), gomme = mat(0x3c4148, { roughness: 0.9, metalness: 0 }), alu = mat(0xb9c1c9, { metalness: 0.5, roughness: 0.35 });
+    const cEmb = mat(0x59636e, { transparent: true }), cLyr = mat(0x1597ad, { transparent: true });
+    /* transmission par courroie dans le plan (x, y) local : petite poulie en (0, 0), grande en (0, L) ; renvoie de quoi la faire tourner */
+    const crante = (r, z, ep, mt) => { const p = []; for (let i = 0; i < z; i++) [[-0.3, 0.93], [-0.16, 1.04], [0.16, 1.04], [0.3, 0.93]].forEach(q => { const t = (i + q[0]) * 2 * PI / z; p.push([r * q[1] * Math.cos(t), r * q[1] * Math.sin(t)]); }); return k.plaque(p, ep, mt); };
+    const courroie = (p, L) => {
+      const g = group(p), m = 0.034, r1 = 12 * m / 2, r2 = 30 * m / 2, a = Math.asin((r2 - r1) / L), lt = L * Math.cos(a), pm = group(g), gd = group(g); gd.position.y = L; add(crante(r1, 12, 0.2, alu), pm); add(crante(r2, 30, 0.2, alu), gd); add(box(0.05, 0.05, 0.02, rouge), pm, r1 * 0.6, 0, 0.11); add(box(0.07, 0.07, 0.02, rouge), gd, r2 * 0.75, 0, 0.11);
+      const A1 = (PI - 2 * a) * r1, A2 = (PI + 2 * a) * r2, per = A1 + A2 + 2 * lt, e = 0.05;
+      /* point du brin à l'abscisse s : petite poulie (dessous), brin droit, grande poulie (dessus), brin gauche */
+      const pt = (s, d) => { s = modulo(s, per); let c, t, r; if (s < A1) { t = -PI + a + s / r1; c = [0, 0]; r = r1; } else if (s < A1 + lt) { const f = s - A1; return [(r1 + d) * Math.cos(-a) + f * Math.sin(a), (r1 + d) * Math.sin(-a) + f * Math.cos(a), -a]; } else if (s < A1 + lt + A2) { t = -a + (s - A1 - lt) / r2; c = [0, L]; r = r2; } else { const f = s - A1 - lt - A2; return [(r2 + d) * Math.cos(PI + a) + f * Math.sin(a), L + (r2 + d) * Math.sin(PI + a) - f * Math.cos(a), PI + a]; } return [c[0] + (r + d) * Math.cos(t), c[1] + (r + d) * Math.sin(t), t]; };
+      const ext = [], int = []; for (let i = 0; i < 120; i++) { const s = i * per / 120; ext.push(new T.Vector2(...pt(s, 0.02 + e).slice(0, 2))); int.push(new T.Vector2(...pt(s, 0.02).slice(0, 2))); }
+      const sh = new T.Shape(ext); sh.holes.push(new T.Path(int)); const ge = new T.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: false }); ge.translate(0, 0, -0.08); add(new T.Mesh(ge, gomme), g);
+      const nb = 16, rep = Array.from({ length: nb }, () => add(box(0.03, 0.05, 0.17, vert), g));
+      return { g, r2, tourne(th) { gd.rotation.z = th; pm.rotation.z = th * 30 / 12; const d = th * r2; rep.forEach((b, i) => { const q = pt(d + i * per / nb, 0.02 + e + 0.01); b.position.set(q[0], q[1], 0); b.rotation.z = q[2]; }); } };
+    };
+    /* motoréducteur d'axe z local, arbre de sortie vers +z ; codeur à l'arrière */
+    const moteur = p => { const g = group(p); add(cyl(0.2, 0.42, 'z', alu), g, 0, 0, -0.33); add(cyl(0.19, 0.62, 'z', ambre), g, 0, 0, -0.85); add(cyl(0.16, 0.16, 'z', noir), g, 0, 0, -1.24); const dq = add(k.plaque(Array.from({ length: 48 }, (_, i) => { const t = i * PI / 24, r = i % 2 ? 0.17 : 0.14; return [r * Math.cos(t), r * Math.sin(t)]; }), 0.02, acier), g, 0, 0, -1.36); add(box(0.04, 0.04, 0.02, rouge), dq, 0.09, 0, -0.02); add(cyl(0.05, 0.3, 'z', acier), g, 0, 0, 0); return { g, dq, q0: null, aff: 0, tourne(q) { if (this.q0 == null) this.q0 = q; const d = q - this.q0; this.q0 = q; this.aff += clamp(d, -0.5, 0.5); dq.rotation.z = this.aff; } }; };
+    const O = (p, x, y, z) => add(new T.Object3D(), p, x, y, z);
+    /* sol et mur */
+    k.sol(-0.12, 22); add(box(21, 9.6, 0.1, mat(0xb4bcc6, { roughness: 1, metalness: 0, side: T.DoubleSide })), null, 0, 4.68, -MUR - 0.06);
+    /* embase 0 */
+    const emb = group(); add(box(3.3, 1.2, 2.7, cEmb), emb, 0, 0.55); [-1.4, 1.4].forEach(x => [-1.1, 1.1].forEach(z => add(cyl(0.13, 0.12, 'y', noir), emb, x, -0.08, z))); add(cyl(0.34, 0.12, 'y', acier), emb, 0, 1.2);
+    const cPan = courroie(emb, 1.0); cPan.g.rotation.set(-PI / 2, 0, PI / 2); cPan.g.position.set(1.0, 0.92, 0);
+    const mPan = moteur(emb); mPan.g.rotation.x = -PI / 2; mPan.g.scale.setScalar(0.62); mPan.g.position.set(1.0, 0.8, 0);
+    /* capteur inductif et cible en demi-couronne */
+    const demi = (r0, r1, a0, a1, ep, mt) => { const s = new T.Shape(); s.absarc(0, 0, r1, a0, a1, false); s.absarc(0, 0, r0, a1, a0, true); const g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false, curveSegments: 40 }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); };
+    const ledM = [0, 1].map(() => mat(0x334433, { emissive: 0x000000 })), capteur = (p, i) => { const g = group(p); add(cyl(0.075, 0.42, 'z', vert), g, 0, 0, -0.26); add(cyl(0.08, 0.05, 'z', noir), g, 0, 0, -0.03); add(k.sph(0.05, ledM[i]), g, 0, 0, -0.5); return g; };
+    /* lyre 1 */
+    const lyr = group(); add(cyl(0.13, 0.9, 'y', acier), lyr, 0, 0.98); add(cyl(0.55, 0.12, 'y', cLyr), lyr, 0, 1.33); add(box(4.2, 0.62, 0.95, cLyr), lyr, 0, 1.7);
+    const bras = x => { const s = new T.Shape(); s.moveTo(-0.62, 1.4); s.lineTo(-0.62, YT); s.absarc(0, YT, 0.62, PI, 0, true); s.lineTo(0.62, 1.4); const g = new T.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 24 }); g.translate(0, 0, -0.25); const m = new T.Mesh(g, cLyr); m.rotation.y = PI / 2; m.position.x = x; lyr.add(m); }; bras(1.87); bras(-1.87);
+    const cibP = demi(0.62, 0.82, 0, PI, 0.05, rouge), gP = group(lyr); gP.position.y = 0.6; gP.rotation.x = -PI / 2; gP.rotation.z = PI; gP.add(cibP); const kP = capteur(emb, 0); kP.rotation.x = -PI / 2; kP.position.set(-0.72, 0.52, 0);
+    const mTil = moteur(lyr); mTil.g.rotation.y = PI / 2; mTil.g.position.set(1.62, 1.72, 0); const cTil = courroie(lyr, YT - 1.72); cTil.g.rotation.y = PI / 2; cTil.g.position.set(1.86, 1.72, 0);
+    const kT = capteur(lyr, 1); kT.rotation.y = PI / 2; kT.position.set(-1.72, YT, 0.5); 
+    /* vidéoprojecteur 2 */
+    const vid = group(lyr); vid.position.y = YT; add(box(2.75, 0.95, 2.2, noir), vid, 0, 0, 0); add(box(2.6, 0.03, 2.0, gris), vid, 0, 0.485, 0); for (let i = 0; i < 7; i++) add(box(0.02, 0.5, 0.12, gris), vid, 1.385, 0, -0.75 + i * 0.2);
+    add(cyl(0.33, 0.35, 'z', gris), vid, 0, 0, -1.2); add(cyl(0.27, 0.06, 'z', mat(0xdff1ff, { emissive: 0xaad4ff, emissiveIntensity: 0.9 })), vid, 0, 0, -1.37); [-1.42, 1.42].forEach(x => add(box(0.06, 1.15, 1.5, alu), vid, x, 0, 0)); add(cyl(0.12, 4.05, 'x', acier), vid); add(box(0.3, 0.12, 0.04, vert), vid, 0.9, -0.25, 1.11); add(box(0.5, 0.2, 0.04, gris), vid, -0.6, -0.2, 1.11);
+    const gT = group(vid); gT.position.x = -1.66; gT.rotation.y = PI / 2; gT.add(demi(0.38, 0.62, 0, PI, 0.05, rouge));
+    /* faisceau, image et cadre de consigne */
+    const cv = document.createElement('canvas'); cv.width = 720; cv.height = 400; const g2 = cv.getContext('2d'), gr = g2.createLinearGradient(0, 0, 720, 400); gr.addColorStop(0, '#163a7a'); gr.addColorStop(0.5, '#7b2fa0'); gr.addColorStop(1, '#e0632a'); g2.fillStyle = gr; g2.fillRect(0, 0, 720, 400); g2.strokeStyle = 'rgba(255,255,255,.55)'; g2.lineWidth = 2; for (let x = 0; x <= 720; x += 80) { g2.beginPath(); g2.moveTo(x, 0); g2.lineTo(x, 400); g2.stroke(); } for (let y = 0; y <= 400; y += 80) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(720, y); g2.stroke(); } g2.lineWidth = 6; g2.strokeStyle = '#fff'; g2.strokeRect(4, 4, 712, 392); g2.beginPath(); g2.arc(360, 200, 150, 0, 7); g2.stroke(); g2.fillStyle = '#fff'; g2.font = 'bold 96px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('PSI*', 360, 205);
+    const nx = 10, ny = 6, gi = new T.PlaneGeometry(1, 1, nx, ny), img = new T.Mesh(gi, new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), side: T.DoubleSide })); img.frustumCulled = false; k.scene.add(img);
+    const gf = new T.BufferGeometry(); gf.setAttribute('position', new T.BufferAttribute(new Float32Array(36), 3)); const fais = new T.Mesh(gf, new T.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide })); fais.frustumCulled = false; k.scene.add(fais);
+    const con = new T.LineLoop(new T.BufferGeometry().setFromPoints(COINS.map(() => V(0, 0, 0))), new T.LineBasicMaterial({ color: 0xd2372c })), con2 = con.clone(); con2.geometry = con.geometry.clone(); [con, con2].forEach(c => { c.frustumCulled = false; k.scene.add(c); });
+    const pIm = O(null, 0, 0, 0), pCo = O(null, 0, 0, 0), axes = new T.LineSegments(new T.BufferGeometry().setFromPoints([V(0, -0.1, 0), V(0, 5.6, 0)]), new T.LineBasicMaterial({ color: 0x7b4fc2 })); k.scene.add(axes); const axT = new T.LineSegments(new T.BufferGeometry().setFromPoints([V(-2.9, YT, 0), V(2.9, YT, 0)]), new T.LineBasicMaterial({ color: 0x7b4fc2 })); lyr.add(axT);
+    const ext = [['embase 0', O(emb, -1.2, 0.5, 1.4)], ['lyre 1', O(lyr, -1.95, 2.5, 0.5)], ['vidéoprojecteur 2', O(vid, 0.5, 0.65, 0.4)]], intP = [['moteur PAN et réducteur 1/46', O(emb, 1.0, 0.1, 0.5)], ['courroie 12/30', O(emb, 0.5, 1.0, 0.45)], ['capteur inductif PAN', O(emb, -0.95, 0.2, 0.55)], ['cible métallique, liée à la lyre', O(gP, 0, 0.95, 0)]], intT = [['moteur TILT et réducteur 1/46', O(lyr, 0.6, 1.35, 0.5)], ['poulie 30 dents, liée au vidéoprojecteur', O(lyr, 2.2, YT + 0.8, 0)], ['poulie 12 dents', O(lyr, 2.2, 1.45, 0.4)], ['capteur inductif TILT', O(lyr, -2.0, YT + 0.1, 0.9)], ['codeur', O(lyr, 0.1, 1.9, 0.6)]];
+    const pz = O(null, 0, 5.8, 0), px = O(lyr, 3.05, YT, 0); let op = 1; const tmp = new Float32Array(3);
+    return {
+      update() {
+        const a = V1.pan.th, b = V1.tilt.th, N = NR(P); lyr.rotation.y = -a * D2R; vid.rotation.x = b * D2R; cPan.tourne(-a * D2R); mPan.tourne(-a * D2R * N); cTil.tourne(b * D2R); mTil.tourne(b * D2R * N);
+        const I = V1.ini ? [V1.ini.pan.I, V1.ini.tilt.I] : [a > 0 ? 1 : 0, b > 0 ? 1 : 0]; ledM.forEach((m, i) => { m.emissive.setHex(I[i] ? 0xff2200 : 0); m.color.setHex(I[i] ? 0xff5533 : 0x334433); });
+        const c = cadre(MUR, a, b), r = cadre(MUR, V1.pan.ref.p, V1.tilt.ref.p), vis = !!c && A3.vue === 'tout'; img.visible = fais.visible = vis; con.visible = con2.visible = !!r && !V1.ini && A3.vue === 'tout';
+        if (vis) { const p = gi.attributes.position; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const q = rayon(MUR, a, b, OUV[0] * (2 * i / nx - 1), OUV[1] * (1 - 2 * j / ny)) || { x: 0, y: 0 }; p.setXYZ(j * (nx + 1) + i, q.x, YT + q.y, -MUR); } p.needsUpdate = true;
+          vid.updateWorldMatrix(true, false); const o = vid.localToWorld(V(0, 0, -1.4)), f = gf.attributes.position; c.forEach((q, i) => { const s = c[(i + 1) % 4]; f.setXYZ(3 * i, o.x, o.y, o.z); f.setXYZ(3 * i + 1, q.x, YT + q.y, -MUR); f.setXYZ(3 * i + 2, s.x, YT + s.y, -MUR); }); f.needsUpdate = true; pIm.position.set((c[2].x + c[3].x) / 2, YT + Math.max(c[2].y, c[3].y) + 0.3, -MUR); }
+        if (r) { [con, con2].forEach((l, n) => { const p = l.geometry.attributes.position; r.forEach((q, i) => p.setXYZ(i, q.x + (n ? 0.03 : 0), YT + q.y + (n ? 0.03 : 0), -MUR + 0.03)); p.needsUpdate = true; }); pCo.position.set((r[0].x + r[1].x) / 2, YT + Math.min(r[0].y, r[1].y) - 0.3, -MUR); }
+        op += ((A3.ouvert ? 0.16 : 1) - op) * 0.2; cEmb.opacity = cLyr.opacity = op; cEmb.depthWrite = cLyr.depthWrite = op > 0.9;
+        const vu = A3.vue; ext.forEach(q => { q[1].visible = !A3.ouvert; }); intP.forEach(q => { q[1].visible = A3.ouvert && vu !== 'tilt' && (vu === 'pan' || q[0][0] === 'm'); }); intT.forEach(q => { q[1].visible = A3.ouvert && vu !== 'pan' && (vu === 'tilt' || q[0][0] === 'm'); }); pIm.visible = vis; pCo.visible = con.visible; emb.visible = gP.visible = vu !== 'tilt'; vid.visible = mTil.g.visible = cTil.g.visible = kT.visible = vu !== 'pan'; px.visible = pz.visible = vu !== 'pan' && vu !== 'tilt';
+      },
+      labels: [...ext, ...intP, ...intT, ['image', pIm], ['consigne', pCo], ['z, axe PAN', pz], ['x, axe TILT', px]]
+    };
+  }
+};
+const schema2D = () => `<svg viewBox="0 0 760 306" role="img" aria-label="Schéma cinématique, angles des deux axes et image au mur">${schemaCine()}${TXT(300, 14, 'Angles : trait plein mesuré, rouge consigne', 'var(--fg)', 'start', 13)}${cadran(350, 88, 50, V1.pan.th, V1.pan.ref.p, 'PAN', COL.lyr)}${cadran(350, 220, 50, V1.tilt.th, V1.tilt.ref.p, 'TILT', COL.vid, true)}${TXT(410, 60, 'vu de dessus')}${TXT(410, 192, 'vu de côté')}${ecran2D(490, 60, 260, 150)}${TXT(620, 50, 'Image au mur', 'var(--fg)', 'middle', 13)}${TXT(490, 230, 'bleu : image réelle', 'var(--c1)')}${TXT(490, 247, 'rouge : image demandée', COL.con)}${TXT(490, 270, 'L’image se déforme quand le faisceau')}${TXT(490, 285, 'n’est pas perpendiculaire au mur.')}</svg>`;
+function mount1(root) {
+  root.append(h('h2', null, 'La lyre motorisée Yoke et son jumeau'),
+    h('p', null, 'Une lyre motorisée oriente un vidéoprojecteur pendant un spectacle. La lyre tourne autour de la verticale (axe PAN) et le vidéoprojecteur bascule dans la lyre (axe TILT). L’épreuve pose la question : ', h('b', null, 'peut-on placer l’image selon les deux axes avec la précision du cahier des charges ?')));
+  if (!vue3) {
+    vue3 = maquette3D(spec3);
+    const bO = h('button', { class: 'btn', type: 'button', onclick: () => { A3.ouvert = !A3.ouvert; maj(); } }), cam = h('select', { style: 'width:auto', 'aria-label': 'Point de vue', onchange: e => { A3.vue = e.target.value; if (A3.vue === 'pan' || A3.vue === 'tilt') A3.ouvert = true; maj(); const v = VUES[A3.vue]; if (vue3.viser) vue3.viser(v.c, { yaw: v.yaw, pitch: v.pitch, dist: v.dist }); } }, [['tout', 'Vue avec le mur'], ['sys', 'Lyre seule'], ['pan', 'Transmission PAN'], ['tilt', 'Transmission TILT']].map(o => h('option', { value: o[0] }, o[1])));
+    const maj = () => { bO.textContent = A3.ouvert ? 'Remettre les carters' : 'Voir à travers les carters'; bO.setAttribute('aria-pressed', A3.ouvert ? 'true' : 'false'); }; maj(); vue3.bar.append(cam, bO);
+    [...vue3.bar.children].filter(b => b.textContent === 'Vue initiale').forEach(b => b.addEventListener('click', () => { A3.vue = 'tout'; cam.value = 'tout'; }));
+  }
+  root.append(h('h3', null, 'Le système en mouvement'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div'), msg = h('div', { class: 'verdict', id: 'm1' }), cde = h('div', { class: 'opts' });
+  const draw = () => {
+    arm.innerHTML = schema2D(); info.innerHTML = '';
+    if (V1.ini) { const f = V1.ini.pan.X === 5 && V1.ini.tilt.X === 5; setMsg('#m1', f ? 'Les deux compteurs sont remis à zéro : la lyre connaît maintenant ses angles.' : 'À la mise sous tension, le codeur ne connaît pas l’angle de départ. Chaque axe cherche le bord de sa cible métallique avec le capteur inductif. L’atelier 2 détaille ce cycle.', f ? 'yes' : ''); return; }
+    info.append(stats([['Consigne PAN / TILT', fm(V1.pan.ref.p, 1) + '° / ' + fm(V1.tilt.ref.p, 1) + '°'], ['Vitesse PAN', fm(V1.pan.s.w / NR(P) / D2R, 0) + ' °/s'], ['Moteur PAN', fm(V1.pan.s.w * 30 / Math.PI, 0) + ' tr/min'], ['Tension PAN / TILT', fm(V1.pan.u, 1) + ' / ' + fm(V1.tilt.u, 1) + ' V'], ['Écart maximal du mouvement', fm(V1.em, 2) + ' °']]));
+    setMsg('#m1', V1.att > 0 ? 'Axes à l’arrêt : il reste un écart de ' + fm(Math.max(Math.abs(V1.pan.e || 0), Math.abs(V1.tilt.e || 0)), 2) + '°' + (S1.reg === 'p' ? '. Le moteur est bloqué par le frottement sec.' : '. L’action intégrale finit de le réduire.') : 'En mouvement, l’image est en retard sur la consigne rouge : c’est l’écart de traînage.', '');
+  };
+  spec3.sync2 = draw;
+  const panneau = () => {
+    cde.innerHTML = ''; if (S1.mode === 'init') return;
+    if (S1.mode === 'main') cde.append(sld('Consigne PAN', -60, 60, 1, S1.cp, v => v + ' °', v => { S1.cp = v; if (!vue3.st.play) vue3.setPlay(true); }), sld('Consigne TILT', -10, 45, 1, S1.ct, v => v + ' °', v => { S1.ct = v; if (!vue3.st.play) vue3.setPlay(true); }));
+    cde.append(sld('Vitesse du trapèze', 10, 120, 5, S1.V, v => v + ' °/s', v => { S1.V = v; }), choix('Correcteur', [['p', NOMR.p], ['pi', NOMR.pi]], S1.reg, v => { S1.reg = v; V1.pan.m.I = V1.tilt.m.I = 0; }));
+  };
+  const chips = h('div', { class: 'chips' }, [['show', 'Spectacle automatique'], ['main', 'Je pilote les deux axes'], ['init', 'Mise sous tension']].map(m => h('button', { class: 'chip' + (S1.mode === m[0] ? ' on' : ''), type: 'button', onclick: ev => { S1.mode = m[0]; pret1(); panneau(); [...chips.children].forEach(b => b.classList.toggle('on', b === ev.currentTarget)); vue3.setPlay(true); draw(); } }, m[1])));
+  root.append(chips, cde, vue3.bar, vue3.el, msg, h('p', { class: 'small' }, 'PAN est compté positif vers la droite, vu du vidéoprojecteur, et TILT vers le haut. Le mur est dessiné tout près pour tenir dans la figure. Quand un disque de codeur tourne trop vite pour être filmé, la maquette le montre ralenti.'), arm, info);
+  panneau(); draw(); vue3.start();
+  root.append(h('h3', null, 'Chaînes d’information et d’énergie d’un axe'));
+  const dg = h('div', { class: 'pbox' }); dg.innerHTML = `<svg viewBox="0 0 880 262" role="img" aria-label="Chaînes d’information et d’énergie d’un axe" style="width:100%;height:auto">
+  ${blk(10, 24, 150, 50, 'Console :|consigne d’angle', 'i')}${blk(220, 24, 190, 50, 'Carte de commande :|trapèze, correcteur', 'i')}${blk(470, 24, 170, 50, 'Codeur incrémental|(voies A et B)', 'i')}${blk(700, 24, 170, 50, 'Capteur inductif|(origine)', 'i')}
+  ${blk(10, 150, 120, 50, 'Alimentation|24 V', 'e')}${blk(180, 150, 120, 50, 'Hacheur', 'e')}${blk(350, 150, 130, 50, 'Moteur à|courant continu', 'e')}${blk(530, 150, 120, 50, 'Réducteur|1/46', 'e')}${blk(710, 150, 160, 50, 'Poulies et courroie|12/30', 'e')}
+  ${arrow(160, 49, 220, 49, 'i')}${arrow(470, 49, 410, 49, 'i')}${arrow(250, 74, 250, 150, 'i', 'rapport cyclique')}${arrow(440, 150, 520, 74, 'i')}${arrow(790, 150, 790, 74, 'i')}<path d="M785 24 V8 H315 V24" fill="none" style="stroke:var(--info)" stroke-width="2"/><circle cx="315" cy="24" r="3" style="fill:var(--info)"/>
+  ${arrow(130, 175, 180, 175, 'e')}${arrow(300, 175, 350, 175, 'e')}${arrow(480, 175, 530, 175, 'e')}${arrow(650, 175, 710, 175, 'e')}
+  <text x="10" y="246" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="190" y="246" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie : une par axe, vers la lyre (PAN) ou le vidéoprojecteur (TILT)</text></svg>`;
+  root.append(dg, h('p', { class: 'small' }, 'Le jour de l’épreuve, cette chaîne n’était pas donnée. Entraînez-vous à la refaire de mémoire.'), h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'Aucun dossier technique du Yoke n’a été trouvé en ligne. « candidat » = cité par le candidat passé sur ce système ; « autre lyre » = repris d’une lyre de scène documentée ; « estimé » = choisi par l’auteur de cette page.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, { doc: 'candidat', cat: 'autre lyre', cal: 'estimé' }[p[2]])), h('td', { class: 'small' }, p[3])))))));
+  root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Tous les ateliers utilisent aussitôt les valeurs saisies ici.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('tbody', null, EDIT.map(e => { const inp = h('input', { type: 'number', step: 'any', value: +e[1]().toPrecision(5), 'aria-label': e[0] }); inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v) && v > 0) { e[2](v); toast('Valeur enregistrée : ' + e[0]); pret1(); draw(); } inp.value = +e[1]().toPrecision(5); }); return h('tr', null, h('td', null, e[0]), h('td', null, inp)); })))));
+}
+WORKSHOPS.push({ id: 's1', title: 'Le système', hint: 'Observez le spectacle, pilotez les deux axes, puis regardez à travers les carters.', mount: mount1, reset: () => { Object.assign(S1, { mode: 'show', reg: 'p', V: 60, cp: 0, ct: 0 }); pret1(); if (vue3) vue3.setPlay(true); } });
+
+/* ================= Atelier 2 : initialisation ================= */
+const S2 = { x0: -60, vr: 40, vl: 5, simple: false, runs: [], c: {}, vu: false, sim: null, tr: null };
+const RE2 = ['?', 'dcy·/I', 'dcy·I', 'I', '/I', 'compteur = 0'], TR2 = [['01', 'dcy·/I', 'étape 0 → étape 1'], ['02', 'dcy·I', 'étape 0 → étape 2'], ['12', 'I', 'étape 1 → étape 2'], ['23', '/I', 'étape 2 → étape 3'], ['34', 'I', 'étape 3 → étape 4']];
+function grafcet(X) {
+  const et = (x, y, n, a) => `<rect x="${x}" y="${y}" width="30" height="26" style="fill:${X === n ? 'var(--accent)' : 'var(--bg)'};stroke:var(--fg)" stroke-width="1.6"/>${n === 0 ? `<rect x="${x + 3}" y="${y + 3}" width="24" height="20" fill="none" style="stroke:var(--fg)"/>` : ''}<text x="${x + 15}" y="${y + 18}" text-anchor="middle" font-size="13" style="fill:${X === n ? 'var(--accent-fg)' : 'var(--fg)'}">${n}</text>${a ? FIL(`M${x + 30} ${y + 13} h10`, null, 1.3) + `<rect x="${x + 40}" y="${y + 1}" width="${a.length * 6.3 + 14}" height="24" style="fill:var(--panel2);stroke:var(--fg)"/>${TXT(x + 47, y + 17, a, 'var(--fg)')}` : ''}`;
+  const tr = (x, y, k) => { const v = S2.c[k[0]] || '?', col = S2.vu ? (v === k[1] ? 'var(--ok)' : 'var(--bad)') : 'var(--energy)'; return FIL(`M${x - 9} ${y} h18`, null, 2.4) + TXT(x + 14, y + 4, v === '?' ? 'à choisir' : v, col, 'start', 12.5); };
+  return `<svg viewBox="0 0 420 400" role="img" aria-label="Grafcet d’initialisation d’un axe">
+  ${FIL('M45 36 V52 M45 52 H290 M45 52 V94 M290 52 V148 H45 M45 120 V174', null, 1.4)}${FIL('M45 200 V236 M45 262 V298 M45 324 V360', null, 1.4)}
+  ${et(30, 10, 0, '')}${et(30, 94, 1, 'avancer vite (+VR)')}${et(30, 174, 2, 'reculer vite (−VR)')}${et(30, 236, 3, 'avancer lentement (+VL)')}${et(30, 298, 4, 'compteur := 0')}${et(30, 360, 5, 'axe prêt')}
+  ${tr(45, 72, TR2[0])}${tr(290, 72, TR2[1])}${tr(45, 134, TR2[2])}${tr(45, 218, TR2[3])}${tr(45, 280, TR2[4])}${FIL('M36 342 h18', null, 2.4)}${TXT(59, 346, 'compteur = 0', 'var(--fg)', 'start', 12.5)}</svg>`;
+}
+function cible2(th, I) {
+  const X = 150, Y = 150, R = 92, a = (th - 90) * D2R, p = (r, b) => [X + r * Math.cos(b), Y + r * Math.sin(b)], q = (r, b) => p(r, b).map(v => v.toFixed(1)).join(' ');
+  /* la cible est liée à la lyre : elle couvre le capteur (fixe, en haut) quand th > 0 */
+  return `<svg viewBox="0 0 320 290" role="img" aria-label="Cible métallique et capteur inductif vus de dessus"><circle cx="${X}" cy="${Y}" r="${R - 34}" style="fill:var(--panel2);stroke:${COL.lyr}" stroke-width="2"/><path d="M${q(R, a - Math.PI)} A${R} ${R} 0 0 1 ${q(R, a)} L${q(R - 22, a)} A${R - 22} ${R - 22} 0 0 0 ${q(R - 22, a - Math.PI)} Z" fill="${COL.con}" fill-opacity=".55" stroke="${COL.con}"/>${FIL(`M${X} ${Y} L${q(R - 34, a)}`, COL.lyr, 4)}
+  <rect x="${X - 8}" y="18" width="16" height="34" rx="3" fill="${COL.cap}"/><circle cx="${X}" cy="12" r="6" style="stroke:var(--fg)" fill="${I ? '#ff3b1f' : '#777777'}"/>${TXT(X + 16, 26, 'capteur inductif', COL.cap)}${TXT(X + 16, 42, 'I = ' + I, 'var(--fg)', 'start', 13)}${TXT(X, 268, 'θ réel = ' + fm(th, 2) + '°', 'var(--fg)', 'middle', 13)}${TXT(X, 285, 'rouge : cible métallique liée à la lyre', null, 'middle', 11.5)}</svg>`;
+}
+function initPasS(s, dt, v, simple) { const X = s.X, n = Math.max(1, Math.round(dt / 0.001)); for (let k = 0; k < n && s.X < 5; k++) { const a = s.X; initPas(s, 0.001, v); if (simple && a < 3 && s.X !== a && s.X < 4) s.X = 4; } return X !== s.X; }
+function mount2(root) {
+  root.append(h('h2', null, 'Initialiser un axe : grafcet, capteur inductif et codeur'),
+    h('p', null, 'Un codeur incrémental compte des déplacements, il ne donne pas d’angle absolu. À chaque mise sous tension, l’axe doit donc retrouver une origine. Une cible métallique liée à la lyre couvre le capteur inductif sur la moitié de la course : I vaut 1 si θ est positif, 0 sinon.'),
+    h('p', { class: 'small' }, 'Ce cycle est une proposition cohérente avec les capteurs cités par le candidat ; le grafcet du sujet n’est pas publié. Notation : /I se lit « NON I », dcy est l’ordre de départ.'));
+  const g = h('div', { class: 'pbox' }), d = h('div', { class: 'pbox' }), sel = h('div', { class: 'opts' }), mq = h('div', { class: 'verdict', id: 'm2q' }), tab = h('div'), pl = h('div'), msg = h('div', { class: 'verdict', id: 'm2' });
+  const s0 = () => { S2.sim = initDebut(S2.x0); S2.tr = { t: [], th: [], I: [] }; };
+  const vues = () => { g.innerHTML = grafcet(S2.sim.X); d.innerHTML = cible2(S2.sim.th, S2.sim.I); };
+  const tracer = () => { pl.innerHTML = ''; if (S2.tr.t.length > 2) pl.append(plot({ title: 'Angle réel pendant l’initialisation', xl: 'temps (s)', yl: '°', h: 210, series: [{ x: S2.tr.t, y: S2.tr.th, c: 'var(--c1)', l: 'θ (°)' }, { x: S2.tr.t, y: S2.tr.I.map(v => v * 20), c: 'var(--c2)', l: '20 × I' }] })); };
+  const db = () => { sel.innerHTML = ''; TR2.forEach(t => sel.append(choix(t[2], RE2.map(r => [r, r === '?' ? 'à choisir' : r]), S2.c[t[0]] || '?', v => { S2.c[t[0]] = v; S2.vu = false; db(); vues(); }))); const n = TR2.filter(t => S2.c[t[0]] === t[1]).length; setMsg('#m2q', !S2.vu ? 'Choisissez les cinq réceptivités, puis vérifiez.' : n === 5 ? 'Grafcet exact. Les deux réceptivités qui suivent l’étape 0 s’excluent : une seule branche peut démarrer.' : n + ' réceptivité(s) juste(s) sur 5. Demandez-vous ce que voit le capteur à la fin de chaque mouvement.', !S2.vu ? '' : n === 5 ? 'yes' : 'no'); };
+  const table = () => { tab.innerHTML = ''; if (!S2.runs.length) return; const m = S2.runs.map(r => r.err), et = Math.max(...m) - Math.min(...m); tab.append(tableau(['Départ', 'VR', 'VL', 'Cycle', 'Durée', 'θ réel à la remise à zéro'], S2.runs.map(r => [fm(r.x0, 0) + '°', r.vr + ' °/s', r.simple ? '—' : r.vl + ' °/s', r.simple ? 'un seul front' : 'complet', fm(r.t, 2) + ' s', fm(r.err, 3) + '°'])));
+    setMsg('#m2', S2.runs.length < 3 ? 'Lancez au moins trois essais depuis des départs différents, des deux côtés de zéro.' : 'Dispersion de l’origine : ' + fm(et, 3) + '°. ' + (et > 0.3 ? 'Trop grande : l’origine dépend du départ. Comparez les cycles et les vitesses utilisés.' : 'L’origine est répétable. Le décalage commun, dû à l’hystérésis et au temps de lecture, se corrige par une constante.'), S2.runs.length < 3 ? '' : et > 0.3 ? 'no' : 'yes'); };
+  const finir = () => { S2.runs.push({ x0: S2.x0, vr: S2.vr, vl: S2.vl, simple: S2.simple, t: S2.sim.t, err: S2.sim.err }); if (S2.runs.length > 10) S2.runs.shift(); table(); tracer(); };
+  const pas = dt => { initPasS(S2.sim, dt, { rapide: S2.vr, lente: S2.vl }, S2.simple); S2.tr.t.push(S2.sim.t); S2.tr.th.push(S2.sim.th); S2.tr.I.push(S2.sim.I); };
+  let last = 0, id = 0; const boucleA = tm => { if (!g.isConnected || S2.sim.X === 5 || S2.sim.X === 0) return; pas(Math.min(0.05, Math.max(0.001, (tm - last) / 1000))); last = tm; vues(); if (S2.sim.X === 5) finir(); else id = requestAnimationFrame(boucleA); };
+  const lancer = anim => { cancelAnimationFrame(id); s0(); pl.innerHTML = ''; S2.sim.X = S2.sim.I ? 2 : 1; if (anim) { last = performance.now(); id = requestAnimationFrame(boucleA); } else { while (S2.sim.X < 5 && S2.sim.t < 90) pas(0.01); vues(); finir(); } };
+  if (!S2.sim || S2.sim.X < 5) s0();
+  root.append(h('div', { class: 'twocol' }, g, d), h('h3', null, 'Complétez les réceptivités'), sel, h('div', { class: 'files' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { S2.vu = true; db(); vues(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { TR2.forEach(t => { S2.c[t[0]] = t[1]; }); S2.vu = true; db(); vues(); } }, 'Voir la solution')), mq,
+    h('h3', null, 'Lancez le cycle'), h('div', { class: 'opts' }, sld('Angle de départ (inconnu de la carte)', -150, 150, 5, S2.x0, v => v + ' °', v => { S2.x0 = v; cancelAnimationFrame(id); s0(); vues(); }), sld('Vitesse rapide VR', 10, 90, 5, S2.vr, v => v + ' °/s', v => { S2.vr = v; }), sld('Vitesse lente VL', 1, 40, 1, S2.vl, v => v + ' °/s', v => { S2.vl = v; }), chk('Cycle simplifié : remise à zéro au premier front', S2.simple, v => { S2.simple = v; }), h('button', { class: 'btn pri', type: 'button', onclick: () => lancer(true) }, 'Lancer'), h('button', { class: 'btn', type: 'button', onclick: () => lancer(false) }, 'Résultat immédiat'), h('button', { class: 'btn', type: 'button', onclick: () => { S2.runs = []; table(); setMsg('#m2', 'Lancez au moins trois essais depuis des départs différents, des deux côtés de zéro.'); } }, 'Effacer les essais')), msg, tab, pl);
+  vues(); db(); table(); if (!S2.runs.length) setMsg('#m2', 'Lancez au moins trois essais depuis des départs différents, des deux côtés de zéro.'); tracer();
+}
+WORKSHOPS.push({ id: 's2', title: 'Initialisation', hint: 'Complétez le grafcet, lancez le cycle, puis comparez les origines trouvées.', mount: mount2, reset: () => { Object.assign(S2, { x0: -60, vr: 40, vl: 5, simple: false, runs: [], c: {}, vu: false, sim: null }); } });
+
+/* ================= Atelier 3 : codeur ================= */
+const S3 = { lv: [null, null, null, null], vu: false, mul: 4, v: 60, rep: '' };
+function mount3(root) {
+  root.append(h('h2', null, 'Codeur incrémental : compter et trouver le sens'),
+    h('p', null, 'Deux voies A et B, décalées d’un quart de période, sortent du codeur. Le sens direct (SD) fait monter le compteur, le sens indirect (SI) le fait descendre. À vous d’écrire SD et SI à partir de A et B.'));
+  const n = 900, t = [], ph = []; for (let k = 0; k <= n; k++) { const x = k / n; t.push(x * 10); ph.push(0.1 + 4.2 * Math.sin(Math.PI * Math.min(1, x / 0.72)) - (x > 0.72 ? 1.4 * Math.sin(Math.PI * (x - 0.72) / 0.56) : 0)); }
+  const sig = h('div'), sel = h('div', { class: 'opts' }), eq = h('div', { class: 'formula' }), cpt = h('div'), msg = h('div', { class: 'verdict', id: 'm3' }), st = h('div'), m3b = h('div', { class: 'verdict', id: 'm3b' });
+  const bar = (s, v) => (v == null ? '?' : v ? s : '/' + s);
+  const draw = () => {
+    const v = ph.map(voies), c = compte(ph, S3.lv, S3.mul), vrai = ph.map(p => Math.floor(p * S3.mul + 1e-9)), v0 = vrai[0], us = S3.mul === 4 ? [0, 1, 2, 3] : S3.mul === 2 ? [0, 1] : [0];
+    sig.innerHTML = ''; sig.append(plot({ title: 'Signaux pendant un aller-retour, voie B décalée vers le bas', xl: 'temps (ms)', yl: '', h: 170, yr: [0, 5.2], series: [{ x: t, y: v.map(q => 3.2 + 1.5 * q.A), c: 'var(--c1)', l: 'A' }, { x: t, y: v.map(q => 0.4 + 1.5 * q.B), c: 'var(--c2)', l: 'B' }] }));
+    const terme = (inv) => us.map(k => { const o = k < 2 ? 'B' : 'A', l = S3.lv[k]; return FRONTS[k][0] + '·' + bar(o, l == null ? null : inv ? 1 - l : l); }).join(' + '); eq.innerHTML = 'SD = ' + terme(false) + '<br>SI = ' + terme(true);
+    cpt.innerHTML = ''; cpt.append(plot({ title: 'Compteur obtenu avec vos équations', xl: 'temps (ms)', yl: 'points', h: 200, series: [{ x: t, y: vrai.map(q => q - v0), c: 'var(--c5)', l: 'angle réel (points)', dash: '4 4' }, { x: t, y: c, c: 'var(--c1)', l: 'compteur (points)' }] }));
+    const ok = us.every(k => S3.lv[k] === FRONTS[k][1]), nn = us.filter(k => S3.lv[k] == null).length; setMsg('#m3', nn ? 'Il reste ' + nn + ' niveau(x) à choisir.' : ok ? 'Exact : le compteur suit l’angle à l’aller comme au retour.' : 'Le compteur ne suit pas l’angle. Lisez le niveau de l’autre voie au moment de chaque front, pendant les premières millisecondes : l’axe avance.', nn ? '' : ok ? 'yes' : 'no');
+    const N = NR(P), res = 360 / (P.nf * S3.mul * N), wm = S3.v * D2R * N, f = wm / 2 / Math.PI * P.nf; st.innerHTML = ''; st.append(stats([['Points par tour moteur', String(P.nf * S3.mul)], ['Points par tour de lyre', Math.round(P.nf * S3.mul * N).toLocaleString('fr-FR')], ['Résolution sur l’axe', fm(res * 1000, 2) + '·10⁻³ °'], ['Déplacement de l’image à 5 m', fm(5000 * res * D2R, 2) + ' mm'], ['Vitesse du moteur', fm(wm * 30 / Math.PI, 0) + ' tr/min'], ['Fréquence d’une voie', fm(f / 1000, 1) + ' kHz'], ['Points en 5 ms', fm(f * S3.mul * 0.005, 0)]]));
+    setMsg('#m3b', 'La résolution du codeur est ' + fm(0.1 / res, 0) + ' fois plus fine que l’exigence de 0,1° choisie sur cette page. Le capteur ne limite donc pas la précision, s’il est bien avant la réduction. En revanche il ne voit ni le jeu du réducteur ni l’élasticité de la courroie.');
+  };
+  FRONTS.forEach((f, k) => sel.append(choix('Front ' + f[0] + ' en sens direct : ' + (k < 2 ? 'B' : 'A') + ' vaut', [['', 'à choisir'], [0, '0'], [1, '1']], S3.lv[k] == null ? '' : S3.lv[k], v => { S3.lv[k] = v === '' ? null : +v; draw(); })));
+  root.append(sig, h('h3', null, 'Vos équations logiques'), sel, h('div', { class: 'opts' }, choix('Fronts comptés', [[1, '↑A seulement (×1)'], [2, '↑A et ↓A (×2)'], [4, 'tous les fronts (×4)']], S3.mul, v => { S3.mul = +v; draw(); }), h('button', { class: 'btn', type: 'button', onclick: () => { S3.lv = FRONTS.map(f => f[1]); mountWs(); } }, 'Voir la solution')), eq, msg, cpt,
+    h('h3', null, 'Résolution sur l’axe'), h('div', { class: 'opts' }, sld('Vitesse de l’axe', 1, 200, 1, S3.v, v => v + ' °/s', v => { S3.v = v; later('d3', draw); })), st, m3b); draw();
+}
+WORKSHOPS.push({ id: 's3', title: 'Codeur et sens', hint: 'Écrivez SD et SI à partir des fronts de A et B, puis vérifiez avec le compteur.', mount: mount3, reset: () => { Object.assign(S3, { lv: [null, null, null, null], mul: 4, v: 60 }); } });
+/* ================= Atelier 4 : schéma-bloc, réduction et inertie équivalente ================= */
+const S4 = { c: {}, vu: false, rep: ['', '', ''], vr: false, ax: 'pan', tilt: 0, N: 115 };
+const lireNb = s => { s = String(s).replace(/\s/g, '').replace(',', '.'); const m = s.match(/^([\d.]+)\/([\d.]+)$/); return m ? m[1] / m[2] : parseFloat(s); };
+const AXES = [['pan', 'PAN'], ['tilt', 'TILT']], NOMA = { pan: 'PAN', tilt: 'TILT' };
+const FT4 = [['', '?'], ['Kc', 'Kcod'], ['Ka', 'Kcod·N·2π/360'], ['el', '1/(R + L·p)'], ['K', 'Ke'], ['Kn', '1/Ke'], ['me', '1/(fv + Jeq·p)'], ['in', '1/p'], ['de', 'p'], ['N', 'N'], ['1N', '1/N']];
+const BL4 = [['a', 34, 66, 'Ka', 'convertit la consigne en degrés vers des points'], ['b', 330, 66, 'el', 'tension d’induit → courant'], ['c', 448, 66, 'K', 'courant → couple moteur'], ['d', 598, 66, 'me', 'couple → vitesse du moteur'], ['e', 726, 66, 'in', 'vitesse → angle du moteur'], ['f', 824, 66, '1N', 'angle du moteur → angle de l’axe'], ['g', 480, 138, 'K', 'vitesse → force contre-électromotrice'], ['h', 420, 200, 'Kc', 'angle du moteur → points comptés']];
+function schemaB4() {
+  const som = (x, y, s) => `<circle cx="${x}" cy="${y}" r="11" style="fill:var(--bg);stroke:var(--fg)" stroke-width="1.6"/>${FIL(`M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x + 7} ${y - 7} L${x - 7} ${y + 7}`, 'var(--line)', 1)}${s.map(q => TXT(x + q[0], y + q[1], q[2], 'var(--fg)', 'middle', 14)).join('')}`, fl = (d, x, y, a) => FIL(d, 'var(--fg)', 1.6) + `<path d="${a === 'h' ? `M${x} ${y} l-7 -4 v8 Z` : a === 'g' ? `M${x} ${y} l7 -4 v8 Z` : a === 'b' ? `M${x} ${y} l-4 -7 h8 Z` : `M${x} ${y} l-4 7 h8 Z`}" style="fill:var(--fg)"/>`;
+  return `<svg viewBox="0 0 930 246" role="img" aria-label="Schéma-bloc de l’axe à compléter">${fl('M4 84 H34', 34, 84, 'h')}${fl('M114 84 H147', 147, 84, 'h')}${fl('M169 84 H186', 186, 84, 'h')}${fl('M248 84 H289', 289, 84, 'h')}${fl('M311 84 H330', 330, 84, 'h')}${fl('M414 84 H448', 448, 84, 'h')}${fl('M510 84 H555', 555, 84, 'h')}${fl('M577 84 H598', 598, 84, 'h')}${fl('M684 84 H726', 726, 84, 'h')}${fl('M782 84 H824', 824, 84, 'h')}${fl('M884 84 H924', 924, 84, 'h')}${fl('M566 34 V73', 566, 73, 'b')}
+  ${fl('M705 84 V156 H542', 542, 156, 'g')}${fl('M480 156 H300 V95', 300, 95, 'm')}${fl('M803 84 V218 H482', 482, 218, 'g')}${fl('M420 218 H158 V95', 158, 95, 'm')}
+  ${som(158, 84, [[-17, -6, '+'], [13, 23, '−']])}${som(300, 84, [[-17, -6, '+'], [13, 23, '−']])}${som(566, 84, [[-17, -6, '+'], [13, -13, '−']])}<rect x="186" y="66" width="62" height="36" rx="5" style="fill:var(--panel2);stroke:var(--info)" stroke-width="1.8"/>${TXT(217, 82, 'correcteur', 'var(--fg)', 'middle', 11)}${TXT(217, 95, '+ hacheur', 'var(--fg)', 'middle', 11)}
+  ${BL4.map(b => { const v = S4.c[b[0]] || '', t = FT4.find(f => f[0] === v)[1], w = { a: 80, b: 84, d: 86, e: 56, f: 60 }[b[0]] || 62, ok = v === b[3], col = S4.vu ? (ok ? 'var(--ok)' : 'var(--bad)') : 'var(--energy)'; return `<rect x="${b[1]}" y="${b[2]}" width="${w}" height="36" rx="5" style="fill:var(--bg);stroke:${col}" stroke-width="2.2"/>${TXT(b[1] + w / 2, b[2] + 22, t, 'var(--fg)', 'middle', t.length > 10 ? 10.5 : 12.5)}${TXT(b[1] + 2, b[2] - 5, b[0].toUpperCase(), col, 'start', 12)}`; }).join('')}
+${TXT(6, 76, 'θc')}${TXT(258, 76, 'U')}${TXT(428, 76, 'I')}${TXT(520, 76, 'Cm')}${TXT(560, 26, 'Cr')}${TXT(690, 76, 'Ωm')}${TXT(790, 76, 'θm')}${TXT(900, 76, 'θ')}</svg>`;
+}
+
+function mount4(root) {
+  root.append(h('h2', null, 'Schéma-bloc d’un axe, réduction et inertie équivalente'),
+    h('p', null, 'Le jour de l’épreuve, un schéma-bloc était fourni et il fallait reconnaître chaque bloc : moteur, codeur, intégrateur, réduction 1/46 · 12/30. Placez les huit fonctions de transfert à partir des équations, conditions initiales nulles.'),
+    h('div', { class: 'formula' }, 'u = R·i + L·di/dt + e      e = Ke·ωm      Cm = Ke·i      Jeq·dωm/dt = Cm − fv·ωm − Cr'));
+  const fig = h('div', { class: 'pbox armbox' }), sel = h('div', { class: 'opts' });
+  const db = () => {
+    fig.innerHTML = schemaB4(); sel.innerHTML = ''; BL4.forEach(b => sel.append(choix(b[0].toUpperCase() + ' : ' + b[4], FT4, S4.c[b[0]] || '', v => { S4.c[b[0]] = v; S4.vu = false; db(); })));
+    const n = BL4.filter(b => S4.c[b[0]] === b[3]).length, r = BL4.filter(b => S4.c[b[0]]).length; setMsg('#m4', !S4.vu ? r + ' bloc(s) rempli(s) sur 8.' : n === 8 ? 'Schéma exact. Le codeur est ici sur l’arbre du moteur : la boucle se referme avant la réduction, et l’angle de l’axe est obtenu hors de la boucle.' : n + ' bloc(s) juste(s) sur 8. Vérifiez les unités à l’entrée et à la sortie des blocs entourés de rouge.', !S4.vu ? '' : n === 8 ? 'yes' : 'no');
+  };
+  root.append(fig, sel, h('div', { class: 'files' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { S4.vu = true; db(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { BL4.forEach(b => { S4.c[b[0]] = b[3]; }); S4.vu = true; db(); } }, 'Voir la solution'), h('button', { class: 'btn', type: 'button', onclick: () => { S4.c = {}; S4.vu = false; db(); } }, 'Vider')), h('div', { class: 'verdict', id: 'm4' })); db();
+  const rep = h('div'), n4 = ['Réducteur : ωsortie/ωmoteur', 'Poulies : ωaxe/ωsortie', 'Rapport global ωaxe/ωmoteur'];
+  const vf = () => {
+    rep.innerHTML = ''; rep.append(h('div', { class: 'opts' }, n4.map((l, i) => h('label', { class: 'fld' }, h('span', null, l), h('input', { type: 'text', value: S4.rep[i], placeholder: 'ex. 1/50', oninput: e => { S4.rep[i] = e.target.value; } }))), h('button', { class: 'btn pri', type: 'button', onclick: () => { S4.vr = true; vf(); } }, 'Vérifier')));
+    if (S4.vr) { const vr = [1 / P.r, P.Zm / P.Zr, 1 / NR(P)], ok = vr.map((v, i) => Math.abs(lireNb(S4.rep[i]) / v - 1) < 0.01); rep.append(h('div', { class: 'verdict ' + (ok.every(Boolean) ? 'yes' : 'warn') }, ok.every(Boolean) ? 'Exact : 1/' + fm(P.r, 0) + ' × ' + P.Zm + '/' + P.Zr + ' = 1/' + fm(NR(P), 0) + '.' : n4.map((l, i) => l.split(' :')[0] + (ok[i] ? ' : juste' : ' : à revoir')).join(' · ') + '. Rappel : pour une courroie crantée, ωsortie/ωentrée = Z petite/Z grande.')); }
+  }; vf();
+  root.append(h('h3', null, 'Rapport de réduction'), h('p', null, 'Le motoréducteur a un rapport 1/' + fm(P.r, 0) + '. Sa poulie de sortie a ' + P.Zm + ' dents, celle de l’axe en a ' + P.Zr + '.'), rep);
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm4j' });
+  const draw = () => {
+    const Ja = Jaxe(P, S4.ax, S4.tilt), jr = Ja / S4.N ** 2, J = P.Jm + jr, e5 = v => fm(v * 1e5, v * 1e5 < 0.1 ? 3 : 2) + '·10⁻⁵ kg·m²'; box.innerHTML = ''; st.innerHTML = '';
+    st.append(tableau(['Solide', 'Inertie autour de son axe', 'Vitesse / ωm', 'Inertie ramenée au moteur', 'Part'], [['Rotor du moteur', e5(P.Jm), '1', e5(P.Jm), fm(100 * P.Jm / J, 0) + ' %'], [S4.ax === 'pan' ? 'Lyre et vidéoprojecteur' : 'Vidéoprojecteur et cage', fm(Ja, 3) + ' kg·m²', '1/' + fm(S4.N, 0), e5(jr), fm(100 * jr / J, 0) + ' %'], ['Total Jeq', '', '', e5(J), '100 %']]), stats([['Constante de temps τ', fm(tauM(P, J) * 1000, 1) + ' ms'], ['Rapport réel', '1/' + fm(NR(P), 0)]]));
+    const X = Array.from({ length: 91 }, (_, k) => k); box.append(plot({ title: 'Jeq de l’axe PAN quand le vidéoprojecteur bascule', xn: 'TILT', xl: 'angle TILT (°)', yl: '10⁻⁵ kg·m²', h: 180, yr: [0, 1.25e5 * (P.Jm + (P.Jf + P.Jz) / S4.N ** 2)], series: [{ x: X, y: X.map(a => 1e5 * (P.Jm + Jaxe(P, 'pan', a) / S4.N ** 2)), c: 'var(--c1)', l: 'Jeq PAN (10⁻⁵ kg·m²)' }] }));
+    const v = 100 * (1 - Jeq(P, 'pan', 90) / Jeq(P, 'pan', 0)); setMsg('#m4j', S4.N < 40 ? 'Avec une faible réduction, la charge domine : Jeq dépend beaucoup de l’angle TILT et de la masse du vidéoprojecteur. Un seul réglage de correcteur ne conviendrait plus.' : 'Jeq est l’inertie que le moteur « voit ». La charge y est divisée par N². Avec 1/' + fm(NR(P), 0) + ', basculer le vidéoprojecteur de 90° ne change Jeq que de ' + fm(v, 0) + ' % : on peut garder un modèle à coefficients constants.', S4.N < 40 ? 'warn' : 'yes');
+  };
+  root.append(h('h3', null, 'Le sens de Jeq'), h('div', { class: 'formula' }, 'Ec = ½·Jm·ωm² + ½·Jaxe·(ωm/N)² = ½·Jeq·ωm²   ⇒   Jeq = Jm + Jaxe/N²'), h('div', { class: 'opts' }, choix('Axe', AXES, S4.ax, v => { S4.ax = v; draw(); }), sld('Angle TILT', 0, 90, 1, S4.tilt, v => v + ' °', v => { S4.tilt = v; later('d4', draw); }), sld('Réduction imaginée', 5, 200, 5, S4.N, v => '1/' + v, v => { S4.N = v; later('d4', draw); })), st, msg, box); draw();
+}
+WORKSHOPS.push({ id: 's4', title: 'Schéma-bloc et Jeq', hint: 'Identifiez les blocs, calculez la réduction, puis donnez le sens de Jeq.', mount: mount4, reset: () => { Object.assign(S4, { c: {}, vu: false, rep: ['', '', ''], vr: false, ax: 'pan', tilt: 0, N: 115 }); } });
+
+/* ================= Atelier 5 : identification du moteur ================= */
+const S5 = { ax: 'pan', U: 12, bruit: true, i0: 3, ifi: 1, wf: 150, tau: 0.06, mod: true, vu: false };
+function mount5(root) {
+  root.append(h('h2', null, 'Identifier le moteur avec les valeurs initiale et finale'),
+    h('p', null, 'On applique un échelon de tension U à l’axe en boucle ouverte. En négligeant l’inductance L, le modèle devient du premier ordre et quatre lectures suffisent pour trouver R, Ke et Jeq.'),
+    h('div', { class: 'formula', html: 'Ωm/U = K0/(1 + τ·p)     avec K0 ≈ 1/Ke et τ ≈ R·Jeq/Ke²<br>ωm(0⁺) = 0     i(0⁺) = U/R     ωm(∞) = K0·U' }));
+  const bx = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm5' }), tab = h('div'); let e = null, z = null;
+  const lire = () => identifie(S5.U, S5);
+  const draw = () => {
+    const J = Jeq(P, S5.ax, 0), g = Math.round(S5.U * 7) + (S5.ax === 'pan' ? 0 : 50); e = essaiU(P, J, S5.U, S5.bruit, g, 0.25); z = essaiU(P, J, S5.U, S5.bruit, g + 1, 0.012); const q = lire(), pente = S5.wf / S5.tau, mw = t => S5.wf * (1 - Math.exp(-t / S5.tau)), mi = t => S5.ifi + (S5.i0 - S5.ifi) * Math.exp(-t / S5.tau); bx.innerHTML = ''; st.innerHTML = '';
+    bx.append(plot({ title: 'Vitesse du moteur', xl: 'temps (s)', yl: 'rad/s', yr: [0, 1.2 * Math.max(...e.w)], hl: [{ y: S5.wf, l: 'votre ωm(∞)' }], series: [{ x: e.t, y: e.w, c: 'var(--c1)', l: 'relevé (rad/s)' }, { x: [0, 1.15 * Math.max(...e.w) / pente], y: [0, 1.15 * Math.max(...e.w)], c: 'var(--c3)', l: 'votre tangente à l’origine', dash: '2 3', w: 1.5 }].concat(S5.mod ? [{ x: e.t, y: e.t.map(mw), c: 'var(--c2)', l: 'premier ordre', dash: '6 4' }] : []) }));
+    const iy = [0, 1.15 * Math.max(...e.i, S5.i0)], ip = (o, t, xu, k) => plot({ title: t, xl: xu, yl: 'A', h: 200, yr: iy, series: [{ x: o.t.map(v => v * k), y: o.i, c: 'var(--c1)', l: 'relevé (A)' }].concat(S5.mod ? [{ x: o.t.map(v => v * k), y: o.t.map(mi), c: 'var(--c2)', l: 'premier ordre', dash: '6 4' }] : []) });
+    bx.append(h('div', { class: 'twocol' }, ip(e, 'Courant', 'temps (s)', 1), ip(z, 'Courant, zoom sur 12 ms', 'temps (ms)', 1000)));
+    st.append(stats([['R = U/i(0⁺)', fm(q.R, 2) + ' Ω'], ['Ke = (U − R·i(∞))/ωm(∞)', fm(q.K * 1000, 1) + '·10⁻³ V·s/rad'], ['Jeq = τ·Ke²/R', fm(q.J * 1e5, 2) + '·10⁻⁵ kg·m²'], ['Couple de frottement Ke·i(∞)', fm(q.C * 1000, 1) + ' mN·m']]));
+    tab.innerHTML = ''; if (S5.vu) { const l = [['R', q.R, P.R, 'Ω', 1, 2], ['Ke', q.K, P.K, '·10⁻³ V·s/rad', 1000, 1], ['Jeq', q.J, J, '·10⁻⁵ kg·m²', 1e5, 2]], er = l.map(v => 100 * (v[1] / v[2] - 1)); tab.append(tableau(['Paramètre', 'Votre valeur', 'Jumeau', 'Écart'], l.map((v, k) => [v[0], fm(v[1] * v[4], v[5]) + ' ' + v[3], fm(v[2] * v[4], v[5]) + ' ' + v[3], fm(er[k], 0) + ' %'])));
+      const ok = er.every(v => Math.abs(v) < 10); setMsg('#m5', ok ? 'Identification réussie : les trois paramètres sont à moins de 10 %. Le modèle du premier ordre se superpose au relevé, sauf pendant les premières millisecondes du courant.' : 'Un paramètre s’écarte de plus de 10 %. Commencez par R : le courant du modèle à t = 0⁺ doit prolonger la décroissance du relevé, pas passer par son maximum.', ok ? 'yes' : 'no'); }
+    else setMsg('#m5', 'Réglez les quatre lectures pour que le modèle recouvre le relevé, puis vérifiez.');
+  };
+  const go = k => v => { S5[k] = v; S5.vu = false; later('d5', draw); };
+  root.append(h('div', { class: 'opts' }, choix('Axe', AXES, S5.ax, v => { S5.ax = v; S5.vu = false; draw(); }), sld('Échelon U', 4, 24, 1, S5.U, v => v + ' V', go('U')), chk('Bruit de mesure', S5.bruit, go('bruit')), chk('Afficher le modèle', S5.mod, v => { S5.mod = v; draw(); })), h('h3', null, 'Vos lectures'),
+    h('div', { class: 'opts' }, sld('i(0⁺)', 0.5, 16, 0.1, S5.i0, v => fm(v, 1) + ' A', go('i0')), sld('i(∞)', 0, 3, 0.02, S5.ifi, v => fm(v, 2) + ' A', go('ifi')), sld('ωm(∞)', 20, 500, 1, S5.wf, v => v + ' rad/s', go('wf')), sld('τ (tangente)', 0.005, 0.12, 0.001, S5.tau, v => fm(v * 1000, 0) + ' ms', go('tau')), h('button', { class: 'btn pri', type: 'button', onclick: () => { S5.vu = true; draw(); } }, 'Vérifier'), csvBtn(() => lignes('t_s;w_rad_s;i_A', e.t, e.w, e.i), 'Copier l’essai (CSV)')), msg, st, tab, bx,
+    h('p', { class: 'small' }, 'Avec L, le courant réel part de 0 : la valeur i(0⁺) = U/R est celle du modèle sans inductance. On la lit en prolongeant la décroissance jusqu’à t = 0. Ici L/R vaut ' + fm(P.L / P.R * 1000, 1) + ' ms, très inférieur à τ.')); draw();
+}
+WORKSHOPS.push({ id: 's5', title: 'Identifier le moteur', hint: 'Lisez i(0⁺), i(∞), ωm(∞) et τ, puis déduisez R, Ke et Jeq.', mount: mount5, reset: () => { Object.assign(S5, { ax: 'pan', U: 12, bruit: true, i0: 3, ifi: 1, wf: 150, tau: 0.06, mod: true, vu: false }); } });
+
+/* ================= Atelier 6 : asservissement ================= */
+const S6 = { ax: 'pan', sig: 'trap', c: 5, D: 90, V: 60, A: 120, Kp: 2, i: false, Ti: 0.5, aw: true, meas: '' };
+const CDC = { em: 2, ef: 0.1, pm: 45, T: 2.5 };
+function parseMeas(txt) {
+  const x = [], y = []; txt.split(/\r?\n/).forEach(l => { l = l.trim(); if (!l) return; const p = /[;\t]/.test(l) ? l.replace(/,/g, '.').split(/[;\t]/) : l.split(','); const a = parseFloat(p[0]), b = parseFloat(p[1]); if (isFinite(a) && isFinite(b)) { x.push(a); y.push(b); } });
+  return x.length > 1 ? { x, y } : null;
+}
+function mount6(root) {
+  root.append(h('h2', null, 'Suivre un trapèze : du proportionnel au PI'),
+    h('p', null, 'La consigne d’angle suit un trapèze de vitesse. Pendant le palier, c’est une rampe : la boucle doit la suivre sans retard excessif. La boucle ouverte contient déjà un intégrateur, entre la vitesse et l’angle. Est-ce suffisant ?'));
+  const box = h('div'), st = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm6' }), cde = h('div', { class: 'opts' });
+  const draw = () => {
+    const c = { ax: S6.ax, Kp: S6.Kp, Ti: S6.i ? S6.Ti : 0, aw: S6.aw }, J = Jeq(P, S6.ax, 0), m = margins(P, J, c), tr = trapeze(S6.D, S6.V, S6.A), rt = boucle(P, { ...c, T: tr.T + 1, ref: tr.pos }), bt = bilan(rt, S6.D, tr.T), re = S6.sig === 'ech' ? boucle(P, { ...c, T: 1.6, ref: t => (t < 0.1 ? 0 : S6.c) }) : null, be = re && bilan(re, S6.c, 0.1), r = re || rt, me = parseMeas(S6.meas); box.innerHTML = ''; st.innerHTML = ''; tab.innerHTML = '';
+    box.append(plot({ title: (re ? 'Échelon de ' + S6.c + '°' : 'Trapèze de ' + S6.D + '°') + ', axe ' + NOMA[S6.ax], xl: 'temps (s)', yl: '°', series: [{ x: r.t, y: r.ref, c: 'var(--c5)', l: 'consigne (°)', dash: '4 4' }, { x: r.t, y: r.th, c: 'var(--c1)', l: 'jumeau (°)' }].concat(me ? [{ x: me.x, y: me.y, c: 'var(--c3)', l: 'mesure importée' }] : []) }), plot({ title: 'Écart de position', xl: 'temps (s)', yl: '°', h: 190, series: [{ x: r.t, y: r.e, c: 'var(--c2)', l: 'écart (°)' }], hl: re ? [] : [{ y: CDC.em, l: 'exigence' }] }), plot({ title: 'Tension du moteur', xl: 'temps (s)', yl: 'V', h: 170, yr: [-P.U * 1.1, P.U * 1.1], series: [{ x: r.t, y: r.u, c: 'var(--c3)', l: 'tension (V)' }] }));
+    box.append(h('div', { class: 'twocol' }, plot({ title: 'Boucle ouverte : gain', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: 'dB', yr: [-60, 60], series: [{ x: WS, y: m.b.map(b => 20 * Math.log10(b.mag)), c: 'var(--c1)', l: 'gain (dB)' }], hl: [{ y: 0, l: '0 dB' }] }), plot({ title: 'Boucle ouverte : phase', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: '°', yr: [-270, 0], series: [{ x: WS, y: m.b.map(b => b.ph), c: 'var(--c4)', l: 'phase (°)' }], hl: [{ y: -180, l: '−180°' }] })));
+    st.append(stats([['Gain de vitesse Kd', fm(Kd(P), 2) + ' (°/s)/V'], ['Constante de temps', fm(tauM(P, J) * 1000, 0) + ' ms'], ['Pulsation de coupure', m.wc ? fm(m.wc, 1) + ' rad/s' : '—'], ['Traînage théorique V/(Kp·Kd)', S6.i ? '0' : fm(tr.v / S6.Kp / Kd(P), 2) + ' °'], ['Part du frottement sec R·Cr/(Ke·Kp)', S6.i ? 'annulée' : fm(seuil(P) / S6.Kp, 2) + ' °']].concat(be ? [['Dépassement de l’échelon', fm(be.D, 0) + ' %'], ['Temps de réponse à 5 %', be.ts == null ? 'non stabilisé' : fm(be.ts, 2) + ' s']] : [['Vitesse atteinte', fm(tr.v, 0) + ' °/s' + (tr.tri ? ' (triangle)' : '')]])));
+    const pm = m.pm, li = [['Écart maximal pendant le trapèze', '≤ ' + CDC.em + ' °', fm(bt.em, 2) + ' °', bt.em <= CDC.em], ['Écart une seconde après l’arrêt', '≤ ' + fm(CDC.ef, 1) + ' °', fm(Math.abs(bt.ef), 3) + ' °', Math.abs(bt.ef) <= CDC.ef], ['Marge de phase', '≥ ' + CDC.pm + ' °', pm == null ? '—' : fm(pm, 1) + ' °', pm != null && pm >= CDC.pm], ['Durée du trapèze pour ' + S6.D + '°', '≤ ' + fm(CDC.T, 1) + ' s', fm(tr.T, 2) + ' s', tr.T <= CDC.T]];
+    tab.append(h('h3', null, 'Cahier des charges'), h('p', { class: 'small' }, 'Seuils choisis pour l’entraînement : ceux de l’épreuve ne sont pas connus.'), tableau(['Critère', 'Exigence', 'Jumeau', 'Verdict'], li.map(l => [l[0], l[1], l[2], verdictTag(l[3])])));
+    const ko = li.filter(l => !l[3]).map(l => l[0].toLowerCase()); setMsg('#m6', (ko.length ? 'Critère non respecté : ' + ko.join(' ; ') + '. ' : 'Tous les critères sont respectés. ') + (r.sat ? 'La tension sature à ' + fm(P.U, 0) + ' V. ' : '') + (!S6.i ? 'Avec un correcteur proportionnel, il reste un traînage pendant le palier et un écart à l’arrêt, dû au frottement sec.' : 'La boucle ouverte contient deux intégrateurs : le traînage tend vers zéro pendant le palier, au prix d’un dépassement.'), ko.length ? 'no' : 'yes');
+  };
+  const go = k => v => { S6[k] = v; later('d6', draw); };
+  const regl = () => { cde.innerHTML = ''; cde.append(choix('Axe', AXES, S6.ax, v => { S6.ax = v; draw(); }), ...(S6.sig === 'trap' ? [sld('Déplacement', 10, 180, 5, S6.D, v => v + ' °', go('D')), sld('Vitesse V', 10, 180, 5, S6.V, v => v + ' °/s', go('V')), sld('Accélération A', 40, 600, 20, S6.A, v => v + ' °/s²', go('A'))] : [sld('Échelon', 1, 60, 1, S6.c, v => v + ' °', go('c'))]), sld('Kp', 0.2, 6, 0.1, S6.Kp, v => fm(v, 1) + ' V/°', go('Kp')), chk('Action intégrale', S6.i, go('i')), sld('Ti', 0.05, 2, 0.05, S6.Ti, v => fm(v, 2) + ' s', go('Ti')), chk('Arrêter l’intégration en saturation', S6.aw, go('aw'))); };
+  const ta = h('textarea', { rows: 3, placeholder: 't;angle (une ligne par point)', 'aria-label': 'Mesure à importer' }); ta.value = S6.meas; ta.addEventListener('input', () => { S6.meas = ta.value; later('d6', draw); });
+  root.append(h('div', { class: 'chips' }, [['trap', 'Trapèze de vitesse'], ['ech', 'Échelon']].map(s => h('button', { class: 'chip' + (S6.sig === s[0] ? ' on' : ''), type: 'button', onclick: ev => { S6.sig = s[0]; [...ev.currentTarget.parentNode.children].forEach(b => b.classList.toggle('on', b === ev.currentTarget)); regl(); draw(); } }, s[1]))), cde, st, tab, msg, box,
+    h('h3', null, 'Comparer à une mesure'), h('p', { class: 'small' }, 'Collez un relevé du vrai système : temps en s et angle en degrés, séparés par « ; ». Il s’ajoute au premier tracé.'), h('label', { class: 'fld' }, h('span', null, 'Mesure importée'), ta)); regl(); draw();
+}
+WORKSHOPS.push({ id: 's6', title: 'Trapèze et PI (PSI*)', hint: 'Réglez Kp, mesurez le traînage, puis ajoutez l’action intégrale sans perdre la stabilité.', mount: mount6, reset: () => { Object.assign(S6, { ax: 'pan', sig: 'trap', c: 5, D: 90, V: 60, A: 120, Kp: 2, i: false, Ti: 0.5, aw: true, meas: '' }); } });
+
+/* ================= Atelier 7 : conclure sur l'image ================= */
+const S7 = { D: 5, pan: 40, tilt: 15, V: 60, m: 6, reg: 'pi', chr: 0 };
+/* vidéoprojecteur d'une autre masse, mêmes dimensions : son inertie change dans le même rapport ; un quart de Jx vient de la cage */
+const charge = m => { const k = m / Q0.m; return Object.assign({}, P, { m, Jz: P.Jz * k, Jy: P.Jy * k, Jx: P.Jx * (0.25 + 0.75 * k) }); };
+function essai7(reg, m) {
+  const Q = charge(m), a = trapeze(S7.pan, S7.V, 120), b = trapeze(S7.tilt, S7.V, 120), T = Math.max(a.T, b.T) + 1, c = REG[reg], rp = boucle(Q, { ax: 'pan', tilt: S7.tilt / 2, T, ref: a.pos, ...c }), rt = boucle(Q, { ax: 'tilt', T, ref: b.pos, ...c });
+  const im = rp.t.map((_, k) => { const u = impact(S7.D, rp.th[k], rt.th[k]), v = impact(S7.D, rp.ref[k], rt.ref[k]); return { u, v, d: 100 * Math.hypot(u.x - v.x, u.y - v.y) }; }), n = im.length, fin = im.slice(-Math.ceil(n / 20)).reduce((s, q) => s + q.d, 0) / Math.ceil(n / 20);
+  return { rp, rt, im, T: Math.max(a.T, b.T), mx: Math.max(...im.map(q => q.d)), fin, em: Math.max(...rp.e.map(Math.abs), ...rt.e.map(Math.abs)), ef: Math.max(Math.abs(bilan(rp, S7.pan, a.T).ef), Math.abs(bilan(rt, S7.tilt, b.T).ef)) };
+}
+function mount7(root) {
+  root.append(h('h2', null, 'Conclure : où tombe l’image sur l’écran ?'),
+    h('p', null, 'Le cahier des charges porte sur des angles, le spectateur voit une image. Les deux axes partent ensemble ; on calcule le point visé sur un écran plan et son écart au point demandé, avec les deux correcteurs.'));
+  const box = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm7' });
+  const draw = () => {
+    const R = { p: essai7('p', S7.m), pi: essai7('pi', S7.m) }, r = R[S7.reg], px = S7.D * 2 * OUV[0] * 100 / 1280, t = r.rp.t; box.innerHTML = ''; tab.innerHTML = '';
+    tab.append(tableau(['Critère', 'P, Kp = 2 V/°', 'PI, Kp = 1,8 V/° et Ti = 0,3 s'], [['Écart angulaire maximal', 'em', 2], ['Écart angulaire une seconde après l’arrêt', 'ef', 3], ['Écart maximal de l’image', 'mx', 1], ['Écart final de l’image', 'fin', 2]].map(l => [l[0]].concat(['p', 'pi'].map(k => fm(R[k][l[1]], l[2]) + (l[1][0] === 'e' ? ' °' : ' cm')))).concat([['Marge de phase de l’axe PAN'].concat(['p', 'pi'].map(k => { const Q = charge(S7.m); return fm(margins(Q, Jeq(Q, 'pan', S7.tilt / 2), REG[k]).pm, 1) + ' °'; }))])));
+    tab.append(stats([['Largeur de l’image', fm(S7.D * 2 * OUV[0], 1) + ' m'], ['Taille d’un pixel (1 280 par ligne)', fm(px * 10, 1) + ' mm'], ['Écart final, ' + (S7.reg === 'p' ? 'P' : 'PI'), fm(r.fin / px, 1) + ' pixel(s)'], ['Décalage pour 0,1°', fm(S7.D * 100 * Math.tan(0.1 * D2R), 1) + ' cm']]));
+    box.append(plot({ title: 'Écart de l’image pendant le mouvement', xl: 'temps (s)', yl: 'cm', h: 210, series: [{ x: R.p.rp.t, y: R.p.im.map(q => q.d), c: 'var(--c2)', l: 'P (cm)' }, { x: R.pi.rp.t, y: R.pi.im.map(q => q.d), c: 'var(--c1)', l: 'PI (cm)' }] }), plot({ title: 'Angles des deux axes, correcteur ' + (S7.reg === 'p' ? 'P' : 'PI'), xl: 'temps (s)', yl: '°', h: 210, series: [{ x: t, y: r.rp.ref, c: 'var(--c5)', l: 'consigne PAN (°)', dash: '4 4' }, { x: t, y: r.rp.th, c: 'var(--c1)', l: 'PAN (°)' }, { x: t, y: r.rt.ref, c: 'var(--c5)', l: 'consigne TILT (°)', dash: '2 3' }, { x: t, y: r.rt.th, c: 'var(--c4)', l: 'TILT (°)' }] }));
+    const Q = charge(S7.m), pm = margins(Q, Jeq(Q, 'pan', S7.tilt / 2), REG[S7.reg]).pm, ok = r.em <= CDC.em && r.ef <= CDC.ef && pm >= CDC.pm; setMsg('#m7', 'Avec le correcteur ' + (S7.reg === 'p' ? 'P' : 'PI') + ', l’écart maximal est de ' + fm(r.em, 2) + '°, l’écart final de ' + fm(r.ef, 3) + '° et la marge de phase de ' + fm(pm, 0) + '°. ' + (ok ? 'Le cahier des charges est respecté sur les deux axes.' : 'Le cahier des charges de l’atelier 6 n’est pas respecté.') + ' À ' + fm(S7.D, 0) + ' m, l’image s’arrête à ' + fm(r.fin, 2) + ' cm du point demandé.', ok ? 'yes' : 'no');
+  };
+  const go = k => v => { S7[k] = v; later('d7', draw); };
+  const ch = h('b', { class: 'mono' }, '3:00'), bC = h('button', { class: 'btn pri', type: 'button', onclick: () => { if (S7.chr) { clearInterval(S7.chr); S7.chr = 0; bC.textContent = 'Démarrer'; ch.textContent = '3:00'; return; } const t0 = Date.now(); bC.textContent = 'Arrêter'; S7.chr = setInterval(() => { const r = Math.max(0, 180 - Math.floor((Date.now() - t0) / 1000)); if (!ch.isConnected || !r) { clearInterval(S7.chr); S7.chr = 0; bC.textContent = 'Démarrer'; } ch.textContent = r ? Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') : 'Stop, c’est fini'; }, 250); } }, 'Démarrer');
+  root.append(h('div', { class: 'opts' }, sld('Distance de l’écran', 2, 20, 1, S7.D, v => v + ' m', go('D')), sld('Déplacement PAN', 5, 50, 1, S7.pan, v => v + ' °', go('pan')), sld('Déplacement TILT', 5, 40, 1, S7.tilt, v => v + ' °', go('tilt')), sld('Vitesse', 10, 120, 5, S7.V, v => v + ' °/s', go('V')), sld('Masse du vidéoprojecteur', 2, 25, 1, S7.m, v => v + ' kg', go('m')), choix('Correcteur détaillé', [['p', 'P'], ['pi', 'PI']], S7.reg, v => { S7.reg = v; draw(); })), msg, tab, box,
+    h('h3', null, 'Synthèse de trois minutes'), h('p', null, 'Répondez à la problématique à voix haute, sans notes : problème, démarche, deux courbes, réponse chiffrée, limite et amélioration. L’examinateur coupe à trois minutes.'), h('div', { class: 'opts' }, bC, ch)); draw();
+}
+WORKSHOPS.push({ id: 's7', title: 'Précision de l’image', hint: 'Passez des angles à l’écran, comparez P et PI, puis entraînez-vous à la synthèse.', mount: mount7, reset: () => { Object.assign(S7, { D: 5, pan: 40, tilt: 15, V: 60, m: 6, reg: 'pi' }); } });
+pret1();
+/* ---------- activités ---------- */
+const ACT = {
+  s1: {
+    title: 'Découvrir la lyre', level: 'Niveau 1 · Découvrir', time: '30 min', course: 'presentation',
+    goal: 'Décrire les deux axes, tracer les chaînes d’information et d’énergie, constater un premier écart.',
+    steps: [
+      'Observez le spectacle automatique. Quel mouvement de l’image produit chaque axe ? L’image se déforme-t-elle ?',
+      'Cachez la figure des chaînes d’information et d’énergie, puis tracez-les de mémoire. Comparez ensuite.',
+      'Regardez à travers les carters, puis choisissez « Transmission PAN ». Suivez la puissance du moteur jusqu’à la lyre. Quelle pièce tourne le plus vite ?',
+      'Passez à « Transmission TILT ». Ce moteur est-il fixe par rapport au sol ? Quelle conséquence pour les câbles ?',
+      'Pilotez les deux axes avec le correcteur proportionnel. Relevez l’écart pendant le mouvement, puis à l’arrêt.',
+      'Doublez la vitesse du trapèze. Comment évolue l’écart pendant le mouvement ? Et celui à l’arrêt ?',
+      'Passez au correcteur PI et refaites les mesures. Qu’est-ce qui change ?',
+      'Choisissez « Mise sous tension ». Pourquoi la lyre bouge-t-elle avant même de recevoir une consigne ?'
+    ],
+    defi: { q: 'L’axe PAN tourne à 60 °/s. Calculez la vitesse du moteur, puis la tension minimale qu’il lui faut, avec Ke = 0,05 V·s/rad, R = 2 Ω et un couple de frottement sec de 20 mN·m.',
+      a: 'ωaxe = 60 × π/180 = 1,047 rad/s, donc ωm = 115 × 1,047 = <b>120 rad/s</b>, soit 1 150 tr/min. Le courant vaut Cr/Ke = 0,4 A. U = R·i + Ke·ωm = 0,8 + 6,0 = <b>6,8 V</b>, un peu plus avec le frottement visqueux.' },
+    qcm: [
+      { q: 'Autour de quel axe tourne la lyre par rapport à l’embase ?', o: ['L’axe horizontal x (TILT)', 'L’axe vertical z (PAN)', 'L’axe optique', 'Aucun, elle est fixe'], a: 1, w: 'PAN est la rotation autour de z. TILT est la rotation du vidéoprojecteur autour de x, axe lié à la lyre.' },
+      { q: 'Quel est le modèle de liaison entre le vidéoprojecteur et la lyre ?', o: ['Une glissière', 'Un pivot', 'Une rotule', 'Un encastrement'], a: 1, w: 'Une seule rotation est possible, autour de l’axe TILT.' },
+      { q: 'Quel composant module l’énergie envoyée au moteur ?', o: ['Le codeur', 'Le hacheur', 'La courroie', 'Le capteur inductif'], a: 1, w: 'Le hacheur règle la tension moyenne par le rapport cyclique et permet d’inverser le sens.' },
+      { q: 'Pourquoi une transmission par courroie crantée plutôt que lisse ?', o: ['Elle est plus légère', 'Elle transmet sans glissement, donc garde le rapport exact', 'Elle ne s’use jamais', 'Elle supprime le moteur'], a: 1, w: 'Un glissement fausserait la relation entre l’angle du moteur, mesuré par le codeur, et l’angle de l’axe.' },
+      { q: 'Combien de mobilités utiles possède le mécanisme ?', o: ['1', '2', '3', '6'], a: 1, w: 'Une rotation par axe, commandée par un moteur chacune.' }
+    ]
+  },
+  s2: {
+    title: 'Retrouver l’origine', level: 'Niveau 1 · Découvrir', time: '30 min', course: 'initialisation',
+    goal: 'Justifier la phase d’initialisation et écrire son grafcet.',
+    steps: [
+      'Coupez mentalement l’alimentation et tournez la lyre à la main. Que contient le compteur au redémarrage ?',
+      'Que vaut I si l’axe démarre à − 60° ? à + 60° ? Dans quel sens faut-il partir dans chaque cas ?',
+      'Complétez les cinq réceptivités du grafcet, puis vérifiez.',
+      'Lancez le cycle depuis − 60°, + 60° et + 120°. Notez l’angle réel au moment de la remise à zéro.',
+      'Cochez le cycle simplifié et recommencez. Comparez la dispersion.',
+      'Revenez au cycle complet, puis montez VL à 40 °/s. Que devient l’origine ?',
+      'Expliquez le rôle de chaque précaution : approche finale toujours dans le même sens, approche finale lente.',
+      'Proposez un protocole pour mesurer la répétabilité de l’origine sur le vrai système.'
+    ],
+    defi: { q: 'Le capteur est lu toutes les 5 ms. Quelle erreur de lecture maximale cela ajoute-t-il à 40 °/s, puis à 5 °/s ?',
+      a: 'L’axe parcourt au plus V·Te entre deux lectures : 40 × 0,005 = <b>0,2°</b>, puis 5 × 0,005 = <b>0,025°</b>. L’approche lente rend cette erreur négligeable devant l’exigence de 0,1°. L’hystérésis du capteur ajoute un décalage constant, qui se corrige.' },
+    qcm: [
+      { q: 'Pourquoi faut-il une phase d’initialisation ?', o: ['Pour chauffer le moteur', 'Le codeur incrémental ne donne pas d’angle absolu à la mise sous tension', 'Pour tendre la courroie', 'Pour allumer la lampe'], a: 1, w: 'Il compte des déplacements à partir d’une origine qu’il faut retrouver.' },
+      { q: 'Que détecte un capteur inductif ?', o: ['La lumière', 'La présence d’un objet métallique proche, sans contact', 'La température', 'Tout objet, même en plastique'], a: 1, w: 'L’objet métallique perturbe le champ magnétique alternatif créé par la bobine du capteur.' },
+      { q: 'Pourquoi finir par une approche lente ?', o: ['Pour faire moins de bruit', 'Pour réduire l’erreur due au temps de lecture et au freinage', 'Pour économiser l’énergie', 'Pour user moins le capteur'], a: 1, w: 'L’angle parcouru entre deux lectures vaut V·Te : il diminue avec la vitesse.' },
+      { q: 'Pourquoi toujours aborder le bord de la cible dans le même sens ?', o: ['Le moteur ne tourne que dans un sens', 'L’hystérésis et le jeu donnent alors toujours le même décalage', 'Le grafcet l’interdit autrement', 'Pour gagner du temps'], a: 1, w: 'Un décalage constant se corrige. Un décalage qui change de signe selon le départ ne se corrige pas.' },
+      { q: 'Dans un grafcet, quand une transition est-elle franchie ?', o: ['Dès que la réceptivité est vraie', 'Quand l’étape précédente est active et la réceptivité vraie', 'Quand l’étape suivante est active', 'Après un temps fixe'], a: 1, w: 'Il faut les deux conditions. L’étape précédente est alors désactivée et la suivante activée.' }
+    ]
+  },
+  s3: {
+    title: 'Compter dans les deux sens', level: 'Niveau 2 · Comprendre', time: '30 min', course: 'codeur',
+    goal: 'Écrire les équations logiques du sens de rotation et calculer la résolution sur l’axe.',
+    steps: [
+      'Sur les signaux, repérez un front montant de A au début du mouvement, quand l’axe avance. Quel est le niveau de B ?',
+      'Faites de même pour ↓A, ↑B et ↓B. Remplissez les quatre niveaux.',
+      'Lisez l’équation de SI obtenue. Comment passe-t-on de SD à SI ?',
+      'Inversez volontairement un seul niveau. Que devient le compteur ?',
+      'Comparez le comptage ×1 et ×4 : que gagne-t-on, sans changer de codeur ?',
+      'Calculez la résolution sur l’axe avec 500 fentes, ×4 et une réduction de 115. Vérifiez avec la page.',
+      'Montez à 200 °/s. Quelle fréquence l’électronique doit-elle suivre ?',
+      'Citez deux avantages et deux inconvénients du codeur incrémental.'
+    ],
+    defi: { q: 'Écrivez SD et SI avec une seule information par instant : les niveaux actuels A et B, et le niveau précédent de A, noté A₀.',
+      a: 'Sur un front de A, on compare A et B juste après le front. En sens direct, A monte quand B = 0 et descend quand B = 1 : A et B sont différents. D’où SD = (A ⊕ A₀)·(A ⊕ B) et SI = (A ⊕ A₀)·/(A ⊕ B). C’est un comptage <b>×2</b>, réalisable avec une bascule qui mémorise A₀ et deux portes OU exclusif.' },
+    qcm: [
+      { q: 'Combien de points par tour donne un codeur de 500 fentes en comptant tous les fronts des deux voies ?', o: ['500', '1 000', '2 000', '4 000'], a: 2, w: '4 fronts par période, donc 4 × 500.' },
+      { q: 'À quoi sert la seconde voie, décalée d’un quart de période ?', o: ['À remplacer la première en cas de panne', 'À déterminer le sens de rotation', 'À mesurer le couple', 'À alimenter le codeur'], a: 1, w: 'L’ordre des fronts de A et B change avec le sens. Elle permet aussi de compter ×4.' },
+      { q: 'En sens direct, sur cette page, que vaut B lors d’un front montant de A ?', o: ['0', '1', 'cela dépend de la vitesse', 'B change au même instant'], a: 0, w: 'A est en avance d’un quart de période : quand A monte, B est encore à 0.' },
+      { q: 'Quelle est la résolution sur l’axe avec 2 000 points par tour moteur et une réduction 1/115 ?', o: ['0,18°', '0,016°', '0,0016°', '0,72°'], a: 2, w: '360/(2 000 × 115) = 0,00157°.' },
+      { q: 'Quel est l’inconvénient de placer le codeur sur le moteur ?', o: ['Sa résolution est mauvaise', 'Il ne voit ni le jeu ni l’élasticité de la transmission', 'Il ne peut pas donner le sens', 'Il doit être absolu'], a: 1, w: 'La boucle maîtrise l’angle du moteur. L’angle de l’axe peut s’en écarter un peu.' }
+    ]
+  },
+  s4: {
+    title: 'Lire le schéma-bloc', level: 'Niveau 2 · Comprendre', time: '40 min', course: 'modele',
+    goal: 'Reconnaître les blocs, calculer la réduction et donner le sens physique de Jeq.',
+    steps: [
+      'Passez les quatre équations du moteur dans le domaine de Laplace. Précisez l’hypothèse sur les conditions initiales.',
+      'Repérez les deux boucles du schéma : l’une est physique, l’autre est construite par l’électronique. Laquelle est laquelle ?',
+      'Remplissez les huit blocs, puis vérifiez.',
+      'Un bloc 1/p sépare ωm et θm. Que représente-t-il ?',
+      'Calculez le rapport de réduction à partir de 1/46 et 12/30.',
+      'Écrivez l’énergie cinétique de l’axe PAN et retrouvez Jeq.',
+      'Basculez TILT de 0 à 90°. Jeq de l’axe PAN varie-t-il beaucoup ? Recommencez avec une réduction de 1/10.',
+      'Concluez : peut-on garder un seul modèle pour toutes les positions ?'
+    ],
+    defi: { q: 'La courroie se détend et on remplace la poulie de 12 dents par une poulie de 15 dents. Quels blocs du schéma changent ? Que devient la vitesse maximale de l’axe ?',
+      a: 'N devient 46 × 30/15 = <b>92</b>. Changent : le bloc 1/N, le bloc d’entrée Kcod·N·2π/360, et Jeq, car Jaxe/N² augmente. La vitesse maximale de l’axe est multipliée par 115/92 = <b>1,25</b>, au prix d’une résolution moins fine et d’un couple disponible plus faible.' },
+    qcm: [
+      { q: 'Quel est le rapport ωaxe/ωmoteur ?', o: ['1/46', '1/18,4', '1/115', '1/138'], a: 2, w: '1/46 × 12/30 = 1/115.' },
+      { q: 'Quelle est la fonction de transfert entre la vitesse et l’angle du moteur ?', o: ['p', '1/p', '1/N', 'Kcod'], a: 1, w: 'L’angle est l’intégrale de la vitesse ; intégrer revient à diviser par p si les conditions initiales sont nulles.' },
+      { q: 'Que représente Jeq ?', o: ['L’inertie du seul rotor', 'L’inertie de tout ce qui bouge, ramenée à l’arbre du moteur', 'La masse du vidéoprojecteur', 'Le frottement ramené au moteur'], a: 1, w: 'Elle donne la même énergie cinétique que l’ensemble réel quand l’arbre tourne à ωm.' },
+      { q: 'Par quoi l’inertie de l’axe est-elle divisée pour être ramenée au moteur ?', o: ['Par N', 'Par N²', 'Par 2·N', 'Par rien'], a: 1, w: 'L’énergie cinétique fait intervenir le carré de la vitesse.' },
+      { q: 'La force contre-électromotrice crée une boucle. De quelle nature est-elle ?', o: ['Une boucle programmée dans la carte', 'Une boucle interne au moteur, d’origine physique', 'Une boucle de position', 'Une boucle due au codeur'], a: 1, w: 'Elle existe même sans asservissement : c’est la relation e = Ke·ωm.' }
+    ]
+  },
+  s5: {
+    title: 'Identifier le moteur', level: 'Niveau 2 · Comprendre', time: '40 min', course: 'identification',
+    goal: 'Trouver R, Ke et Jeq avec les théorèmes des valeurs initiale et finale.',
+    steps: [
+      'Justifiez que l’on néglige L : comparez L/R à la durée de la réponse en vitesse.',
+      'Écrivez Ωm/U sans L ni frottement sec. De quel ordre est-elle ?',
+      'Appliquez le théorème de la valeur initiale à la vitesse, puis au courant.',
+      'Réglez i(0⁺) : prolongez la décroissance du courant jusqu’à t = 0. Déduisez R.',
+      'Réglez i(∞) et ωm(∞) avec les paliers. Déduisez Ke.',
+      'Réglez τ avec la tangente à l’origine ou le temps à 63 %. Déduisez Jeq.',
+      'Vérifiez vos valeurs, puis recommencez avec l’axe TILT. Quel paramètre change ?',
+      'Où le modèle s’écarte-t-il du relevé ? Donnez la cause physique.'
+    ],
+    defi: { q: 'Le courant ne tend pas vers 0 en régime établi. Le modèle du premier ordre sans frottement est-il faux ? Comment utiliser i(∞) ?',
+      a: 'Sans frottement, le moteur n’aurait besoin d’aucun couple à vitesse constante et i(∞) serait nul. Le courant mesuré donne donc le <b>couple de frottement</b> : Cf = Ke·i(∞). Il faut en tenir compte pour calculer Ke = (U − R·i(∞))/ωm(∞). La forme du premier ordre reste valable, car un couple constant change la valeur finale mais pas la constante de temps.' },
+    qcm: [
+      { q: 'Avec L négligée, que vaut le courant juste après l’échelon ?', o: ['0', 'U/R', 'U/Ke', 'Cr/Ke'], a: 1, w: 'ωm(0⁺) = 0 car l’inertie empêche un saut de vitesse, donc e = 0 et i = U/R.' },
+      { q: 'Quelle est la formule du théorème de la valeur initiale ?', o: ['s(0⁺) = lim p·S(p) quand p tend vers l’infini', 's(0⁺) = lim p·S(p) quand p tend vers 0', 's(0⁺) = lim S(p) quand p tend vers 0', 's(0⁺) = S(1)'], a: 0, w: 'Quand p tend vers 0, on obtient la valeur finale, si elle existe.' },
+      { q: 'Pourquoi le courant réel ne saute-t-il pas à U/R ?', o: ['À cause du frottement sec', 'À cause de l’inductance du bobinage', 'À cause du codeur', 'À cause de la réduction'], a: 1, w: 'Le courant dans une inductance est continu. Il monte en quelques L/R.' },
+      { q: 'Sur une réponse du premier ordre, que vaut le temps de réponse à 5 % ?', o: ['τ', '2·τ', '3·τ', '10·τ'], a: 2, w: 'À 3·τ, la réponse atteint 95 % de sa valeur finale.' },
+      { q: 'Entre PAN et TILT, avec le même moteur, qu’est-ce qui change dans le modèle ?', o: ['La résistance', 'La constante de couple', 'L’inertie équivalente', 'L’inductance'], a: 2, w: 'La charge entraînée n’est pas la même, donc τ change aussi.' }
+    ]
+  },
+  s6: {
+    title: 'Corriger le traînage', level: 'Niveau 3 · PSI*', time: '50 min', course: 'asservissement',
+    goal: 'Prévoir l’erreur sur une rampe, puis régler un PI qui respecte le cahier des charges.',
+    steps: [
+      'Avec Kp = 2 V/°, relevez l’écart pendant le palier. Comparez avec V/(Kp·Kd) et avec la part du frottement sec.',
+      'Augmentez Kp jusqu’à respecter l’écart maximal. Que devient la marge de phase ?',
+      'Montrez qu’aucune valeur de Kp seule ne satisfait tous les critères sur l’axe PAN.',
+      'Ajoutez l’action intégrale avec Ti = 1 s, puis réduisez Ti. Observez le traînage, le dépassement et la marge.',
+      'Trouvez un couple (Kp, Ti) qui respecte les quatre critères. Vérifiez-le aussi sur TILT.',
+      'Passez à l’échelon. Pourquoi le dépassement est-il plus grand qu’avec le trapèze ?',
+      'Demandez un échelon de 60° avec Ti = 0,3 s, sans arrêt de l’intégration en saturation. Que se passe-t-il ?',
+      'Citez trois causes possibles d’un écart entre la mesure et la simulation.'
+    ],
+    defi: { q: 'Calculez l’écart de traînage pour V = 60 °/s et Kp = 2 V/°, avec Kd = 9,81 (°/s)/V, puis ajoutez l’effet du frottement sec (tension de seuil 0,8 V).',
+      a: 'Traînage linéaire : V/(Kp·Kd) = 60/(2 × 9,81) = <b>3,06°</b>. Le frottement sec demande 0,8 V de plus, soit 0,8/2 = 0,4°. Total : <b>3,46°</b>. Le jumeau donne 3,46° en fin de palier.' },
+    qcm: [
+      { q: 'La boucle ouverte avec correcteur proportionnel contient un intégrateur. Quelle est l’erreur pour une consigne en rampe, sans perturbation ?', o: ['Nulle', 'Constante et non nulle', 'Infinie', 'Oscillante'], a: 1, w: 'Classe 1 : erreur nulle pour un échelon, constante pour une rampe, égale à V/(Kp·Kd).' },
+      { q: 'Quel est l’effet de l’action intégrale sur le traînage ?', o: ['Il double', 'Il tend vers zéro', 'Il ne change pas', 'Il devient infini'], a: 1, w: 'La boucle ouverte devient de classe 2.' },
+      { q: 'Quel est l’inconvénient de l’action intégrale ?', o: ['Elle augmente l’erreur statique', 'Elle retire de la phase et peut dégrader la stabilité', 'Elle supprime la mesure', 'Elle use la courroie'], a: 1, w: 'Le PI apporte un déphasage négatif, d’autant plus gênant que 1/Ti est proche de la pulsation de coupure.' },
+      { q: 'Pourquoi reste-t-il un écart à l’arrêt avec le correcteur proportionnel ?', o: ['Le codeur est trop grossier', 'La tension produite par l’écart ne suffit plus à vaincre le frottement sec', 'La consigne est fausse', 'Le hacheur est saturé'], a: 1, w: 'Le moteur s’arrête dès que Kp·ε est inférieur à la tension de seuil R·Cr/Ke.' },
+      { q: 'Pourquoi préférer un trapèze à un échelon de position ?', o: ['Il est plus facile à dessiner', 'Il limite la vitesse et l’accélération demandées, donc la saturation et les à-coups', 'Il supprime le frottement', 'Il évite d’utiliser un codeur'], a: 1, w: 'Un échelon demande une vitesse infinie : la tension sature et la mécanique subit un choc.' }
+    ]
+  },
+  s7: {
+    title: 'Conclure et présenter', level: 'Niveau 3 · PSI*', time: '30 min', course: 'image',
+    goal: 'Traduire les écarts d’angle en écart d’image et répondre à la problématique en trois minutes.',
+    steps: [
+      'Calculez à la main le décalage de l’image pour 0,1° à 5 m, image face au vidéoprojecteur.',
+      'Comparez les deux correcteurs : écart maximal, puis écart final.',
+      'Exprimez l’écart final en pixels. Le spectateur le voit-il ?',
+      'Doublez la distance de l’écran. Quelles lignes du tableau changent ? Lesquelles ne changent pas ?',
+      'Augmentez la masse du vidéoprojecteur. Quel critère se dégrade en premier ? Pourquoi ?',
+      'L’origine trouvée à l’atelier 2 a un décalage constant. L’asservissement peut-il le corriger ?',
+      'Rédigez une phrase-bilan par atelier.',
+      'Lancez le chronomètre et faites votre synthèse à voix haute.'
+    ],
+    defi: { q: 'Deux vidéoprojecteurs sur deux lyres superposent leurs images à 10 m. On veut un décalage inférieur à 1 cm. Quel écart angulaire maximal faut-il par machine, si les erreurs s’ajoutent au pire ?',
+      a: 'Chaque machine a droit à 0,5 cm. L’angle vaut arctan(0,005/10) = <b>0,029°</b>. L’exigence de 0,1° choisie sur cette page ne suffit plus : il faut attendre plus longtemps après l’arrêt, mieux régler le PI, ou ajouter une mesure de l’image par caméra.' },
+    qcm: [
+      { q: 'À 5 m, quel décalage produit un écart de 0,1°, image face au vidéoprojecteur ?', o: ['0,9 mm', '8,7 mm', '8,7 cm', '50 cm'], a: 1, w: '5 × tan(0,1°) = 0,0087 m.' },
+      { q: 'Quel défaut l’asservissement de position ne peut-il pas corriger ?', o: ['Le frottement sec', 'Une mauvaise origine après l’initialisation', 'Un couple de pesanteur', 'Une variation de la tension d’alimentation'], a: 1, w: 'Le codeur mesure par rapport à l’origine : si elle est fausse, tout l’angle est décalé.' },
+      { q: 'Pourquoi une charge plus lourde réduit-elle la marge de phase ?', o: ['Le frottement visqueux disparaît', 'L’inertie équivalente augmente, donc la constante de temps aussi', 'Le codeur perd des points', 'La réduction change'], a: 1, w: 'τ = R·Jeq/Ke² augmente et retire de la phase à la pulsation de coupure.' },
+      { q: 'Quelle amélioration permettrait de corriger aussi le jeu et l’élasticité de la courroie ?', o: ['Un moteur plus puissant', 'Une mesure de l’angle après la transmission, ou de l’image par caméra', 'Un second capteur inductif sur le moteur', 'Une tension plus forte'], a: 1, w: 'Il faut mesurer la grandeur que l’on veut maîtriser, ou s’en rapprocher.' },
+      { q: 'Que doit contenir la conclusion de la synthèse ?', o: ['La liste de toutes les activités', 'Une réponse chiffrée à la problématique, comparée au cahier des charges', 'La notice du logiciel', 'Les excuses pour les questions non traitées'], a: 1, w: 'Trois minutes suffisent pour un problème, une démarche, deux courbes et une réponse.' }
+    ]
+  }
+};
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d|[=Σθ]/.test(o))) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
+
+/* ---------- cours ---------- */
+const COURSE = [];
+COURSE.push({ id: 'presentation', t: 'Le système et son contexte', h: `
+<p>Une lyre motorisée oriente un projecteur ou un vidéoprojecteur pendant un spectacle. « Yoke » est le mot anglais pour la pièce en U qui porte l’appareil. Un candidat a rencontré ce système à l’oral de TP de Centrale-Supélec, filière PSI.</p>
+<div class="retain"><b>Problématique.</b> Placer le vidéoprojecteur selon deux axes avec la précision du cahier des charges.</div>
+<h3>Architecture</h3>
+<table class="ctable"><tr><th>Solide</th><th>Rôle</th><th>Liaison</th></tr><tr><td>Embase 0</td><td>posée ou accrochée, porte le moteur PAN</td><td>bâti</td></tr><tr><td>Lyre 1</td><td>tourne en PAN, porte le moteur TILT</td><td>pivot d’axe z avec 0</td></tr><tr><td>Vidéoprojecteur 2</td><td>bascule en TILT</td><td>pivot d’axe x avec 1</td></tr></table>
+<p>La place des moteurs est reprise d’une lyre de scène documentée, l’iMove 5S. Elle reste à vérifier sur le Yoke.</p>
+<h3>Chaîne d’énergie d’un axe</h3>
+<p>Alimentation → hacheur → moteur à courant continu → réducteur 1/46 → poulies et courroie 12/30 → axe.</p>
+<h3>Chaîne d’information</h3>
+<p>Un codeur incrémental mesure les déplacements. Un capteur inductif donne l’origine. La carte calcule la consigne en trapèze, l’écart et la commande du hacheur.</p>
+<div class="retain"><b>À retenir.</b> Deux axes, deux moteurs, et deux capteurs par axe : l’un compte, l’autre donne l’origine.</div>` });
+COURSE.push({ id: 'initialisation', t: 'Initialisation et grafcet', h: `
+<h3>Pourquoi initialiser</h3>
+<p>À la mise sous tension, le compteur du codeur incrémental est quelconque. Si l’axe a bougé hors tension, l’information est perdue. Il faut une référence mécanique : le bord d’une cible métallique vu par un capteur inductif.</p>
+<h3>Capteur inductif</h3>
+<p>Une bobine crée un champ magnétique alternatif. Un objet métallique proche y fait naître des courants de Foucault, qui amortissent l’oscillation. L’électronique bascule la sortie. Le capteur ne touche pas la cible et supporte la poussière. Sa portée est de quelques millimètres, et il présente une hystérésis : il ne bascule pas au même endroit à l’aller et au retour.</p>
+<h3>Rappels de grafcet</h3>
+<ul><li>Une étape est active ou inactive ; elle porte des actions.</li><li>Une transition est franchie si l’étape précédente est active et si sa réceptivité est vraie.</li><li>Dans une sélection de séquence, les réceptivités doivent s’exclure : ici dcy·I et dcy·/I.</li></ul>
+<h3>Cycle proposé</h3>
+<ol><li>Si I = 0, avancer vite jusqu’à I = 1.</li><li>Reculer vite jusqu’à I = 0.</li><li>Avancer lentement jusqu’à I = 1.</li><li>Mettre le compteur à zéro.</li></ol>
+<p>Si I = 1 au départ, on commence directement par le recul. La dernière approche se fait donc toujours dans le même sens et à vitesse lente.</p>
+<div class="formula">erreur de lecture ≤ V·Te</div>
+<div class="retain"><b>À retenir.</b> Un décalage constant se corrige par une constante. Seule la dispersion compte.</div>` });
+COURSE.push({ id: 'codeur', t: 'Codeur incrémental', h: `
+<h3>Principe</h3>
+<p>Un disque à fentes tourne entre une source de lumière et deux récepteurs, décalés d’un quart de période. Les voies A et B sont des signaux logiques.</p>
+<table class="ctable"><tr><th>Front</th><th>Sens direct</th><th>Sens indirect</th></tr><tr><td>↑A</td><td>B = 0</td><td>B = 1</td></tr><tr><td>↓A</td><td>B = 1</td><td>B = 0</td></tr><tr><td>↑B</td><td>A = 1</td><td>A = 0</td></tr><tr><td>↓B</td><td>A = 0</td><td>A = 1</td></tr></table>
+<div class="formula">SD = ↑A·/B + ↓A·B + ↑B·A + ↓B·/A<br>SI = ↑A·B + ↓A·/B + ↑B·/A + ↓B·A</div>
+<p>Ces équations supposent que A est en avance sur B en sens direct. Avec la convention inverse, SD et SI s’échangent.</p>
+<h3>Résolution sur l’axe</h3>
+<div class="formula">Δθ = 360° / (4·n·N) = 360 / (4 × 500 × 115) = 0,00157°</div>
+<h3>Avantages et inconvénients</h3>
+<table class="ctable"><tr><th>Avantages</th><th>Inconvénients</th></tr><tr><td>simple, peu coûteux, sortie numérique</td><td>pas d’angle absolu, donc initialisation</td></tr><tr><td>bonne résolution, améliorée par la réduction</td><td>un point perdu décale toute la suite</td></tr><tr><td>donne aussi le sens et la vitesse</td><td>sur le moteur, il ignore le jeu de la transmission</td></tr></table>
+<div class="retain"><b>À retenir.</b> La résolution n’est pas la précision : l’origine, le jeu et l’asservissement comptent aussi.</div>` });
+COURSE.push({ id: 'modele', t: 'Schéma-bloc et inertie équivalente', h: `
+<h3>Équations du moteur</h3>
+<div class="formula">u = R·i + L·di/dt + e      e = Ke·ωm<br>Cm = Ke·i      Jeq·dωm/dt = Cm − fv·ωm − Cr</div>
+<h3>Domaine de Laplace, conditions initiales nulles</h3>
+<div class="formula">I = (U − E)/(R + L·p)      Ωm = (Cm − Cr)/(fv + Jeq·p)      θm = Ωm/p</div>
+<h3>Réduction</h3>
+<div class="formula">ωaxe/ωm = 1/46 × 12/30 = 1/115</div>
+<p>On note N = 115. Pour une courroie crantée, les deux poulies ont la même vitesse de défilement au primitif : Z1·ω1 = Z2·ω2, avec le même sens de rotation.</p>
+<h3>Inertie équivalente</h3>
+<div class="formula">Jeq = Jm + Jaxe/N²</div>
+<table class="ctable"><tr><th>Axe</th><th>Jaxe (estimé)</th><th>Jaxe/N²</th><th>Jeq</th><th>τ</th></tr><tr><td>PAN</td><td>0,35 kg·m²</td><td>2,65·10⁻⁵</td><td>4,65·10⁻⁵ kg·m²</td><td>37 ms</td></tr><tr><td>TILT</td><td>0,07 kg·m²</td><td>0,53·10⁻⁵</td><td>2,53·10⁻⁵ kg·m²</td><td>20 ms</td></tr></table>
+<p>L’inertie autour de PAN dépend de l’angle TILT, car le vidéoprojecteur n’a pas la même inertie autour de tous ses axes. La division par N² rend cet effet faible.</p>
+<div class="retain"><b>À retenir.</b> Jeq est l’inertie que voit le moteur. On la calcule par l’énergie cinétique.</div>` });
+COURSE.push({ id: 'identification', t: 'Valeurs initiale et finale', h: `
+<h3>Modèle du premier ordre</h3>
+<p>Avec L et Cr négligés :</p>
+<div class="formula">Ωm/U = K0/(1 + τ·p)<br>K0 = Ke/(Ke² + R·fv) ≈ 1/Ke      τ = R·Jeq/(Ke² + R·fv) ≈ R·Jeq/Ke²</div>
+<h3>Théorèmes</h3>
+<div class="formula">s(0⁺) = lim p·S(p), p → ∞<br>s(∞) = lim p·S(p), p → 0 (si la limite existe)</div>
+<h3>Application à un échelon U</h3>
+<div class="formula">Ωm(p) = K0·U/(p·(1 + τ·p))   ⇒   ωm(0⁺) = 0 et ωm(∞) = K0·U<br>I = (U − Ke·Ωm)/R   ⇒   i(0⁺) = U/R</div>
+<h3>Méthode</h3>
+<table class="ctable"><tr><th>Lecture</th><th>Paramètre</th></tr><tr><td>i(0⁺), par prolongement jusqu’à t = 0</td><td>R = U/i(0⁺)</td></tr><tr><td>i(∞) et ωm(∞)</td><td>Ke = (U − R·i(∞))/ωm(∞)</td></tr><tr><td>τ, tangente à l’origine ou 63 %</td><td>Jeq = τ·Ke²/R</td></tr></table>
+<p>Le courant réel part de 0, car l’inductance interdit un saut. Son maximum est un peu inférieur à U/R : lire ce maximum surestime R.</p>
+<div class="retain"><b>À retenir.</b> Négliger L se justifie en comparant L/R à τ : 0,5 ms contre 20 à 37 ms ici.</div>` });
+COURSE.push({ id: 'asservissement', t: 'Trapèze, traînage et PI', h: `
+<h3>Loi en trapèze</h3>
+<div class="formula">ta = V/A      D = V·(T − ta)      T = D/V + V/A</div>
+<p>Exemple : 90° à 60 °/s et 120 °/s² donnent T = 1,5 + 0,5 = 2 s. Si V²/A dépasse D, le palier disparaît et la loi devient triangulaire.</p>
+<h3>Boucle ouverte avec un correcteur proportionnel</h3>
+<div class="formula">FTBO = Kp·Kd/(p·(1 + τ·p))      Kd = (180/π)·K0/N = 9,81 (°/s)/V</div>
+<h3>Erreur de traînage</h3>
+<div class="formula">ε = V/(Kp·Kd) + R·Cr/(Ke·Kp)</div>
+<p>Le premier terme vient de la rampe, le second du frottement sec. À l’arrêt, le premier disparaît. L’axe s’immobilise avec un écart qui ne dépasse pas le second terme.</p>
+<h3>Correcteur PI</h3>
+<div class="formula">C(p) = Kp·(1 + 1/(Ti·p)) = Kp·(1 + Ti·p)/(Ti·p)</div>
+<p>La FTBO devient de classe 2 : l’erreur sur une rampe tend vers zéro. Le PI retire de la phase à la coupure :</p>
+<div class="formula">Mφ = 90° − arctan(τ·ωc) − arctan(1/(Ti·ωc)) − ωc·Te/2</div>
+<h3>Résultats du jumeau, axe PAN, 90° à 60 °/s</h3>
+<table class="ctable"><tr><th>Correcteur</th><th>Écart maximal</th><th>Écart 1 s après l’arrêt</th><th>Marge de phase</th></tr><tr><td>P, Kp = 2 V/°</td><td>3,56°</td><td>0,30°</td><td>56°</td></tr><tr><td>P, Kp = 4 V/°</td><td>1,81°</td><td>0,12°</td><td>41°</td></tr><tr><td>PI, Kp = 1,8 V/°, Ti = 0,3 s</td><td>1,88°</td><td>0,08°</td><td>46°</td></tr></table>
+<h3>Saturation</h3>
+<p>Quand la tension atteint 24 V, l’erreur continue d’alimenter l’intégrateur. Il faut arrêter l’intégration pendant la saturation, sinon le dépassement augmente.</p>
+<div class="retain"><b>À retenir.</b> Le PI annule le traînage, mais il se paie en marge de phase et en dépassement.</div>` });
+COURSE.push({ id: 'image', t: 'De l’angle à l’image', h: `
+<h3>Point visé sur un écran plan</h3>
+<p>L’écran est à la distance D, perpendiculaire à l’axe optique quand PAN et TILT sont nuls.</p>
+<div class="formula">x = D·tan(PAN)      y = D·tan(TILT)/cos(PAN)</div>
+<p>L’image se déforme en trapèze dès que le faisceau n’est plus perpendiculaire à l’écran.</p>
+<h3>Sensibilité</h3>
+<div class="formula">dx/dθ = D/cos²(PAN)</div>
+<p>Pour D = 5 m, 0,1° fait 8,7 mm au centre, et 1,7 fois plus à 40° de côté.</p>
+<h3>Bilan des sources d’écart</h3>
+<table class="ctable"><tr><th>Source</th><th>Corrigée par l’asservissement ?</th></tr><tr><td>traînage, frottement sec, pesanteur sur TILT</td><td>oui, avec l’action intégrale</td></tr><tr><td>décalage de l’origine</td><td>non : constante à étalonner</td></tr><tr><td>jeu du réducteur, élasticité de la courroie</td><td>non, si le codeur est sur le moteur</td></tr><tr><td>embase mal posée</td><td>non : elle fausse la consigne</td></tr></table>
+<div class="retain"><b>À retenir.</b> Un asservissement ne corrige que ce que son capteur mesure.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures et s’évalue à l’oral, avec une synthèse finale de trois minutes. Le candidat a relevé 22 activités ; les trois dernières, consacrées à la synthèse, demandaient 30 minutes. Voici les thèmes rapportés et les ateliers correspondants.</p>
+<table class="ctable"><tr><th>Thème</th><th>Travail demandé</th><th>Atelier</th></tr>
+<tr><td>Prise en main</td><td>écart de position pour une consigne en trapèze, sur les deux axes ; exigences du cahier des charges</td><td>1 et 6</td></tr>
+<tr><td>Initialisation</td><td>grafcet, capteur inductif et codeur, principe de chacun</td><td>2</td></tr>
+<tr><td>Structure</td><td>chaînes d’information et d’énergie, non données ; lien avec la démarche de l’ingénieur</td><td>1</td></tr>
+<tr><td>Codeur</td><td>principe, avantages, inconvénients, équations du sens à partir de A et B, résolution</td><td>3</td></tr>
+<tr><td>Modèle</td><td>schéma-bloc donné : identifier les blocs, sens de Jeq</td><td>4</td></tr>
+<tr><td>Identification</td><td>Ωm/U, passage au premier ordre, ωm(0⁺) et i(0⁺), calcul de Ke, R et Jeq</td><td>5</td></tr>
+<tr><td>Correcteur</td><td>PI donné : réponses à l’échelon et au trapèze, comparaison à la simulation</td><td>6</td></tr>
+<tr><td>Synthèse</td><td>retour à la problématique</td><td>7</td></tr></table>
+<div class="retain"><b>Piège classique.</b> La chaîne d’information et d’énergie n’était pas donnée. Entraînez-vous à la construire seul.</div>
+<h3>À savoir refaire sans notes</h3>
+<ul><li>Les équations logiques du sens de rotation.</li><li>Un grafcet avec sélection de séquence.</li><li>Les théorèmes des valeurs initiale et finale, avec leurs conditions.</li><li>L’erreur de traînage en classe 1 et en classe 2.</li><li>Jeq par l’énergie cinétique.</li></ul>
+<h3>Protocole : écart sur un trapèze</h3>
+<ol><li>Initialiser l’axe.</li><li>Choisir un trapèze avec un palier assez long pour atteindre le régime établi.</li><li>Relever la consigne et la mesure, puis tracer leur différence.</li><li>Lire l’écart pendant le palier, puis à l’arrêt.</li><li>Recommencer avec une autre vitesse, dans l’autre sens et sur l’autre axe.</li></ol>
+<h3>À observer d’abord sur le vrai système</h3>
+<ol><li>Où sont les moteurs, les codeurs et les capteurs inductifs ?</li><li>Le rapport 12/30 correspond-il bien à une courroie crantée ? Les deux axes ont-ils la même réduction ?</li><li>Le codeur a-t-il une voie d’index ?</li><li>Quelle est l’unité de la consigne et du correcteur : degrés, points, volts ?</li></ol>
+<h3>Trame de synthèse</h3>
+<ol><li>Problématique : placer l’image selon deux axes avec la précision demandée.</li><li>Constat : écart mesuré sur un trapèze.</li><li>Modèle du moteur, identifié par un échelon.</li><li>Correcteur PI : traînage avant et après.</li><li>Conclusion chiffrée, limites (origine, courroie) et amélioration.</li></ol>
+<div class="retain"><b>À retenir.</b> Le jury attend une démarche : problème, modèle, essai, comparaison, conclusion.</div>` });
+COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
+<dl class="gloss"><dt>PAN</dt><dd>rotation de la lyre autour de l’axe vertical z</dd><dt>TILT</dt><dd>rotation du vidéoprojecteur autour de l’axe horizontal x, lié à la lyre</dd><dt>Lyre, yoke</dt><dd>pièce en U qui porte l’appareil</dd><dt>Traînage</dt><dd>écart constant entre une consigne en rampe et la sortie</dd><dt>Capteur inductif</dt><dd>détecteur sans contact d’objets métalliques</dd><dt>Réceptivité</dt><dd>condition logique associée à une transition du grafcet</dd><dt>Hystérésis</dt><dd>différence entre le seuil d’enclenchement et le seuil de relâchement</dd><dt>dcy</dt><dd>ordre de départ du cycle</dd></dl>
+<h3>Sources</h3>
+<ul><li>Témoignage d’un candidat : problématique, liste des activités, moteurs à courant continu, réduction 1/46 · 12/30, capteurs, correcteur PI.</li>
+<li><a href="http://www.gecif.net/articles/genie_electrique/sujets_bac/BAC2010_polynesie_septembre_projecteur_lyre.pdf">Sujet de bac S, Polynésie, septembre 2010</a> : lyre de scène JB Systems iMove 5S. Moteur PAN fixé au socle, moteur TILT dans la poutre, transmission par poulies crantées. Cette lyre utilise des moteurs synchrones pilotés par pas de courant et des microcontacts, contrairement au Yoke.</li></ul>
+<h3>Ce qui n’a pas été trouvé</h3>
+<p>Aucun dossier technique du Yoke n’a été trouvé en ligne. La place des moteurs et du codeur, les caractéristiques du moteur, les inerties, le grafcet d’origine, les réglages du PI et le cahier des charges sont donc des hypothèses, signalées dans l’atelier 1. Si vous avez accès au système, remplacez les valeurs dans l’atelier 1.</p>` });
+/* ---------- interface ---------- */
+const UI = { cur: 's1' };
+const AS = { key: 's1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'presentation' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : la lyre motorisée Yoke'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Sept ateliers autour d’une lyre motorisée qui oriente un vidéoprojecteur : présentation du système, initialisation, codeur, schéma-bloc et inertie, identification du moteur, asservissement, précision de l’image. L’asservissement vise le niveau PSI*.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>La maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions, la fiche « Préparer l’oral » et les sources.</li></ul>' +
+    '<h3>Limites du jumeau</h3><p>Aucun dossier technique du Yoke n’a été trouvé en ligne. Les deux axes, le type de moteur, la réduction 1/115 et les capteurs viennent du témoignage d’un candidat. La place des moteurs est reprise d’une autre lyre de scène. Les autres valeurs sont estimées. Vous pouvez remplacer les principales dans l’atelier 1.</p>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
+});
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const b = $('#bTheme'); b.setAttribute('aria-pressed', dark ? 'true' : 'false'); b.textContent = dark ? 'Mode clair' : 'Mode sombre';
+}
+$('#bTheme').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') !== 'dark'; applyTheme(d); lsSet('yoke-theme', d ? 'dark' : 'light'); mountWs(); });
+(function init() { applyTheme(lsGet('yoke-theme', 'light') === 'dark'); AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); })();
+</script>
+
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>

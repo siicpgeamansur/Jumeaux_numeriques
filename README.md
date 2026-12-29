@@ -23,3 +23,6 @@
 
 
 [Télescope Astrolab](https://siicpgeamansur.github.io/Jumeaux_numeriques/astrolab.html)
+
+
+[Lyre motorisée Yoke](https://siicpgeamansur.github.io/Jumeaux_numeriques/yoke.html)
