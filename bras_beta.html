@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jumeau numérique bras BETA — SII · PCSI / PSI*</title>
+<meta name="description" content="Sept ateliers autour du bras BETA, robot de contrôle des tubes d’un générateur de vapeur : maquette 3D animée, schéma cinématique, codeur incrémental, schéma-bloc et inertie équivalente, précision, comparaison de correcteurs P, PI, PID et avance de phase, boucle de vision. Entraînement à l’oral de TP Centrale-Supélec.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils, onglets d'ateliers, zone de travail, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. Même structure que l'Atelier Algorithmes de tri. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;--grid:#e3e6ea;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  --c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;
+  --energy:#c9741a;--info:#2e6da4;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#000000;--bar:#111111;--panel:#0a0a0a;--panel2:#1a1a1a;--field:#000000;--line:#3a3a3a;--grid:#222222;
+  --fg:#eeeeee;--muted:#a3a3a3;--accent:#5b9bd5;--accent-fg:#000000;--accent-soft:#1c1c1c;--accent-ink:#a9cdee;
+  --ok:#52b564;--warn:#e0a64a;--bad:#ef6a60;--violet:#a98bea;
+  --c1:#5b9bd5;--c2:#e8a33a;--c3:#52b564;--c4:#a98bea;--c5:#9a9a9a;--energy:#e8a33a;--info:#5b9bd5;
+  color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.18)}.opt.bad{background:rgba(192,40,31,.18)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{white-space:pre-wrap;background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto;font-family:var(--font-mono)}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:190px;max-width:100%}
+.opts textarea{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.16);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.14);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.15);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+.dt input[type=number]{width:84px;font-family:var(--font-mono)}
+.tag{display:inline-block;font-size:11.5px;border-radius:10px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.tag.doc{border-color:var(--ok);color:var(--ok)}.tag.cat{border-color:var(--info);color:var(--info)}.tag.cal{border-color:var(--warn);color:var(--warn)}
+/* tracés */
+.pbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;background:var(--panel);margin:8px 0}
+.pbox svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.pbox .pt{font-size:12.5px;font-weight:600;margin:0 0 2px}
+.leg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 4px}
+.leg i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:3px;margin-right:5px}
+.leg i.d{border-top-style:dashed}
+.ro{font:12px var(--font-mono);color:var(--muted);min-height:17px;margin-top:2px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.armbox svg{width:100%;max-width:760px;height:auto;display:block}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .twocol{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="23" rx="2.5" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M4 9 H21 V13 M10 9 V20 M5 20.5 H21" fill="none" stroke="var(--energy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="6.5" width="6" height="5" fill="var(--energy)"/><circle cx="21" cy="16.5" r="1.4" fill="var(--accent)"/></svg><span>Jumeau numérique bras BETA <small>SII · PCSI / PSI*</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" hidden id="bTheme" type="button" aria-pressed="false">Mode sombre</button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'beta-twin-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+const WORKSHOPS = [];
+/*LOGIC-START*/
+const D2R = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), modulo = (a, n) => ((a % n) + n) % n;
+/* deux moteurs identiques (R, K) ; Jt et Jr inerties des rotors et réducteurs des axes T et R ; rt, rr réducteurs ; Zm/Zr engrenage de l'axe R ; Zp, mod pignon de la crémaillère ;
+   m1, a1, J1 tourelle ; m2, a2, J2 bras (a2 = distance du point P visé à son centre de gravité) ; G variateur ; Vs saturation du convertisseur (V) ; Is saturation du courant (A) ;
+   Ct, Cr frottements secs ramenés aux moteurs ; fv frottement visqueux ; nf impulsions du codeur ; Te période ; jt (mm) et jr (°) jeux des transmissions */
+const Q0 = { R: 2.14, K: 0.0256, Jt: 1.63e-6, Jr: 2.25e-6, rt: 4950 / 190, rr: 371250 / 3610, Zm: 12, Zr: 30, Zp: 12, mod: 2, m1: 4, a1: 0.03385, J1: 0.01431, m2: 3.5, a2: 0.23983, J2: 0.09684, G: 1.6, Vs: 10, Is: 1.5, Ct: 0.006, Cr: 0.0055, fv: 1e-6, nf: 1024, Te: 0.005, jt: 0.1, jr: 0.08 };
+const COURSE_X = [120, 303], COURSE_TH = [-110, 200], ALESAGE = 20, PASG = 26;
+/* rapport moteur/tourelle, puis déplacement de l'axe par radian moteur : mm/rad (axe T) ou °/rad (axe R) */
+const NR = Q => Q.rr * Q.Zr / Q.Zm, kx = (Q, ax) => (ax === 't' ? Q.Zp * Q.mod / 2 / Q.rt : 1 / NR(Q) / D2R);
+/* inertie de l'ensemble tournant autour de (O, z), caméra à X mm de l'axe */
+const Jaxe = (Q, X) => Q.J1 + Q.m1 * Q.a1 ** 2 + Q.J2 + Q.m2 * (X / 1000 - Q.a2) ** 2;
+const Jeq = (Q, ax, X) => (ax === 't' ? Q.Jt + Q.m2 * (kx(Q, 't') / 1000) ** 2 : Q.Jr + Jaxe(Q, X) / NR(Q) ** 2);
+const den = Q => Q.K ** 2 + Q.R * Q.fv, tauM = (Q, J) => Q.R * J / den(Q);
+/* gain de vitesse : (mm/s ou °/s) par volt de sortie de la carte */
+const Kv = (Q, ax) => Q.G * Q.K / den(Q) * kx(Q, ax), Csec = (Q, ax) => (ax === 't' ? Q.Ct : Q.Cr);
+/* vitesse maximale : convertisseur saturé, frottement sec déduit */
+const vMax = (Q, ax) => (Q.G * Q.Vs - Q.R * Csec(Q, ax) / Q.K) * Q.K / den(Q) * kx(Q, ax);
+/* plus grand écart d'équilibre avec un correcteur proportionnel : R·(Cf + Cext)/(K·G·Kp) */
+const ecartP = (Q, ax, Kp, Cx) => Q.R * (Csec(Q, ax) + (Cx || 0)) / (Q.K * Q.G * Kp);
+const quantum = (Q, ax) => 2 * Math.PI / (4 * Q.nf) * kx(Q, ax);
+/* géométrie : θ dans [-110°, 200°], la zone sans tube est entre 200° et 250° */
+const mgd = (X, th) => ({ x: X * Math.cos(th * D2R), y: X * Math.sin(th * D2R) });
+const mgi = (x, y) => { let t = Math.atan2(y, x) / D2R; if (t < -130) t += 360; return { X: Math.hypot(x, y), th: t }; };
+const TUBES = []; for (let i = -11; i <= 11; i++) for (let j = -11; j <= 11; j++) { const p = mgi(i * PASG, j * PASG); if (p.X >= 120 && p.X <= 300 && p.th > COURSE_TH[0] && p.th < COURSE_TH[1]) TUBES.push([i * PASG, j * PASG]); }
+/* un pas d'un moteur, inductance négligée : s = { q, w, i } ; v tension de la carte ; cp couple extérieur ramené au moteur, positif s'il freine le sens + ; adhérence comprise */
+function moteurPas(Q, ax, J, s, v, dt, cp) {
+  s.i = clamp((Q.G * clamp(v, -Q.Vs, Q.Vs) - Q.K * s.w) / Q.R, -Q.Is, Q.Is); const net = Q.K * s.i - (cp || 0), Cf = Csec(Q, ax);
+  if (s.w === 0 && Math.abs(net) <= Cf) return;
+  const sg = s.w ? Math.sign(s.w) : Math.sign(net), w = s.w + dt / J * (net - Q.fv * s.w - sg * Cf);
+  s.w = s.w && w * s.w < 0 && Math.abs(net) <= Cf ? 0 : w; s.q += s.w * dt;
+}
+/* loi en trapèze : déplacement D, vitesse V, accélération A ; T imposée = même forme, ralentie */
+function trapeze(D, V, A, T0) {
+  const s = Math.sign(D) || 1, d = Math.abs(D); if (d < 1e-9) return { v: 0, a: 0, T: T0 || 0, pos: () => 0, vit: () => 0, acc: () => 0 };
+  let tri = V * V / A > d, v = tri ? Math.sqrt(A * d) : V, a = A, T = tri ? 2 * v / a : d / v + v / a; if (T0 > T) { const k = T / T0; v *= k; a *= k * k; T = T0; }
+  const ta = v / a, tp = T - 2 * ta;
+  return { v, a, ta, T, tri, pos: t => s * (t <= 0 ? 0 : t < ta ? a * t * t / 2 : t < ta + tp ? a * ta * ta / 2 + v * (t - ta) : t < T ? d - a * (T - t) ** 2 / 2 : d), vit: t => s * (t <= 0 || t >= T ? 0 : t < ta ? a * t : t < ta + tp ? v : a * (T - t)), acc: t => s * (t <= 0 || t >= T ? 0 : t < ta ? a : t < ta + tp ? 0 : -a) };
+}
+/* correcteurs : tous ramenés à Kp + Ki/p + Kd·p/(1 + Tf·p), unités V, mm ou °, s */
+const TF = 0.005;
+const coefs = c => (c.type === 'av' ? { Kp: c.Kp, Ki: 0, Kd: c.Kp * (c.a - 1) * c.T, Tf: c.T } : { Kp: c.Kp, Ki: c.type === 'pi' || c.type === 'pid' ? c.Ki : 0, Kd: c.type === 'pid' ? c.Kd : 0, Tf: TF });
+/* m mémoire { I, D, e } ; l'intégration s'arrête quand la sortie sature */
+function correcteur(Q, k, m, e) {
+  m.D = m.e == null ? 0 : (k.Tf * m.D + k.Kd * (e - m.e)) / (k.Tf + Q.Te); m.e = e;
+  const v = k.Kp * e + m.I + m.D, s = clamp(v, -Q.Vs, Q.Vs); m.sat = s !== v; if (!m.sat || v * e < 0) m.I += k.Ki * e * Q.Te; return s;
+}
+const memo = () => ({ I: 0, D: 0, e: null }), mot0 = () => ({ q: 0, w: 0, i: 0 });
+/* boucle de position d'un axe seul : o = { ax, X, T, ref(t), c correcteur, F(x) effort extérieur en N (axe T) } ; sortie en mm ou en ° depuis le départ */
+function boucle(Q, o) {
+  const dt = 2.5e-4, nT = Math.round(Q.Te / dt), n = Math.round(o.T / dt), pas = Math.max(1, Math.round(n / 1200)), J = Jeq(Q, o.ax, o.X), kk = kx(Q, o.ax), qi = Math.PI / 2 / Q.nf, k = coefs(o.c), s = mot0(), m = memo(), r = { t: [], y: [], ref: [], e: [], v: [], i: [], sat: false, satI: false }; let v = 0;
+  for (let j = 0; j <= n; j++) {
+    const t = j * dt, y = s.q * kk;
+    if (j % nT === 0) { v = correcteur(Q, k, m, o.ref(t) - Math.floor(s.q / qi + 1e-9) * qi * kk); if (m.sat) r.sat = true; }
+    moteurPas(Q, o.ax, J, s, v, dt, o.F ? o.F(y) * kk / 1000 : 0); if (Math.abs(s.i) >= Q.Is) r.satI = true;
+    if (j % pas === 0) { r.t.push(t); r.y.push(y); r.ref.push(o.ref(t)); r.e.push(o.ref(t) - y); r.v.push(v); r.i.push(s.i); }
+  }
+  return r;
+}
+function bilan(o, c, t0) {
+  const T = o.t[o.t.length - 1], f = o.e.slice(-Math.ceil(o.e.length / 20)), r = { D: 0, ts: 0, em: 0, ef: f.reduce((a, b) => a + b, 0) / f.length };
+  o.t.forEach((t, k) => { r.D = Math.max(r.D, (o.y[k] / c - 1) * 100); r.em = Math.max(r.em, Math.abs(o.e[k])); if (t >= t0 && Math.abs(o.y[k] / c - 1) > 0.05) r.ts = t - t0; }); if (r.ts > T - t0 - 0.05) r.ts = null; return r;
+}
+/* FTBO = C(p)·Kv/(p·(1 + τ·p))·e^(−Te·p/2) */
+const cpx = (k, w) => { const d = 1 + (k.Tf * w) ** 2; return [k.Kp + k.Kd * k.Tf * w * w / d, -k.Ki / w + k.Kd * w / d]; };
+function ftbo(Q, ax, X, c, w) { const t = tauM(Q, Jeq(Q, ax, X)), z = cpx(coefs(c), w); return { mag: Math.hypot(...z) * Kv(Q, ax) / w / Math.hypot(1, t * w), ph: (Math.atan2(z[1], z[0]) - Math.PI / 2 - Math.atan(t * w) - Q.Te / 2 * w) / D2R }; }
+const WS = Array.from({ length: 400 }, (_, k) => Math.pow(10, -1 + 4 * k / 399));
+function margins(Q, ax, X, c) {
+  const b = WS.map(w => ftbo(Q, ax, X, c, w)); let wc = null, pm = null, gm = null;
+  for (let k = 1; k < b.length; k++) { const l = (u, v) => WS[k - 1] * Math.pow(WS[k] / WS[k - 1], u / (u - v)); if (b[k - 1].mag >= 1 && b[k].mag < 1) { wc = l(Math.log(b[k - 1].mag), Math.log(b[k].mag)); pm = 180 + ftbo(Q, ax, X, c, wc).ph; } if (gm == null && b[k - 1].ph > -180 && b[k].ph <= -180) gm = -20 * Math.log10(ftbo(Q, ax, X, c, l(b[k - 1].ph + 180, b[k].ph + 180)).mag); }
+  return { b, wc, pm, gm };
+}
+/* banc complet à deux axes couplés ; positions absolues X (mm) et th (°) côté moteur, puis Xs et ths après le jeu */
+function banc0(X, th) { return { t: { s: mot0(), m: memo(), o: X }, r: { s: mot0(), m: memo(), o: th }, X, th, Xs: X, ths: th, vX: 0, vth: 0, v: [0, 0] }; }
+const jeu = (o, x, j) => clamp(o, x - j / 2, x + j / 2);
+/* avance d'une période Te : consignes rX (mm) et rth (°), correcteurs ct et cr */
+function bancPas(Q, b, rX, rth, ct, cr) {
+  const qi = Math.PI / 2 / Q.nf, kt = kx(Q, 't'), kr = kx(Q, 'r'), n = 20, dt = Q.Te / n, ms = (a, k) => a.o + Math.floor(a.s.q / qi + 1e-9) * qi * k, N = NR(Q), Jt = Jeq(Q, 't');
+  b.v = [correcteur(Q, coefs(ct), b.t.m, rX - ms(b.t, kt)), correcteur(Q, coefs(cr), b.r.m, rth - ms(b.r, kr))];
+  for (let k = 0; k < n; k++) {
+    const u = b.X / 1000 - Q.a2, wr = b.r.s.w / N, vx = b.t.s.w * kt / 1000;
+    moteurPas(Q, 't', Jt, b.t.s, b.v[0], dt, -Q.m2 * u * wr * wr * kt / 1000); moteurPas(Q, 'r', Jeq(Q, 'r', b.X), b.r.s, b.v[1], dt, 2 * Q.m2 * u * vx * wr / N);
+    b.X = b.t.o + b.t.s.q * kt; b.th = b.r.o + b.r.s.q * kr;
+  }
+  b.vX = b.t.s.w * kt; b.vth = b.r.s.w * kr; b.Xs = jeu(b.Xs, b.X, Q.jt); b.ths = jeu(b.ths, b.th, Q.jr);
+}
+/* écart de la caméra (mm) pour des écarts dX (mm) et dth (°) des axes */
+const ecartCam = (X, dX, dth) => Math.hypot(dX, X * dth * D2R);
+/* couples moteurs (N·m) sans frottement pour un mouvement donné ; X en m, th en rad */
+function couples(Q, X, vX, aX, w, dw) { const u = X - Q.a2, k = kx(Q, 't') / 1000, N = NR(Q); return { t: Jeq(Q, 't') * aX / k - Q.m2 * u * w * w * k, r: Jeq(Q, 'r', X * 1000) * dw * N + 2 * Q.m2 * u * vX * w / N, ct: -Q.m2 * u * w * w * k, cr: 2 * Q.m2 * u * vX * w / N }; }
+function alea(g) { let r = g * 7919 + 13; const f = () => { r = (r * 16807 + 11) % 2147483647; return r / 2147483647 - 0.5; }; for (let k = 0; k < 6; k++) f(); return f; }
+/*LOGIC-END*/
+/* ---------- aides d'interface ---------- */
+const trTxt = (tr, te) => tr >= te - 0.02 ? '> ' + fm(te, 1) + ' s' : fm(tr, 2) + ' s';
+const fm = (v, d) => (v == null || !isFinite(v)) ? '—' : v.toFixed(d == null ? 1 : d).replace(/^-(?=[0.]+$)/, '').replace('.', ',');
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function setMsg(sel, text, kind) { const m = $(sel); if (!m) return; m.textContent = text; m.className = 'verdict' + (kind ? ' ' + kind : ''); }
+function sld(label, min, max, step, val, fmt, cb) {
+  const out = h('b', { class: 'mono' }, fmt(val));
+  const inp = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label });
+  inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); cb(v); });
+  return h('label', { class: 'fld' }, h('span', null, label + ' : ', out), inp);
+}
+function chk(label, val, cb) { const i = h('input', { type: 'checkbox', checked: !!val }); i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'fld', style: 'flex-direction:row;align-items:center;gap:6px' }, i, h('span', null, label)); }
+let raf = {}; function later(key, fn) { cancelAnimationFrame(raf[key]); raf[key] = requestAnimationFrame(fn); }
+const P = Object.assign({}, Q0);
+
+/* ---------- tracés SVG ---------- */
+function niceTicks(a, b, n) {
+  const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) t.push(+v.toFixed(10));
+  return t;
+}
+let plotId = 0;
+/* o : {title, series:[{x,y,c,l,dash,w}], xr, yr, xl, yl, logx, hl:[{y,l}], h} */
+function plot(o) {
+  const W = 720, H = o.h || 230, m = { l: 48, r: 12, t: 8, b: 34 }, id = 'pc' + (++plotId);
+  let xr = o.xr, yr = o.yr;
+  if (!xr) { let a = Infinity, b = -Infinity; o.series.forEach(s => { a = Math.min(a, s.x[0]); b = Math.max(b, s.x[s.x.length - 1]); }); xr = [a, b]; }
+  if (!yr) { let a = Infinity, b = -Infinity; o.series.forEach(s => s.y.forEach(v => { if (isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } })); const p = (b - a) * 0.08 || 1; yr = [a - p, b + p]; }
+  const lx = a => o.logx ? Math.log10(a) : a;
+  const sx = v => m.l + (lx(v) - lx(xr[0])) / (lx(xr[1]) - lx(xr[0])) * (W - m.l - m.r);
+  const sy = v => H - m.b - (v - yr[0]) / (yr[1] - yr[0]) * (H - m.t - m.b);
+  const xt = o.logx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(xr[0])); e <= Math.floor(Math.log10(xr[1])); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(xr[0], xr[1], 6);
+  const yt = niceTicks(yr[0], yr[1], 5);
+  let g = '';
+  yt.forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:var(--grid)" stroke-width="1"/><text x="${m.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  xt.forEach(v => { g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)" stroke-width="1"/><text x="${sx(v)}" y="${H - m.b + 15}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--line)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line)"/>`;
+  if (o.xl) g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11.5" style="fill:var(--muted)">${o.xl}</text>`;
+  if (o.yl) g += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11.5" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" style="fill:var(--muted)">${o.yl}</text>`;
+  (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
+  let paths = '';
+  o.series.forEach(s => {
+    const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
+    for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
+    if (s.pts) { s.x.forEach((v, k) => { paths += `<circle cx="${sx(v).toFixed(1)}" cy="${sy(s.y[k]).toFixed(1)}" r="4" style="fill:${s.c}"/>`; }); return; }
+    paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  });
+  const wrap = h('div', { class: 'pbox' });
+  if (o.title) wrap.append(h('p', { class: 'pt' }, o.title));
+  wrap.append(h('div', { class: 'leg', html: o.series.filter(s => s.l).map(s => `<span><i class="${s.dash ? 'd' : ''}" style="border-color:${s.c}"></i>${s.l}</span>`).join('') }));
+  const holder = h('div'); holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title || 'Tracé'}"><defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g><line class="cur" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--fg)" stroke-width="1" opacity="0"/></svg>`;
+  const svg = holder.firstChild, cur = svg.querySelector('.cur'), ro = h('div', { class: 'ro' }, 'Survolez le tracé pour lire les valeurs.');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    if (px < m.l || px > W - m.r) return;
+    const f = (px - m.l) / (W - m.l - m.r); const xv = o.logx ? Math.pow(10, lx(xr[0]) + f * (lx(xr[1]) - lx(xr[0]))) : xr[0] + f * (xr[1] - xr[0]);
+    cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('opacity', '.5');
+    const parts = [(o.xn || 't') + ' = ' + fm(xv, o.logx ? 2 : 3)];
+    o.series.forEach(s => { if (!s.l) return; let lo = 0, hi = s.x.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.x[mid] < xv) lo = mid; else hi = mid; } const k = Math.abs(s.x[lo] - xv) < Math.abs(s.x[hi] - xv) ? lo : hi; parts.push(s.l.replace(/ \(.*\)/, '') + ' = ' + fm(s.y[k], 2)); });
+    ro.textContent = parts.join(' · ');
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', () => cur.setAttribute('opacity', '0'));
+  wrap.append(holder.firstChild, ro); return wrap;
+}
+
+function blk(x, y, w, hh, t, kind) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="7" style="fill:var(--panel2);stroke:${col}" stroke-width="2"/>` + t.split('|').map((l, i, a) => `<text x="${x + w / 2}" y="${y + hh / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" font-size="12" style="fill:var(--fg)">${l}</text>`).join('');
+}
+function arrow(x1, y1, x2, y2, kind, lab) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col}" stroke-width="2"/><path d="M${x2} ${y2} l${x2 > x1 ? -7 : x2 < x1 ? 7 : -4} ${y2 > y1 ? -7 : y2 < y1 ? 7 : -4} m0 0" fill="none"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="3" style="fill:${col}"/>` + (lab ? (x1 === x2 ? `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" font-size="11" style="fill:var(--muted)">${lab}</text>` : `<text x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${lab}</text>`) : '');
+}
+function csvBtn(get, lab) { return h('button', { class: 'btn', type: 'button', onclick: () => { const csv = get(), ok = () => toast('Mesures copiées : collez-les dans un fichier .csv'), non = () => openDlg('Mesures à copier', h('pre', { class: 'code' }, csv)); try { navigator.clipboard.writeText(csv).then(ok, non); } catch (e) { non(); } } }, lab || 'Copier les mesures (CSV)'); }
+const lignes = (t, ...c) => t + '\n' + c[0].map((_, k) => c.map(x => +x[k].toFixed(5)).join(';')).join('\n');
+const tableau = (tt, li) => h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, tt.map(x => h('th', null, x)))), h('tbody', null, li.map(l => h('tr', null, l.map((c, i) => h('td', i ? { class: 'm' } : null, c)))))));
+const verdictTag = ok => h('span', { class: 'tag ' + (ok ? 'doc' : 'cal') }, ok ? 'respecté' : 'non respecté');
+const choix = (label, opts, val, cb) => h('label', { class: 'fld' }, h('span', null, label), h('select', { onchange: e => cb(e.target.value) }, opts.map(o => h('option', { value: o[0], selected: String(o[0]) === String(val) }, o[1]))));
+const PARAMS = [
+  ['Système', 'tourelle 1 en rotation, bras 2 en translation dans la tourelle, caméra au bout du bras', 'doc', 'dossier technique et photos'],
+  ['Moteurs T et R', 'identiques : 24 V, 22 W, 8 100 tr/min, 26,6 mN·m, 1,08 A', 'doc', 'dossier technique'],
+  ['Constantes du moteur', 'R = 2,14 Ω ; Ke = Kt = 0,0256 ; L négligée', 'doc', 'TP « asservissement, modélisation »'],
+  ['Transmission T', 'réducteur 190/4950 (≈ 1/26), pignon de 12 dents, module 2 mm, crémaillère', 'doc', 'dossier technique'],
+  ['Transmission R', 'réducteur 3610/371250 (≈ 1/103), engrenage 12/30, soit 1/257', 'doc', 'dossier technique'],
+  ['Codeurs', '1 024 impulsions par tour, soit 4 096 points ×4, sur l’arbre de chaque moteur', 'doc', 'dossier technique'],
+  ['Variateur', 'gain 1,6 ; courant limité à 1,5 A ; entrée ±10 V', 'doc', 'dossier technique'],
+  ['Adaptation', '1 mm ou 1° d’écart donne 1 V quand Kp = 1', 'doc', 'dossier technique'],
+  ['Bras 2', 'm₂ = 3,5 kg ; J₂ = 0,0968 kg·m² ; G₂ à 239,8 mm du point visé', 'doc', 'TP « dynamique »'],
+  ['Tourelle 1', 'm₁ = 4 kg ; J₁ = 0,0143 kg·m² ; G₁ à 33,9 mm de l’axe', 'doc', 'TP « dynamique »'],
+  ['Inerties des rotors', 'T : 1,63·10⁻⁶ ; R : 2,25·10⁻⁶ kg·m²', 'doc', 'TP « dynamique »'],
+  ['Exigences', 'écart caméra-tube ≤ 0,5 mm ; dépassement < 5 % ; marge de phase > 45° (T) et > 60° (R) ; 150 mm/s', 'doc', 'dossier technique'],
+  ['Période de calcul', '5 ms', 'doc', 'TP « asservissement » ; les écrans du logiciel montrent aussi 1 ms'],
+  ['Plaque', '690 × 690 mm, 304 trous, pas de 26 mm', 'doc', 'documentation commerciale et écran du logiciel'],
+  ['Courses', 'X de 120 à 303 mm ; θ de −110° à 200°', 'cat', 'lues sur les écrans du logiciel'],
+  ['Frottements secs', '6 mN·m (T) et 5,5 mN·m (R) au moteur', 'cat', 'déduits des écarts affichés par le logiciel avec Kp = 0,7 : 0,47 mm et 0,42°'],
+  ['Diamètre des trous', '20 mm', 'cat', 'mesuré sur une image de la caméra'],
+  ['Frottement visqueux', '10⁻⁶ N·m·s/rad', 'cal', 'faible, absent des documents'],
+  ['Jeux des transmissions', '0,1 mm (T) et 0,08° (R)', 'cal', 'ordre de grandeur'],
+  ['Côté de la crémaillère, place du moteur R', 'arbre arrière ; dans le fût', 'cal', 'non visibles sur les photos']
+];
+const EDIT = [
+  ['Résistance R (Ω)', () => P.R, v => { P.R = v; }], ['Constante K (V·s/rad)', () => P.K, v => { P.K = v; }], ['Masse du bras 2 (kg)', () => P.m2, v => { P.m2 = v; }], ['Rotor et réducteur T (10⁻⁶ kg·m²)', () => P.Jt * 1e6, v => { P.Jt = v * 1e-6; }], ['Rotor et réducteur R (10⁻⁶ kg·m²)', () => P.Jr * 1e6, v => { P.Jr = v * 1e-6; }],
+  ['Réducteur T (1/…)', () => P.rt, v => { P.rt = v; }], ['Réducteur R (1/…)', () => P.rr, v => { P.rr = v; }], ['Gain du variateur', () => P.G, v => { P.G = v; }], ['Limite de courant (A)', () => P.Is, v => { P.Is = v; }], ['Frottement sec T (mN·m)', () => P.Ct * 1000, v => { P.Ct = v / 1000; }], ['Frottement sec R (mN·m)', () => P.Cr * 1000, v => { P.Cr = v / 1000; }],
+  ['Impulsions du codeur', () => P.nf, v => { P.nf = Math.round(v); }], ['Jeu de l’axe T (mm)', () => P.jt, v => { P.jt = v; }], ['Jeu de l’axe R (°)', () => P.jr, v => { P.jr = v; }]
+];
+/* ---------- vues 2D ---------- */
+const COL = { mot: '#c98a00', bat: '#7b8794', tou: '#2f6fd0', bra: '#1597ad', cap: '#2e9d57', con: '#d2372c' };
+const AXES = [['t', 'T, translation'], ['r', 'R, rotation']], UNI = { t: 'mm', r: '°' }, NOMA = { t: 'T', r: 'R' };
+const TXT = (x, y, t, col, an, fs) => `<text x="${x}" y="${y}" font-size="${fs || 12}" text-anchor="${an || 'start'}" style="fill:${col || 'var(--muted)'}">${t}</text>`;
+const FIL = (d, c, w, x) => `<path d="${d}" fill="none" style="stroke:${c || 'var(--fg)'}" stroke-width="${w || 2}" stroke-linejoin="round" ${x || ''}/>`;
+const RECT = (x, y, w, hh, c, f) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" style="fill:${f || 'var(--bg)'};stroke:${c}" stroke-width="2.4"/>`;
+const hach = (x, y, n) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + k * 7} ${y} l-5 6 `; return FIL(d, null, 1.1); };
+/* schéma cinématique dans le plan (bras, z) ; X en mm */
+function schemaCine(ox, oy, X, sansNom) {
+  const e = 0.3, y0 = oy + 88, xP = ox + X * e, xA = ox + (X - 480) * e, sol = oy + 224, c0 = COL.bat, c1 = COL.tou, c2 = COL.bra;
+  return FIL(`M${ox - 112} ${sol} H${ox + 112}`, c0, 3) + hach(ox - 104, sol + 1, 31) + FIL(`M${ox + 30} ${sol} V${oy + 176} H${ox + 9}`, c0, 2.4) +
+    FIL(`M${ox} ${y0 + 12} V${oy + 206} M${ox - 8} ${oy + 156} H${ox + 8} M${ox - 8} ${oy + 197} H${ox + 8}`, c1, 2.6) + RECT(ox - 9, oy + 161, 18, 31, c0) +
+    FIL(`M${xA} ${y0} H${xP} V${y0 + 20}`, c2, 2.8) + RECT(ox - 30, y0 - 12, 60, 24, c1) + `<path d="M${xP - 9} ${y0 + 20} h18 v14 h-5 l-4 7 l-4 -7 h-5 Z" style="fill:var(--bg);stroke:${c2}" stroke-width="2.2"/>` +
+    FIL(`M${xP} ${y0 + 42} V${sol}`, COL.con, 1.2, 'stroke-dasharray="4 3"') + `<circle cx="${xP}" cy="${sol}" r="3.4" fill="${COL.con}"/>` + TXT(xP + 6, sol - 6, 'P', COL.con, 'start', 13) +
+    FIL(`M${ox} ${y0 - 14} V${oy + 40} m-4 7 l4 -7 l4 7`, 'var(--fg)', 1.3) + TXT(ox + 7, oy + 48, 'z', 'var(--fg)', 'start', 13) + (sansNom ? '' : TXT(ox - 22, oy + 128, '1', c1, 'start', 15) + TXT(Math.max(xA, ox - 108) + 4, y0 - 8, '2', c2, 'start', 15) + TXT(ox - 30, oy + 182, '0', c0, 'start', 15)) +
+    FIL(`M${ox} ${oy + 66} H${xP} M${xP} ${oy + 61} v10`, 'var(--muted)', 1) + TXT((ox + xP) / 2 + 6, oy + 61, 'X', 'var(--fg)', 'middle', 12.5);
+}
+const arc = (cx, cy, r, a, b) => { const p = t => (cx + r * Math.cos(t * D2R)).toFixed(1) + ' ' + (cy - r * Math.sin(t * D2R)).toFixed(1); return `${p(a)} A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 0 ${p(b)}`; }, arcI = (cx, cy, r, a, b) => { const p = t => (cx + r * Math.cos(t * D2R)).toFixed(1) + ' ' + (cy - r * Math.sin(t * D2R)).toFixed(1); return `${p(b)} A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${p(a)}`; };
+/* plaque vue de dessus : partie fixe, puis partie mobile */
+function plaqueFixe(cx, cy, e) {
+  const w = 345 * e, r = (ALESAGE / 2 * e).toFixed(2), d = TUBES.map(t => `M${(cx + t[0] * e - r).toFixed(1)} ${(cy - t[1] * e).toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join('');
+  return `<rect x="${cx - w}" y="${cy - w}" width="${2 * w}" height="${2 * w}" rx="4" style="fill:var(--panel2);stroke:var(--line)"/>` + FIL(`M${arc(cx, cy, 306 * e, COURSE_TH[0], COURSE_TH[1])} L${arcI(cx, cy, 114 * e, COURSE_TH[0], COURSE_TH[1])} Z`, 'var(--muted)', 1) + `<path d="${d}" style="fill:var(--bg);stroke:var(--c5)" stroke-width=".8"/>` + FIL(`M${cx - w} ${cy} H${cx + w} M${cx} ${cy - w} V${cy + w}`, 'var(--line)', 0.8);
+}
+function brasDessus(cx, cy, e, X, th) { const c = Math.cos(th * D2R), s = Math.sin(th * D2R), p = (a, b) => (cx + (a * c - b * s) * e).toFixed(1) + ' ' + (cy - (a * s + b * c) * e).toFixed(1), q = (a, b, l, w) => `M${p(a, b)} L${p(a + l, b)} L${p(a + l, b + w)} L${p(a, b + w)} Z`;
+  return FIL(`M${p(X - 490, 48)} L${p(X - 40, 48)} M${p(X - 490, -48)} L${p(X - 40, -48)}`, COL.bra, 3) + `<path d="${q(X - 500, -62, 22, 124)} ${q(X - 48, -62, 22, 124)} ${q(X - 26, -10, 26, 20)}" fill="${COL.bra}" fill-opacity=".55" stroke="${COL.bra}"/><path d="${q(-95, -65, 190, 130)}" fill="${COL.tou}" fill-opacity=".45" stroke="${COL.tou}" stroke-width="1.6"/>`; }
+const poly = (pts, cx, cy, e) => (pts.length ? 'M' + pts.map(p => (cx + p[0] * e).toFixed(1) + ' ' + (cy - p[1] * e).toFixed(1)).join('L') : '');
+const rond = (cx, cy, e, p, r, c, w) => `<circle cx="${(cx + p[0] * e).toFixed(1)}" cy="${(cy - p[1] * e).toFixed(1)}" r="${r}" fill="none" stroke="${c}" stroke-width="${w || 2}"/>`;
+/* image de la caméra, portée par le bras : u le long du bras, v perpendiculaire ; L largeur vue en mm */
+let camId = 0;
+function vueCam(x, y, W, H, X, th, cible, L) {
+  const e = W / L, c = Math.cos(th * D2R), s = Math.sin(th * D2R), P0 = mgd(X, th), id = 'cam' + (++camId), pt = t => { const a = t[0] - P0.x, b = t[1] - P0.y; return [x + W / 2 + (a * c + b * s) * e, y + H / 2 - (-a * s + b * c) * e]; };
+  let g = ''; TUBES.forEach(t => { if (Math.hypot(t[0] - P0.x, t[1] - P0.y) > L) return; const q = pt(t), ci = cible && cible[0] === t[0] && cible[1] === t[1]; g += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(ALESAGE / 2 * e).toFixed(1)}" fill="${ci ? '#e8ecef' : '#5b534c'}" stroke="#eef1f4" stroke-width="1.5"/>`; if (ci) [2, 4, 6, 8].forEach(r => { g += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(r * e).toFixed(1)}" fill="none" stroke="#222" stroke-width="1"/>`; }); });
+  return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${W}" height="${H}"/></clipPath><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="#a4acb5" style="stroke:var(--line)"/><g clip-path="url(#${id})">${g}<path d="M${x} ${y + H / 2} h${W} M${x + W / 2} ${y} v${H}" stroke="#fff" stroke-width="1.4"/><path d="M${x} ${y + H / 2} h${W} M${x + W / 2} ${y} v${H}" stroke="#d2372c" stroke-width=".7"/></g>`;
+}
+
+/* ================= Atelier 1 : le système ================= */
+/* réglages repris dans les ateliers 1 et 7 */
+const REG = { p: { t: { type: 'p', Kp: 1 }, r: { type: 'p', Kp: 1 } }, pid: { t: { type: 'pid', Kp: 2, Ki: 10, Kd: 0.02 }, r: { type: 'pid', Kp: 2, Ki: 10, Kd: 0.02 } } }, NOMR = { p: 'proportionnel d’origine, Kp = 1', pid: 'PID, Kp = 2, Ki = 10, Kd = 0,02' };
+const S1 = { mode: 'plan', reg: 'p', Vt: 150, Vr: 90, X: 200, th: 60 };
+const PLAN = [[286, 0], [0, -286], [0, -130], [104, -104], [260, 0], [104, 104], [0, 286], [-104, 104], [-286, 0], [-286, -52], [-130, -52], [130, -52]], REFT = [286, 0];
+const V1 = { b: banc0(286, 0), r: { X: 286, th: 0 }, mv: null, k: 0, att: 0, h: 0, tr: [], cible: REFT, ph: 0, n: 0, der: null };
+/* départ vers (X, θ) avec deux trapèzes de même durée */
+function aller(X, th) { const r = V1.r, a = trapeze(X - r.X, S1.Vt, 1000), b = trapeze(th - r.th, S1.Vr, 400), T = Math.max(a.T, b.T); V1.mv = { X0: r.X, th0: r.th, a: trapeze(X - r.X, S1.Vt, 1000, T), b: trapeze(th - r.th, S1.Vr, 400, T), T, t: 0 }; V1.att = 0; }
+function versTube(t) { const c = mgi(t[0], t[1]); V1.cible = t; aller(c.X, c.th); }
+function pret1() { const c = mgi(...REFT); Object.assign(V1, { b: banc0(c.X, c.th), r: { X: c.X, th: c.th }, mv: null, k: 0, att: 0.6, h: 0, tr: [], cible: REFT, ph: 0, der: null }); if (S1.mode === 'init') { V1.b = banc0(230, 70); V1.r = { X: 230, th: 70 }; V1.cible = null; } }
+const PH1 = ['butée X = 120 mm', 'butée θ = −110°', 'compteurs chargés', 'vers le tube de référence', 'centrage vérifié'];
+function step1(dt) {
+  const b = V1.b, r = V1.r; V1.h += Math.min(dt, 0.1);
+  while (V1.h >= P.Te) {
+    V1.h -= P.Te;
+    if (V1.mv) { const m = V1.mv; m.t += P.Te; r.X = m.X0 + m.a.pos(m.t); r.th = m.th0 + m.b.pos(m.t); if (m.t >= m.T) { r.X = m.X0 + m.a.pos(m.T + 1); r.th = m.th0 + m.b.pos(m.T + 1); V1.mv = null; V1.att = 0; } } else V1.att += P.Te;
+    if (S1.mode === 'init') { if (V1.ph === 0) { r.X = Math.max(120, r.X - 60 * P.Te); if (r.X === 120 && Math.abs(b.X - 120) < 1.5) V1.ph = 1; } else if (V1.ph === 1) { r.th = Math.max(-110, r.th - 45 * P.Te); if (r.th === -110 && Math.abs(b.th + 110) < 1.5) { V1.ph = 2; V1.att = 0; } } else if (V1.ph === 2) { if (V1.att > 1) { V1.ph = 3; versTube(REFT); } } else if (V1.ph === 3) { if (!V1.mv && V1.att > 0.8) V1.ph = 4; } else if (V1.att > 4) pret1(); }
+    bancPas(P, b, r.X, r.th, REG[S1.reg].t, REG[S1.reg].r);
+    if (++V1.n % 4 === 0) { const p = mgd(b.Xs, b.ths), l = V1.tr[V1.tr.length - 1]; if (!l || Math.hypot(l[0] - p.x, l[1] - p.y) > 1.5) { V1.tr.push([p.x, p.y]); if (V1.tr.length > 1400) V1.tr.shift(); } }
+    if (S1.mode === 'plan' && !V1.mv && V1.att > 1.1) { V1.k = (V1.k + 1) % PLAN.length; if (!V1.k) V1.tr = []; versTube(PLAN[V1.k]); }
+  }
+}
+/* écart réel (mm) entre le point visé et le centre du tube demandé */
+function ecart1() { const c = V1.cible; if (!c) return null; const p = mgd(V1.b.Xs, V1.b.ths); return Math.hypot(p.x - c[0], p.y - c[1]); }
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: () => { home(); if (api.viser) api.viser(m.cible); } }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    api.viser = (c, o) => { tgt.set(...c); if (o) Object.assign(orb, o); };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); t.el.style.visibility = t.o.visible === false ? 'hidden' : ''; v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* ---------- maquette 3D (1 unité = 100 mm ; x vers la droite, y vers le haut, z vers l'avant ; O sur l'axe de la tourelle, y = 0 sur la plaque) ---------- */
+const A3 = { ouvert: false, vue: 'tout' }; let vue3 = null;
+const VUES = { tout: { c: [0, 0, 0.7], yaw: 0.45, pitch: 0.62, dist: 16 }, tou: { c: [0.3, 0.9, 0], yaw: 0.5, pitch: 0.42, dist: 7.5 }, t: { c: [-0.3, 1.1, -0.2], yaw: 0.25, pitch: 1.0, dist: 4.2 }, r: { c: [0.1, 0.6, 0], yaw: 0.35, pitch: 0.62, dist: 4.4 }, des: { c: [0, 0, 0], yaw: 0, pitch: 1.5, dist: 12.5 } };
+const spec3 = {
+  aria: 'Maquette 3D animée du bras BETA : une plaque percée de trous, une tourelle qui tourne au centre et un bras qui coulisse dans la tourelle en portant une caméra au-dessus des trous', cible: VUES.tout.c, yaw: VUES.tout.yaw, pitch: VUES.tout.pitch, dist: VUES.tout.dist,
+  vitesse: 1, vitesses: [[1, 'Temps réel'], [0.3, 'Ralenti ×0,3'], [0.1, 'Ralenti ×0,1']],
+  step: step1,
+  hud: () => { const b = V1.b, e = ecart1(); return (S1.mode === 'init' ? 'initialisation : ' + PH1[V1.ph] + '\n' : '') + 'X  ' + fm(b.Xs, 1).padStart(7) + ' mm\nθ  ' + fm(b.ths, 1).padStart(7) + ' °\ncorrecteur ' + (S1.reg === 'p' ? 'P' : 'PID') + (e != null && !V1.mv && S1.mode !== 'main' || (S1.mode === 'main' && V1.cible && !V1.mv) ? '\nécart au tube ' + fm(e, 2) + ' mm' : ''); },
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group } = k, PI = Math.PI;
+    const acier = mat(0xcfd4d9, { metalness: 0.45, roughness: 0.3 }), noir = mat(0x24282d), gris = mat(0x8b939b), ambre = mat(0xc98a00), vert = mat(0x2e9d57), rouge = mat(0xd2372c), alu = mat(0xc3c9cf, { metalness: 0.35, roughness: 0.45 }), bati = mat(0x44505c), creux = mat(0x14171b, { roughness: 1, metalness: 0 });
+    const cFut = mat(0x7b8794, { transparent: true }), cTou = mat(0x2f6fd0, { transparent: true }), cBra = mat(0x1597ad);
+    const O = (p, x, y, z) => add(new T.Object3D(), p, x, y, z);
+    /* roue dentée de module m (en unités), z dents, dans le plan (x, y) local */
+    const roue = (m, z, ep, mt) => { const r = m * z / 2, p = []; for (let i = 0; i < z; i++) [[-0.34, r - 1.2 * m], [-0.15, r + m], [0.15, r + m], [0.34, r - 1.2 * m]].forEach(q => { const t = (i + q[0]) * 2 * PI / z; p.push([q[1] * Math.cos(t), q[1] * Math.sin(t)]); }); return k.plaque(p, ep, mt); };
+    /* bâti 0 : plaque percée, caisson et compartiment électrique */
+    const s = new T.Shape([[-3.45, -3.45], [3.45, -3.45], [3.45, 3.45], [-3.45, 3.45]].map(p => new T.Vector2(p[0], p[1]))); TUBES.forEach(t => { const h = new T.Path(); h.absarc(t[0] / 100, t[1] / 100, ALESAGE / 200, 0, 2 * PI, true); s.holes.push(h); });
+    const gp = new T.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false, curveSegments: 8 }), pl = new T.Mesh(gp, alu); pl.rotation.x = -PI / 2; pl.position.y = -0.12; k.scene.add(pl);
+    add(box(6.9, 0.04, 6.9, creux), null, 0, -0.5); [-3.52, 3.52].forEach(x => add(box(0.12, 0.75, 9.2, bati), null, x, -0.42, 1.08)); [-3.52, 3.46, 5.68].forEach(z => add(box(7.16, z > 5 ? 0.6 : 0.75, 0.1, bati), null, 0, z > 5 ? -0.5 : -0.45, z)); add(box(7.0, 0.05, 2.2, mat(0x35404b)), null, 0, -0.77, 4.55);
+    add(box(1.5, 0.4, 1.0, gris), null, -0.9, -0.54, 4.6); add(box(1.3, 0.26, 1.1, noir), null, 1.5, -0.6, 4.55); add(box(0.12, 0.03, 0.05, mat(0x3a7bff, { emissive: 0x2a6bff, emissiveIntensity: 1 })), null, 1.5, -0.46, 4.5); add(box(1.0, 0.06, 0.9, vert), null, 2.75, -0.6, 4.55); add(cyl(0.17, 0.2, 'y', rouge), null, -2.7, -0.5, 4.7); add(cyl(0.2, 0.08, 'y', mat(0xe2c21a)), null, -2.7, -0.66, 4.7); add(box(6.95, 0.02, 2.15, k.verre(0xcfe3f2, 0.18)), null, 0, -0.14, 4.57); k.sol(-0.85, 18);
+    /* fût fixe et motorisation R */
+    add(cyl(0.66, 0.12, 'y', bati), null, 0, 0.06); add(cyl(0.52, 0.93, 'y', cFut, true), null, 0, 0.585);
+    const moteur = (p, h) => { const g = group(p); add(cyl(0.13, 0.26, 'y', acier), g, 0, -0.13); add(cyl(0.125, h, 'y', ambre), g, 0, -0.26 - h / 2); add(cyl(0.11, 0.08, 'y', noir), g, 0, -0.3 - h); const dq = group(g); dq.position.y = -0.36 - h; add(cyl(0.115, 0.015, 'y', acier), dq); add(box(0.07, 0.02, 0.025, rouge), dq, 0.07); add(cyl(0.03, 0.2, 'y', acier), g, 0, 0.06); return { g, dq, q0: null, a: 0, tourne(q) { if (this.q0 == null) this.q0 = q; this.a += clamp(q - this.q0, -0.5, 0.5); this.q0 = q; dq.rotation.y = this.a; } }; };
+    const mR = moteur(null, 0.3); mR.g.position.set(0.315, 0.8, 0); const pR = group(); pR.position.set(0.315, 0.9, 0); pR.rotation.x = -PI / 2; const pR2 = group(pR); pR2.add(roue(0.015, 12, 0.09, acier)); add(box(0.03, 0.03, 0.02, rouge), pR2, 0.045, 0, 0.05);
+    /* tourelle 1 */
+    const tou = group(); add(cyl(0.075, 0.9, 'y', acier), tou, 0, 0.72); const rR = group(tou); rR.position.y = 0.9; rR.rotation.x = -PI / 2; const wR = roue(0.015, 30, 0.08, vert); wR.rotation.z = PI / 30; rR.add(wR); add(box(0.04, 0.04, 0.02, rouge), rR, 0.16, 0, 0.05); add(cyl(0.5, 0.08, 'y', cTou), tou, 0, 1.09); add(box(1.95, 0.36, 1.3, cTou), tou, 0, 1.31);
+    [[-0.8, 0.52], [0.8, 0.52], [-0.8, -0.52], [0.8, -0.52]].forEach(q => add(cyl(0.045, 0.04, 'y', acier), tou, q[0], 1.5, q[1])); [-0.99, 0.99].forEach(x => [-0.48, 0.48].forEach(z => add(cyl(0.12, 0.05, 'x', noir), tou, x, 1.31, z)));
+    const gaine = new T.CatmullRomCurve3([V(-0.72, 1.45, 0.25), V(-0.6, 1.95, 0.2), V(-0.1, 2.1, 0.1), V(0.25, 1.85, 0.05), V(0.28, 1.45, 0)]); tou.add(new T.Mesh(new T.TubeGeometry(gaine, 30, 0.05, 10, false), gris));
+    /* motorisation T, portée par la tourelle ; la denture de la crémaillère est tournée vers l'axe */
+    const mT = moteur(tou, 0.4); mT.g.position.set(-0.74, 1.1, -0.28); const pT = group(tou); pT.position.set(-0.74, 1.31, -0.28); pT.rotation.x = -PI / 2; const pT2 = group(pT); pT2.add(roue(0.02, 12, 0.14, ambre)); add(box(0.04, 0.04, 0.02, rouge), pT2, 0.06, 0, 0.08);
+    /* bras 2 : origine au point visé P */
+    const bra = group(tou); bra.position.y = 1.31; [-0.48, 0.48].forEach(z => add(cyl(0.08, 4.5, 'x', acier), bra, -2.65, 0, z)); [-0.42, -4.9].forEach(x => add(box(0.24, 0.44, 1.3, cBra), bra, x, 0, 0));
+    const dents = new T.InstancedMesh(new T.BoxGeometry(0.032, 0.13, 0.045), acier, 66), M4 = new T.Matrix4(), pas = PI * 0.02; for (let i = 0; i < 66; i++) dents.setMatrixAt(i, M4.makeTranslation(-4.7 + i * pas, 0, -0.4)); bra.add(dents);
+    add(box(4.9, 0.09, 0.12, alu), bra, -2.6, 0.36, -0.48); [-0.42, -4.9].forEach(x => add(cyl(0.04, 0.14, 'y', noir), bra, x, 0.28, -0.48)); add(box(0.2, 0.08, 0.24, noir), bra, -0.95, 0.42, -0.48); add(box(0.42, 0.06, 0.5, cBra), bra, -0.12, 0.2, 0); add(box(0.24, 0.3, 0.24, noir), bra, 0, 0.02, 0); add(cyl(0.075, 0.14, 'y', gris), bra, 0, -0.2, 0);
+    const cone = add(cyl(0.42, 1.03, 'y', k.verre(0xffe9a8, 0.13), true, 0.05), bra, 0, -0.78, 0), axe = new T.Line(new T.BufferGeometry().setFromPoints([V(0, -0.27, 0), V(0, -1.3, 0)]), new T.LineBasicMaterial({ color: 0xd2372c })); bra.add(axe);
+    /* trous du plan, trou demandé et trajectoire */
+    const an = (r, mt) => { const m = new T.Mesh(new T.TorusGeometry(r, 0.018, 8, 32), mt); m.rotation.x = PI / 2; k.scene.add(m); return m; }, aPl = PLAN.map(t => { const m = an(0.125, ambre); m.position.set(t[0] / 100, 0.01, -t[1] / 100); return m; }), aCi = an(0.15, rouge);
+    const NT = 1400, gt = new T.BufferGeometry(), ta = new Float32Array(NT * 3); gt.setAttribute('position', new T.BufferAttribute(ta, 3)); const tra = new T.Line(gt, new T.LineBasicMaterial({ color: 0xd2372c })); tra.frustumCulled = false; k.scene.add(tra);
+    const axz = new T.Line(new T.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 2.7, 0)]), new T.LineBasicMaterial({ color: 0x7b4fc2 })); k.scene.add(axz);
+    const ext = [['fût, bâti 0', O(null, 0, 0.45, 0.6)], ['tourelle 1', O(tou, 0.1, 1.55, 0.5)], ['bras 2', O(bra, -4.2, 0.15, 0.6)], ['caméra', O(bra, 0.35, 0.3, 0)]], int = [['moteur R et réducteur 1/103', O(null, 0.75, 0.45, 0.2), 'r'], ['roue 30 dents, liée à la tourelle', O(tou, -0.3, 0.95, 0.35), 'r'], ['pignon 12 dents', O(null, 0.45, 1.05, 0.1), 'r'], ['moteur T et réducteur 1/26', O(tou, -1.1, 0.7, -0.3), 't'], ['pignon 12 dents, module 2', O(tou, -0.74, 1.6, 0.1), 't'], ['crémaillère, liée au bras', O(tou, 0.6, 1.4, -0.75), 't']], pz = O(null, 0, 2.85, 0), acc = O(bra, -0.95, 0.65, -0.48), pc = O(null, 0, 0, 0); let op = 1, n0 = -1;
+    return {
+      update() {
+        const b = V1.b, X = b.Xs / 100, th = b.ths * D2R; tou.rotation.y = th; bra.position.x = X; pR2.rotation.z = -th * 30 / 12 ; mR.tourne(-th * NR(P)); pT2.rotation.z = -(X - 1.2) * 100 / 12 + PI / 2; mT.tourne(-X * 100 / kx(P, 't'));
+        if (V1.tr.length !== n0 || n0 >= NT) { n0 = V1.tr.length; V1.tr.forEach((p, i) => { ta[3 * i] = p[0] / 100; ta[3 * i + 1] = 0.02; ta[3 * i + 2] = -p[1] / 100; }); gt.setDrawRange(0, n0); gt.attributes.position.needsUpdate = true; }
+        const c = V1.cible; aCi.visible = pc.visible = !!c; if (c) { aCi.position.set(c[0] / 100, 0.02, -c[1] / 100); pc.position.set(c[0] / 100, 0.02, -c[1] / 100 + 0.35); } aPl.forEach(m => { m.visible = S1.mode === 'plan'; });
+        op += ((A3.ouvert ? 0.15 : 1) - op) * 0.2; cFut.opacity = cTou.opacity = op; cFut.depthWrite = cTou.depthWrite = op > 0.9; const v = A3.vue; ext.forEach(q => { q[1].visible = !A3.ouvert; }); int.forEach(q => { q[1].visible = A3.ouvert && (v !== 't' && v !== 'r' ? q[0][0] === 'm' : v === q[2]); }); acc.visible = !A3.ouvert && v === 'tou'; bra.visible = v !== 'r'; pz.visible = v !== 't' && v !== 'r'; cone.visible = axe.visible = v !== 't';
+      },
+      labels: [...ext, ...int, ['z', pz], ['accéléromètre', acc], ['tube demandé', pc]]
+    };
+  }
+};
+const blocs1 = () => `<svg viewBox="0 0 880 262" role="img" aria-label="Chaînes d’information et d’énergie de l’axe T" style="width:100%;height:auto">
+  ${blk(10, 24, 150, 50, 'Ordinateur :|tube choisi, trajectoire', 'i')}${blk(220, 24, 190, 50, 'Carte de commande :|comparateur, correcteur', 'i')}${blk(470, 24, 170, 50, 'Codeur incrémental|1 024 imp/tr', 'i')}${blk(700, 24, 170, 50, 'Caméra|(contrôle final)', 'i')}
+  ${blk(10, 150, 120, 50, 'Alimentation|24 V, 100 W', 'e')}${blk(180, 150, 120, 50, 'Variateur|gain 1,6', 'e')}${blk(350, 150, 130, 50, 'Moteur à|courant continu', 'e')}${blk(530, 150, 120, 50, 'Réducteur|1/26', 'e')}${blk(710, 150, 160, 50, 'Pignon-crémaillère|12 dents, module 2', 'e')}
+  ${arrow(160, 49, 220, 49, 'i')}${arrow(470, 49, 410, 49, 'i')}${arrow(250, 74, 250, 150, 'i', '±10 V')}${arrow(440, 150, 520, 74, 'i')}${arrow(790, 150, 790, 74, 'i', 'position réelle')}<path d="M785 24 V8 H85 V24" fill="none" style="stroke:var(--info)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="85" cy="24" r="3" style="fill:var(--info)"/>
+  ${arrow(130, 175, 180, 175, 'e')}${arrow(300, 175, 350, 175, 'e')}${arrow(480, 175, 530, 175, 'e')}${arrow(650, 175, 710, 175, 'e')}
+  <text x="10" y="246" font-size="12" style="fill:var(--info)">■ chaîne d’information ; pointillés : image, hors de la boucle d’asservissement</text><text x="470" y="246" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie ; axe R : 1/103 puis engrenage 12/30</text></svg>`;
+function mount1(root) {
+  root.append(h('h2', null, 'Le bras BETA et son jumeau'),
+    h('p', null, 'Dans une centrale nucléaire, l’eau du circuit primaire circule dans les milliers de tubes du générateur de vapeur. À chaque arrêt, un robot amène une sonde à courants de Foucault devant chaque tube pour chercher des fissures. Sur le bras BETA didactique, une caméra remplace la sonde. La question de l’épreuve : ', h('b', null, 'le bras est-il assez précis pour viser le centre des tubes ?')));
+  if (!vue3) {
+    vue3 = maquette3D(spec3);
+    const bO = h('button', { class: 'btn', type: 'button', onclick: () => { A3.ouvert = !A3.ouvert; maj(); } }), cam = h('select', { style: 'width:auto', 'aria-label': 'Point de vue', onchange: e => { A3.vue = e.target.value; A3.ouvert = A3.vue === 't' || A3.vue === 'r'; maj(); const v = VUES[A3.vue]; if (vue3.viser) vue3.viser(v.c, { yaw: v.yaw, pitch: v.pitch, dist: v.dist }); } }, [['tout', 'Vue d’ensemble'], ['tou', 'Tourelle et bras'], ['t', 'Transmission T'], ['r', 'Transmission R'], ['des', 'Vue de dessus']].map(o => h('option', { value: o[0] }, o[1])));
+    const maj = () => { bO.textContent = A3.ouvert ? 'Remettre les carters' : 'Voir à travers les carters'; bO.setAttribute('aria-pressed', A3.ouvert ? 'true' : 'false'); }; maj(); vue3.bar.append(cam, bO);
+    [...vue3.bar.children].filter(b => b.textContent === 'Vue initiale').forEach(b => b.addEventListener('click', () => { A3.vue = 'tout'; cam.value = 'tout'; }));
+  }
+  root.append(h('h3', null, 'Le système en mouvement'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div'), msg = h('div', { class: 'verdict', id: 'm1' }), cde = h('div', { class: 'opts' }), cx = 132, cy = 158, e = 0.36;
+  arm.innerHTML = `<svg viewBox="0 0 760 300" role="img" aria-label="Plaque vue de dessus, schéma cinématique et image de la caméra">${TXT(4, 14, 'Plaque vue de dessus : touchez un tube', 'var(--fg)', 'start', 13)}${TXT(292, 14, 'Schéma cinématique', 'var(--fg)', 'start', 13)}${TXT(552, 14, 'Image de la caméra', 'var(--fg)', 'start', 13)}<g id="fix1">${plaqueFixe(cx, cy, e)}</g><g id="dyn1"></g></svg>`;
+  arm.style.cursor = 'pointer';
+  arm.addEventListener('click', ev => { const r = $('svg', arm).getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width * 760 - cx) / e, y = -((ev.clientY - r.top) / r.height * 300 - cy) / e; let m = null, d = 20; TUBES.forEach(t => { const l = Math.hypot(t[0] - x, t[1] - y); if (l < d) { d = l; m = t; } }); if (!m) return; if (S1.mode !== 'main') { if (S1.mode === 'init') { S1.mode = 'main'; pret1(); } S1.mode = 'main'; panneau(); } const c = mgi(...m); S1.X = c.X; S1.th = c.th; versTube(m); panneau(); vue3.setPlay(true); });
+  const draw = () => {
+    const b = V1.b, c = V1.cible, ec = ecart1(), cr = c && mgi(...c);
+    $('#dyn1').innerHTML = FIL(poly(V1.tr, cx, cy, e), COL.con, 1.6) + (S1.mode === 'plan' ? PLAN.map(t => rond(cx, cy, e, t, 5, COL.mot)).join('') : '') + brasDessus(cx, cy, e, b.Xs, b.ths) + (c ? rond(cx, cy, e, c, 7, COL.con, 2.4) : '') + schemaCine(404, 34, b.Xs) + vueCam(552, 26, 200, 150, b.Xs, b.ths, c, 118) + TXT(552, 194, 'Le réticule est l’axe optique, point P.') + TXT(552, 211, c ? 'mire : centre du tube demandé' : 'aucun tube demandé') + TXT(552, 238, ec == null || ec > 60 ? 'écart P-tube : —' : 'écart P-tube : ' + fm(ec, 2) + ' mm', 'var(--fg)', 'start', 13);
+    info.innerHTML = ''; info.append(stats([['Consigne X / θ', fm(V1.r.X, 1) + ' mm / ' + fm(V1.r.th, 1) + '°'], ['Position X / θ', fm(b.Xs, 1) + ' mm / ' + fm(b.ths, 1) + '°'], ['Vitesse X / θ', fm(b.vX, 0) + ' mm/s / ' + fm(b.vth, 0) + ' °/s'], ['Courant T / R', fm(b.t.s.i, 2) + ' / ' + fm(b.r.s.i, 2) + ' A'], ['Sortie des correcteurs T / R', fm(b.v[0], 1) + ' / ' + fm(b.v[1], 1) + ' V']]));
+    if (S1.mode === 'init') setMsg('#m1', ['Le codeur ne connaît pas la position de départ. Le bras rentre jusqu’à la butée X = 120 mm.', 'La tourelle tourne jusqu’à la butée θ = −110°.', 'Les compteurs reçoivent les valeurs connues des butées : 120 mm et −110°.', 'Le bras va au tube de référence, X = 286 mm et θ = 0°.', 'L’opérateur vérifie le centrage à la caméra et corrige l’origine si besoin.'][V1.ph], V1.ph === 4 ? 'yes' : '');
+    else if (V1.mv || ec == null) setMsg('#m1', 'En mouvement. Les deux axes partent et arrivent ensemble : le point P ne suit pas une ligne droite.', '');
+    else { const er = Math.abs(cr.X - b.X), et = Math.abs(cr.th - b.th); setMsg('#m1', 'À l’arrêt, P est à ' + fm(ec, 2) + ' mm du centre du tube (exigence : 0,5 mm). Écart des moteurs : ' + fm(er, 2) + ' mm sur X et ' + fm(et, 2) + '° sur θ.', ec <= 0.5 ? 'yes' : 'no'); }
+  };
+  spec3.sync2 = draw;
+  const panneau = () => {
+    [...chips.children].forEach((b, i) => b.classList.toggle('on', ['plan', 'main', 'init'][i] === S1.mode)); cde.innerHTML = '';
+    if (S1.mode === 'main') { const go = () => { V1.cible = null; aller(S1.X, S1.th); vue3.setPlay(true); }; cde.append(sld('Consigne X', 120, 300, 1, S1.X, v => fm(v, 0) + ' mm', v => { S1.X = v; go(); }), sld('Consigne θ', -110, 200, 1, S1.th, v => fm(v, 0) + ' °', v => { S1.th = v; go(); })); }
+    if (S1.mode !== 'init') cde.append(sld('Vitesse de rotation', 20, 120, 5, S1.Vr, v => v + ' °/s', v => { S1.Vr = v; }), sld('Vitesse de translation', 20, 250, 10, S1.Vt, v => v + ' mm/s', v => { S1.Vt = v; }));
+    cde.append(choix('Correcteurs des deux axes', [['p', NOMR.p], ['pid', NOMR.pid]], S1.reg, v => { S1.reg = v; V1.b.t.m = memo(); V1.b.r.m = memo(); }));
+  };
+  const chips = h('div', { class: 'chips' }, [['plan', 'Plan de contrôle : 12 tubes'], ['main', 'Je choisis le tube'], ['init', 'Initialisation']].map(m => h('button', { class: 'chip', type: 'button', onclick: () => { S1.mode = m[0]; pret1(); panneau(); vue3.setPlay(true); draw(); } }, m[1])));
+  root.append(chips, cde, vue3.bar, vue3.el, msg, h('p', { class: 'small' }, 'Couleurs : bâti 0 en gris, tourelle 1 en bleu, bras 2 en turquoise (sur l’appareil réel, la tourelle et les flasques du bras sont bleus). Quand un disque de codeur tourne trop vite, la maquette le montre ralenti.'), arm, info);
+  panneau(); draw(); vue3.start();
+  const taP = h('textarea', { rows: 2, 'aria-label': 'Votre problématique', placeholder: 'Comment… ? ou Dans quelle mesure… ?' }); taP.value = lsGet('beta-problematique', ''); taP.addEventListener('input', () => lsSet('beta-problematique', taP.value));
+  root.append(h('h3', null, 'Formulez la problématique'), h('p', null, 'À l’oral, elle n’est pas toujours donnée. Une bonne problématique cite la performance attendue et le moyen de la vérifier.'), taP, h('div', { class: 'defi', style: 'margin-top:8px' }, h('details', null, h('summary', null, 'Comparer à une proposition'), h('p', null, 'Le bras BETA place-t-il l’axe de la caméra à moins de 0,5 mm de l’axe de chaque tube, et quel correcteur faut-il choisir pour garantir cette précision ?'))));
+  root.append(h('h3', null, 'Chaînes d’information et d’énergie de l’axe T')); const dg = h('div', { class: 'pbox' }); dg.innerHTML = blocs1();
+  root.append(dg, h('p', { class: 'small' }, 'Entraînez-vous à la refaire de mémoire, puis pour l’axe R.'), h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, '« document » = donné par le constructeur S2iDidac ; « déduit » = lu ou calculé à partir de ses photos et écrans ; « estimé » = choisi par l’auteur de cette page.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, { doc: 'document', cat: 'déduit', cal: 'estimé' }[p[2]])), h('td', { class: 'small' }, p[3])))))));
+  root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Tous les ateliers utilisent aussitôt les valeurs saisies ici.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('tbody', null, EDIT.map(e => { const inp = h('input', { type: 'number', step: 'any', value: +e[1]().toPrecision(5), 'aria-label': e[0] }); inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v) && v > 0) { e[2](v); toast('Valeur enregistrée : ' + e[0]); pret1(); draw(); } inp.value = +e[1]().toPrecision(5); }); return h('tr', null, h('td', null, e[0]), h('td', null, inp)); })))));
+}
+WORKSHOPS.push({ id: 's1', title: 'Le système', hint: 'Observez le contrôle des tubes, choisissez un tube, puis regardez à travers les carters.', mount: mount1, reset: () => { Object.assign(S1, { mode: 'plan', reg: 'p', Vt: 150, Vr: 90, X: 200, th: 60 }); pret1(); if (vue3) vue3.setPlay(true); } });
+
+const lireNb = s => { s = String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'); const m = s.match(/^(-?[\d.]+)\/([\d.]+)$/); return m ? m[1] / m[2] : parseFloat(s); };
+/* série de réponses numériques : l = [libellé, valeur attendue, unité, décimales, tolérance relative, tolérance absolue] */
+function reponses(S, l, bon, aide) {
+  const box = h('div'); const vf = () => {
+    box.innerHTML = ''; box.append(h('div', { class: 'opts' }, l.map((q, i) => h('label', { class: 'fld' }, h('span', null, q[0] + ' (' + q[2] + ')'), h('input', { type: 'text', inputmode: 'decimal', value: S.rep[i] || '', oninput: e => { S.rep[i] = e.target.value; } }))), h('button', { class: 'btn pri', type: 'button', onclick: () => { S.vr = 1; vf(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { l.forEach((q, i) => { S.rep[i] = fm(q[1], q[3]); }); S.vr = 1; vf(); } }, 'Voir la solution')));
+    if (S.vr) { const ok = l.map((q, i) => Math.abs(lireNb(S.rep[i]) - q[1]) <= Math.max(Math.abs(q[1]) * (q[4] || 0.02), q[5] || 0)); box.append(h('div', { class: 'verdict ' + (ok.every(Boolean) ? 'yes' : 'warn') }, ok.every(Boolean) ? 'Exact. ' + bon : l.map((q, i) => q[0] + (ok[i] ? ' : juste' : ' : à revoir')).join(' · ') + '. ' + aide)); }
+  }; vf(); return box;
+}
+/* ================= Atelier 2 : géométrie et trajectoires ================= */
+const S2 = { l: [], lv: 0, k: 3, rep: ['', ''], vr: 0, a: 4, b: 7, loi: 'syn', Vt: 150, Vr: 90 };
+const LOIS = [['ind', 'trapèzes indépendants'], ['syn', 'trapèzes synchronisés'], ['dro', 'ligne droite de P']], NT = t => '(' + t[0] + ' ; ' + t[1] + ')';
+/* trajet entre deux tubes : échantillons { t, X, th, x, y } */
+function trajet(A, B, loi, Vt, Vr) {
+  const a = mgi(...A), b = mgi(...B), n = 400, r = []; let T, f;
+  if (loi === 'dro') { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), tr = trapeze(L, Vt, 1000); T = tr.T; let p = a.th; f = t => { const s = L ? tr.pos(t) / L : 0, x = A[0] + s * (B[0] - A[0]), y = A[1] + s * (B[1] - A[1]); let th = Math.atan2(y, x) / D2R; while (th - p > 180) th -= 360; while (th - p < -180) th += 360; p = th; return [Math.hypot(x, y), th]; }; }
+  else { let u = trapeze(b.X - a.X, Vt, 1000), v = trapeze(b.th - a.th, Vr, 400); T = Math.max(u.T, v.T); if (loi === 'syn') { u = trapeze(b.X - a.X, Vt, 1000, T); v = trapeze(b.th - a.th, Vr, 400, T); } f = t => [a.X + u.pos(t), a.th + v.pos(t)]; }
+  for (let k = 0; k <= n; k++) { const t = T * k / n, q = f(t), p = mgd(...q); r.push({ t, X: q[0], th: q[1], x: p.x, y: p.y }); }
+  const dv = (k, g) => { const i = Math.max(1, Math.min(n - 1, k)); return T ? (r[i + 1][g] - r[i - 1][g]) / (r[i + 1].t - r[i - 1].t) : 0; };
+  r.forEach((q, k) => { q.vX = dv(k, 'X'); q.vt = dv(k, 'th'); q.v = Math.hypot(q.vX, q.X * q.vt * D2R); }); return { r, T, xmin: Math.min(...r.map(q => q.X)), vt: Math.max(...r.map(q => Math.abs(q.vt))), vx: Math.max(...r.map(q => Math.abs(q.vX))), hors: r.some(q => q.th < COURSE_TH[0] - 0.01 || q.th > COURSE_TH[1] + 0.01) };
+}
+function mount2(root) {
+  root.append(h('h2', null, 'Schéma cinématique, coordonnées et trajectoires'), h('p', null, 'Le plan de contrôle donne les tubes en coordonnées (x ; y). Le bras ne connaît que ses deux axes : la sortie X du bras et l’angle θ de la tourelle. Il faut donc passer des unes aux autres.'));
+  const g = h('div', { class: 'pbox armbox' }), rp = h('div'), t = () => PLAN[S2.k];
+  const d1 = () => { const c = mgi(...t()); g.innerHTML = `<svg viewBox="0 0 620 262" role="img" aria-label="Position du tube sur la plaque">${plaqueFixe(150, 134, 0.35)}${FIL(`M150 134 L${150 + t()[0] * 0.35} ${134 - t()[1] * 0.35}`, COL.bra, 3)}${rond(150, 134, 0.35, t(), 7, COL.con, 3)}${FIL('M150 134 H292 m-7 -4 l7 4 l-7 4 M150 134 V6 m-4 7 l4 -7 l4 7', 'var(--fg)', 1.3)}${TXT(296, 138, 'x', 'var(--fg)', 'start', 13)}${TXT(158, 12, 'y', 'var(--fg)', 'start', 13)}${TXT(330, 60, 'Tube demandé : x = ' + t()[0] + ' mm, y = ' + t()[1] + ' mm', 'var(--fg)', 'start', 13)}${TXT(330, 84, 'X : longueur du trait turquoise, de l’axe O au tube')}${TXT(330, 104, 'θ : angle entre x et ce trait, positif vers y')}${TXT(330, 124, 'course de θ : de −110° à 200°')}</svg>`; rp.innerHTML = ''; rp.append(reponses(S2, [['X', c.X, 'mm', 1], ['θ', c.th, '°', 1, 0.01, 0.5]], 'X = √(x² + y²) et θ = arctan2(y, x), ramené dans la course de −110° à 200°.', 'Attention au quadrant : arctan(y/x) seul ne distingue pas un point de son opposé. θ doit rester entre −110° et 200°.')); };
+  const LI = ['?', 'pivot', 'glissière', 'pivot glissant', 'rotule', 'encastrement'], DI = ['?', '(O, z)', 'x₁, le long du bras', 'y₁, horizontale et perpendiculaire au bras'], QL = [['Liaison entre 0 et 1', LI, 'pivot'], ['Axe ou direction', DI, '(O, z)'], ['Liaison entre 1 et 2', LI, 'glissière'], ['Axe ou direction ', DI, 'x₁, le long du bras'], ['Mobilité du mécanisme', ['?', '1', '2', '3'], '2']], fg = h('div', { class: 'pbox armbox' }), sl = h('div', { class: 'opts' }), ml = h('div', { class: 'verdict', id: 'm2l' });
+  const dl = () => { const n = QL.filter((q, i) => S2.l[i] === q[2]).length; sl.innerHTML = ''; QL.forEach((q, i) => sl.append(choix(q[0], q[1].map(v => [v, v === '?' ? 'à choisir' : v]), S2.l[i] || '?', v => { S2.l[i] = v; S2.lv = 0; dl(); }))); sl.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { S2.lv = 1; dl(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { S2.l = QL.map(q => q[2]); S2.lv = 1; dl(); } }, 'Voir la solution'));
+    fg.innerHTML = S2.lv ? `<svg viewBox="0 0 620 262" role="img" aria-label="Schéma cinématique du bras BETA">${schemaCine(150, 14, 260)}${TXT(330, 60, '0 : plaque et fût', COL.bat, 'start', 14)}${TXT(330, 86, '1 : tourelle', COL.tou, 'start', 14)}${TXT(330, 112, '2 : bras et caméra', COL.bra, 'start', 14)}${n === 5 ? TXT(330, 150, 'pivot d’axe (O, z) entre 0 et 1', 'var(--fg)') + TXT(330, 170, 'glissière de direction x₁ entre 1 et 2', 'var(--fg)') + TXT(330, 190, 'chaîne ouverte, mobilité 2', 'var(--fg)') : TXT(330, 150, 'Comparez à votre dessin, puis corrigez les liaisons.')}</svg>` : ''; fg.hidden = !S2.lv;
+    setMsg('#m2l', !S2.lv ? 'Dessinez d’abord le schéma sur une feuille, avec trois solides : plaque et fût 0, tourelle 1, bras 2. Le schéma attendu s’affiche à la vérification.' : n === 5 ? 'Exact. Deux mobilités, deux moteurs : chaque liaison est motorisée.' : n + ' réponse(s) juste(s) sur 5. Quel mouvement reste possible entre les deux solides ?', !S2.lv ? '' : n === 5 ? 'yes' : 'no'); };
+  root.append(h('h3', null, 'Établissez le schéma cinématique'), sl, ml, fg); dl();
+  root.append(h('h3', null, 'Calculez X et θ'), h('div', { class: 'opts' }, choix('Tube à viser (x ; y) en mm', PLAN.map((p, i) => [i, NT(p)]), S2.k, v => { S2.k = +v; S2.rep = ['', '']; S2.vr = 0; d1(); })), g, rp);
+  const vue = h('div', { class: 'pbox armbox' }), bx = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm2' });
+  const draw = () => {
+    const A = PLAN[S2.a], B = PLAN[S2.b], q = trajet(A, B, S2.loi, S2.Vt, S2.Vr), r = q.r, x = r.map(p => p.t), C = { ind: 'var(--c2)', syn: 'var(--c1)', dro: 'var(--c4)' };
+    vue.innerHTML = `<svg viewBox="0 0 620 270" role="img" aria-label="Trajectoires du point P">${plaqueFixe(140, 136, 0.37)}<circle cx="140" cy="136" r="${95 * 0.37}" fill="${COL.tou}" fill-opacity=".2" stroke="${COL.tou}"/>${LOIS.map(l => FIL(poly(trajet(A, B, l[0], S2.Vt, S2.Vr).r.filter((_, k) => k % 5 === 0).map(p => [p.x, p.y]), 140, 136, 0.37), C[l[0]], l[0] === S2.loi ? 3.4 : 1.4, l[0] === S2.loi ? '' : 'stroke-dasharray="4 4"')).join('')}${rond(140, 136, 0.37, A, 6, COL.cap, 3)}${rond(140, 136, 0.37, B, 6, COL.con, 3)}${LOIS.map((l, i) => FIL(`M310 ${60 + i * 26} h26`, C[l[0]], 3) + TXT(344, 64 + i * 26, l[1], 'var(--fg)')).join('')}${TXT(310, 150, 'cercle vert : départ ; cercle rouge : arrivée')}${TXT(310, 168, 'disque bleu : tourelle, zone interdite')}</svg>`;
+    bx.innerHTML = ''; st.innerHTML = ''; bx.append(plot({ title: 'Vitesse du point P par rapport à la plaque', xl: 'temps (s)', yl: 'mm/s', h: 200, series: [{ x, y: r.map(p => p.v), c: 'var(--c1)', l: 'vitesse de P (mm/s)' }] }), plot({ title: 'Vitesses des deux axes', xl: 'temps (s)', yl: '', h: 200, series: [{ x, y: r.map(p => p.vX), c: 'var(--c3)', l: 'dX/dt (mm/s)' }, { x, y: r.map(p => p.vt), c: 'var(--c2)', l: 'dθ/dt (°/s)' }] }));
+    st.append(stats([['Durée', fm(q.T, 2) + ' s'], ['Vitesse maximale de P', fm(Math.max(...r.map(p => p.v)), 0) + ' mm/s'], ['X minimal', fm(q.xmin, 0) + ' mm'], ['Rotation maximale demandée', fm(q.vt, 0) + ' °/s'], ['Vitesses permises par les moteurs', fm(vMax(P, 't'), 0) + ' mm/s, ' + fm(vMax(P, 'r'), 0) + ' °/s']]));
+    const ko = q.xmin < 119.5 ? 'Trajet impossible : P passerait à ' + fm(q.xmin, 0) + ' mm de l’axe, alors que le bras ne rentre que jusqu’à 120 mm.' : q.hors ? 'Trajet impossible : θ sortirait de sa course, dans la zone sans tubes.' : q.vt > vMax(P, 'r') || q.vx > vMax(P, 't') ? 'Un moteur devrait dépasser sa vitesse maximale : il ne suivrait pas la consigne.' : '';
+    setMsg('#m2', ko || (S2.loi === 'syn' ? 'Les deux axes démarrent et s’arrêtent ensemble. L’axe le plus rapide est ralenti, donc moins sollicité, sans perdre de temps.' : S2.loi === 'ind' ? 'Chaque axe va à sa vitesse maximale : le premier arrivé attend l’autre. La durée est la même qu’avec la synchronisation.' : 'P va tout droit, mais les deux axes doivent suivre des lois compliquées. Pour passer d’un tube à l’autre, seule l’arrivée compte.'), ko ? 'no' : 'yes');
+  };
+  const go = k => v => { S2[k] = v; later('d2', draw); }, T = PLAN.map((p, i) => [i, NT(p)]);
+  root.append(h('h3', null, 'Aller d’un tube à l’autre'), h('div', { class: 'opts' }, choix('Départ', T, S2.a, v => { S2.a = +v; draw(); }), choix('Arrivée', T, S2.b, v => { S2.b = +v; draw(); }), choix('Loi de mouvement', LOIS, S2.loi, v => { S2.loi = v; draw(); }), sld('Vitesse de X (ou de P en ligne droite)', 20, 280, 10, S2.Vt, v => v + ' mm/s', go('Vt')), sld('Vitesse de θ', 20, 160, 5, S2.Vr, v => v + ' °/s', go('Vr'))), vue, msg, st, bx); d1(); draw();
+}
+WORKSHOPS.push({ id: 's2', title: 'Géométrie', hint: 'Établissez le schéma cinématique, calculez X et θ d’un tube, puis comparez trois trajets.', mount: mount2, reset: () => { Object.assign(S2, { l: [], lv: 0, k: 3, rep: ['', ''], vr: 0, a: 4, b: 7, loi: 'syn', Vt: 150, Vr: 90 }); } });
+
+/* ================= Atelier 3 : codeurs ================= */
+const S3 = { rep: ['', '', ''], vr: 0, n: 1024, mul: 4, pl: 'mot', X: 286, v: 150 };
+function mount3(root) {
+  root.append(h('h2', null, 'Le codeur est-il assez fin ?'), h('p', null, 'Chaque moteur porte un codeur incrémental de ' + P.nf + ' impulsions par tour. La carte compte tous les fronts des deux voies. Avant de chercher un défaut dans l’asservissement, vérifiez que la mesure elle-même suffit pour viser à 0,5 mm près.'));
+  const n = 600, t = [], A = [], B = []; for (let k = 0; k <= n; k++) { const p = 3 * k / n; t.push(p); A.push(modulo(p, 1) < 0.5 ? 1 : 0); B.push(modulo(p - 0.25, 1) < 0.5 ? 1 : 0); }
+  root.append(plot({ title: 'Voies A et B : quatre fronts par période (voie B décalée vers le bas)', xn: 'rotation', xl: 'rotation (impulsions)', yl: '', h: 160, yr: [0, 5.2], series: [{ x: t, y: A.map(q => 3.2 + 1.5 * q), c: 'var(--c1)', l: 'A' }, { x: t, y: B.map(q => 0.4 + 1.5 * q), c: 'var(--c2)', l: 'B' }] }),
+    h('h3', null, 'Calculez les résolutions'), h('p', null, 'Axe T : réducteur 1/' + fm(P.rt, 2) + ', pignon de ' + P.Zp + ' dents et module ' + P.mod + ' mm. Axe R : réducteur 1/' + fm(P.rr, 2) + ', engrenage ' + P.Zm + '/' + P.Zr + '.'),
+    reponses(S3, [['Points par tour de moteur', 4 * P.nf, 'points', 0], ['Résolution de l’axe T', quantum(P, 't') * 1000, 'µm', 2, 0.03], ['Résolution de l’axe R', quantum(P, 'r') * 1000, '10⁻³ °', 2, 0.03]], 'La résolution est mille fois plus fine que l’exigence, car les codeurs sont placés avant la réduction.', 'Un tour de moteur fait avancer le bras de 2π·rp/' + fm(P.rt, 0) + ', avec rp = m·Z/2 = 12 mm. Divisez ensuite par le nombre de points.'));
+  const st = h('div'), bx = h('div'), msg = h('div', { class: 'verdict', id: 'm3' });
+  const draw = () => {
+    const sor = S3.pl === 'sor', pas = 2 * Math.PI / (S3.n * S3.mul), qt = pas * (sor ? P.Zp * P.mod / 2 : kx(P, 't')), qr = sor ? pas / D2R : pas * kx(P, 'r'), ec = X => Math.hypot(qt, X * qr * D2R), e = ec(S3.X), wm = S3.v / kx(P, 't'), f = (sor ? wm / P.rt : wm) / 2 / Math.PI * S3.n, X = Array.from({ length: 61 }, (_, k) => 120 + 3 * k);
+    st.innerHTML = ''; bx.innerHTML = ''; st.append(stats([['Résolution T', qt < 0.1 ? fm(qt * 1000, 2) + ' µm' : fm(qt, 2) + ' mm'], ['Résolution R', qr < 0.1 ? fm(qr * 1000, 2) + '·10⁻³ °' : fm(qr, 2) + ' °'], ['Incertitude au point P', e < 0.1 ? fm(e * 1000, 1) + ' µm' : fm(e, 2) + ' mm'], ['Part de l’exigence de 0,5 mm', fm(100 * e / 0.5, e < 0.05 ? 1 : 0) + ' %'], ['Fréquence d’une voie, axe T', fm(f / 1000, 2) + ' kHz']]));
+    bx.append(plot({ title: 'Incertitude de mesure au point P selon la sortie du bras', xn: 'X', xl: 'X (mm)', yl: 'mm', h: 200, yr: [0, Math.max(...X.map(ec)) * 1.2], series: [{ x: X, y: X.map(ec), c: 'var(--c1)', l: 'incertitude (mm)' }], hl: [{ y: 0.5, l: 'exigence 0,5 mm' }] }));
+    setMsg('#m3', e <= 0.05 ? 'La mesure est au moins dix fois plus fine que l’exigence : le codeur ne limite pas la précision. Si le bras rate le centre du tube, la cause est ailleurs. En revanche, placé sur le moteur, le codeur ne voit ni le jeu ni une mauvaise origine.' : e <= 0.5 ? 'La mesure tient dans l’exigence, mais elle en consomme une part notable.' : 'Le codeur seul ferait déjà rater l’exigence.' + (sor ? ' Après la réduction, il voit le jeu mais perd toute sa finesse.' : ''), e <= 0.05 ? 'yes' : e <= 0.5 ? 'warn' : 'no');
+  };
+  const go = k => v => { S3[k] = v; later('d3', draw); };
+  root.append(h('h3', null, 'Et avec un autre codeur ?'), h('div', { class: 'opts' }, sld('Impulsions par tour', 16, 2048, 16, S3.n, v => String(v), go('n')), choix('Fronts comptés', [[1, '×1'], [2, '×2'], [4, '×4']], S3.mul, v => { S3.mul = +v; draw(); }), choix('Place des codeurs', [['mot', 'sur les moteurs'], ['sor', 'après la réduction']], S3.pl, v => { S3.pl = v; draw(); }), sld('Sortie du bras X', 120, 300, 1, S3.X, v => v + ' mm', go('X')), sld('Vitesse de l’axe T', 10, 280, 10, S3.v, v => v + ' mm/s', go('v'))), msg, st, bx); draw();
+}
+WORKSHOPS.push({ id: 's3', title: 'Codeurs', hint: 'Calculez la résolution sur chaque axe et comparez-la à l’exigence.', mount: mount3, reset: () => { Object.assign(S3, { rep: ['', '', ''], vr: 0, n: 1024, mul: 4, pl: 'mot', X: 286, v: 150 }); } });
+
+/* ================= Atelier 4 : modèle ================= */
+const S4 = { c: {}, vu: false, rep: ['', '', ''], vr: 0, X: 286, N: 257, w: 90, vx: 150 };
+const FT4 = [['', '?'], ['el', '1/R'], ['Kt', 'Kt'], ['Ke', 'Ke'], ['me', '1/(fv + Jeq·p)'], ['in', '1/p'], ['de', 'p'], ['re', 'rp/26'], ['co', '4096/2π'], ['ad', '2π·rp/(4096·26)']];
+const BL4 = [['a', 330, 66, 76, 'el', 'tension aux bornes de R → courant'], ['b', 440, 66, 60, 'Kt', 'courant → couple moteur'], ['c', 590, 66, 98, 'me', 'couple → vitesse du moteur'], ['d', 732, 66, 52, 'in', 'vitesse → angle du moteur'], ['e', 832, 66, 60, 're', 'angle du moteur → position du bras'], ['f', 480, 138, 62, 'Ke', 'vitesse → force contre-électromotrice'], ['g', 610, 200, 80, 'co', 'angle du moteur → points comptés'], ['h', 330, 200, 116, 'ad', 'points → position en mm']];
+function schemaB4() {
+  const som = (x, y, s) => `<circle cx="${x}" cy="${y}" r="11" style="fill:var(--bg);stroke:var(--fg)" stroke-width="1.6"/>${FIL(`M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x + 7} ${y - 7} L${x - 7} ${y + 7}`, 'var(--line)', 1)}${s.map(q => TXT(x + q[0], y + q[1], q[2], 'var(--fg)', 'middle', 14)).join('')}`, fl = (d, x, y, a) => FIL(d, 'var(--fg)', 1.6) + `<path d="${a === 'h' ? `M${x} ${y} l-7 -4 v8 Z` : a === 'g' ? `M${x} ${y} l7 -4 v8 Z` : a === 'b' ? `M${x} ${y} l-4 -7 h8 Z` : `M${x} ${y} l-4 7 h8 Z`}" style="fill:var(--fg)"/>`, fixe = (x, w, a, b) => `<rect x="${x}" y="66" width="${w}" height="36" rx="5" style="fill:var(--panel2);stroke:var(--info)" stroke-width="1.8"/>${TXT(x + w / 2, b ? 82 : 88, a, 'var(--fg)', 'middle', 11.5)}${b ? TXT(x + w / 2, 95, b, 'var(--fg)', 'middle', 11.5) : ''}`;
+  return `<svg viewBox="0 0 940 246" role="img" aria-label="Schéma-bloc de l’axe T à compléter">${fl('M10 84 H57', 57, 84, 'h')}${fl('M79 84 H108', 108, 84, 'h')}${fl('M160 84 H186', 186, 84, 'h')}${fl('M248 84 H279', 279, 84, 'h')}${fl('M301 84 H330', 330, 84, 'h')}${fl('M406 84 H440', 440, 84, 'h')}${fl('M500 84 H547', 547, 84, 'h')}${fl('M569 84 H590', 590, 84, 'h')}${fl('M688 84 H732', 732, 84, 'h')}${fl('M784 84 H832', 832, 84, 'h')}${fl('M892 84 H934', 934, 84, 'h')}${fl('M558 34 V73', 558, 73, 'b')}
+  ${fl('M708 84 V156 H542', 542, 156, 'g')}${fl('M480 156 H290 V95', 290, 95, 'm')}${fl('M806 84 V218 H690', 690, 218, 'g')}${fl('M610 218 H446', 446, 218, 'g')}${fl('M330 218 H68 V95', 68, 95, 'm')}
+  ${som(68, 84, [[-17, -6, '+'], [13, 23, '−']])}${som(290, 84, [[-17, -6, '+'], [13, 23, '−']])}${som(558, 84, [[-17, -6, '+'], [13, -13, '−']])}${fixe(108, 52, 'C(p)')}${fixe(186, 62, 'variateur', '1,6')}
+  ${BL4.map(b => { const v = S4.c[b[0]] || '', t = FT4.find(f => f[0] === v)[1], col = S4.vu ? (v === b[4] ? 'var(--ok)' : 'var(--bad)') : 'var(--energy)'; return `<rect x="${b[1]}" y="${b[2]}" width="${b[3]}" height="36" rx="5" style="fill:var(--bg);stroke:${col}" stroke-width="2.2"/>${TXT(b[1] + b[3] / 2, b[2] + 22, t, 'var(--fg)', 'middle', t.length > 7 ? Math.min(12, b[3] / t.length * 1.75) : 12.5)}${TXT(b[1] + 2, b[2] - 5, b[0].toUpperCase(), col, 'start', 12)}`; }).join('')}
+  ${TXT(12, 76, 'Xc')}${TXT(84, 76, 'ε')}${TXT(258, 76, 'U')}${TXT(418, 76, 'I')}${TXT(514, 76, 'Cm')}${TXT(566, 32, 'Cr')}${TXT(694, 76, 'Ωm')}${TXT(790, 76, 'θm')}${TXT(910, 76, 'X')}${TXT(560, 212, 'N points')}${TXT(150, 212, 'X mesuré')}</svg>`;
+}
+const e6 = v => fm(v * 1e6, 2) + '·10⁻⁶ kg·m²';
+function mount4(root) {
+  root.append(h('h2', null, 'Modèle d’un axe : schéma-bloc et inertie équivalente'), h('p', null, 'Le constructeur donne le schéma-bloc de l’axe T sans les fonctions de transfert. Placez les huit blocs à partir des équations, conditions initiales nulles. L’inductance est négligée, comme dans les documents du constructeur.'),
+    h('div', { class: 'formula' }, 'u = R·i + e      e = Ke·ωm      Cm = Kt·i      Jeq·dωm/dt = Cm − fv·ωm − Cr      X = rp·θm/26'));
+  const fig = h('div', { class: 'pbox armbox' }), sel = h('div', { class: 'opts' });
+  const db = () => {
+    fig.innerHTML = schemaB4(); sel.innerHTML = ''; BL4.forEach(b => sel.append(choix(b[0].toUpperCase() + ' : ' + b[5], FT4, S4.c[b[0]] || '', v => { S4.c[b[0]] = v; S4.vu = false; db(); })));
+    const n = BL4.filter(b => S4.c[b[0]] === b[4]).length, r = BL4.filter(b => S4.c[b[0]]).length; setMsg('#m4', !S4.vu ? r + ' bloc(s) rempli(s) sur 8.' : n === 8 ? 'Schéma exact. Codeur puis adaptation redonnent la position du bras en millimètres : la boucle est à retour unitaire si la transmission est parfaite.' : n + ' bloc(s) juste(s) sur 8. Vérifiez les unités à l’entrée et à la sortie des blocs entourés de rouge.', !S4.vu ? '' : n === 8 ? 'yes' : 'no');
+  };
+  root.append(fig, sel, h('div', { class: 'files' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { S4.vu = true; db(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { BL4.forEach(b => { S4.c[b[0]] = b[4]; }); S4.vu = true; db(); } }, 'Voir la solution'), h('button', { class: 'btn', type: 'button', onclick: () => { S4.c = {}; S4.vu = false; db(); } }, 'Vider')), h('div', { class: 'verdict', id: 'm4' })); db();
+  root.append(h('h3', null, 'Inerties équivalentes'), h('div', { class: 'formula' }, 'axe T : Jeq = JmT + m₂·(rp/26)²<br>axe R : Jeq = JmR + JO/N²   avec N = 103 × 30/12   et   JO = J₁ + m₁·a₁² + J₂ + m₂·(X − a₂)²'.replace('<br>', '\n')),
+    h('p', null, 'JmT = 1,63·10⁻⁶ et JmR = 2,25·10⁻⁶ kg·m² ; m₂ = 3,5 kg, J₂ = 0,0968 kg·m², a₂ = 0,240 m ; m₁ = 4 kg, J₁ = 0,0143 kg·m², a₁ = 0,034 m. J₁ et J₂ sont données au centre de gravité de chaque solide.'),
+    reponses(S4, [['Jeq de l’axe T', Jeq(P, 't') * 1e6, '10⁻⁶ kg·m²', 2, 0.03], ['Jeq de l’axe R pour X = 286 mm', Jeq(P, 'r', 286) * 1e6, '10⁻⁶ kg·m²', 2, 0.03], ['Constante de temps de l’axe T', tauM(P, Jeq(P, 't')) * 1000, 'ms', 1, 0.04]], 'Le constructeur annonce 2,348·10⁻⁶ kg·m² pour l’axe T : l’écart est de 1 %.', 'Pensez au théorème de Huygens pour l’axe R, et à convertir rp en mètres. τ ≈ R·Jeq/(Ke·Kt).'));
+  const st = h('div'), bx = h('div'), msg = h('div', { class: 'verdict', id: 'm4j' });
+  const draw = () => {
+    const Xs = Array.from({ length: 62 }, (_, k) => 120 + 3 * k), Jo = Jaxe(P, S4.X), jr = Jo / S4.N ** 2, J = P.Jr + jr, v = Xs.map(x => 1e6 * (P.Jr + Jaxe(P, x) / S4.N ** 2)), va = 100 * (Math.max(...v) / Math.min(...v) - 1), c = couples(P, S4.X / 1000, S4.vx / 1000, 0, S4.w * D2R, 0); st.innerHTML = ''; bx.innerHTML = '';
+    st.append(tableau(['Solide', 'Inertie autour de (O, z)', 'Ramenée au moteur', 'Part'], [['Rotor et réducteur', '—', e6(P.Jr), fm(100 * P.Jr / J, 0) + ' %'], ['Tourelle 1', fm(P.J1 + P.m1 * P.a1 ** 2, 4) + ' kg·m²', e6((P.J1 + P.m1 * P.a1 ** 2) / S4.N ** 2), fm(100 * (P.J1 + P.m1 * P.a1 ** 2) / S4.N ** 2 / J, 0) + ' %'], ['Bras 2', fm(Jo - P.J1 - P.m1 * P.a1 ** 2, 4) + ' kg·m²', e6((Jo - P.J1 - P.m1 * P.a1 ** 2) / S4.N ** 2), fm(100 * (Jo - P.J1 - P.m1 * P.a1 ** 2) / S4.N ** 2 / J, 0) + ' %']]),
+      stats([['Jeq de l’axe R', e6(J)], ['Variation de Jeq sur la course', fm(va, 0) + ' %'], ['Effet centrifuge sur le moteur T', fm(Math.abs(c.ct) * 1000, 2) + ' mN·m'], ['Effet de Coriolis sur le moteur R', fm(Math.abs(c.cr) * 1000, 2) + ' mN·m'], ['À comparer au couple nominal', '26,6 mN·m']]));
+    bx.append(plot({ title: 'Jeq de l’axe R selon la sortie du bras', xn: 'X', xl: 'X (mm)', yl: '10⁻⁶ kg·m²', h: 190, yr: [0, 1.2 * Math.max(...v)], series: [{ x: Xs, y: v, c: 'var(--c1)', l: 'Jeq (10⁻⁶ kg·m²)' }] }));
+    setMsg('#m4j', va > 30 ? 'Avec si peu de réduction, la charge domine : le comportement change beaucoup quand le bras sort. Un seul réglage de correcteur ne suffirait plus.' : 'Jeq varie peu, et les effets centrifuge et de Coriolis sont négligeables une fois ramenés aux moteurs. Grâce à la réduction, on peut étudier chaque axe séparément, avec un modèle à coefficients constants.', va > 30 ? 'warn' : 'yes');
+  };
+  const go = k => v => { S4[k] = v; later('d4', draw); };
+  root.append(h('h3', null, 'Peut-on étudier les deux axes séparément ?'), h('div', { class: 'opts' }, sld('Sortie du bras X', 120, 300, 1, S4.X, v => v + ' mm', go('X')), sld('Réduction imaginée pour R', 20, 300, 1, S4.N, v => '1/' + v, go('N')), sld('Vitesse de θ', 0, 130, 5, S4.w, v => v + ' °/s', go('w')), sld('Vitesse de X', 0, 280, 10, S4.vx, v => v + ' mm/s', go('vx'))), msg, st, bx); draw();
+}
+WORKSHOPS.push({ id: 's4', title: 'Modèle et Jeq', hint: 'Complétez le schéma-bloc, puis calculez l’inertie vue par chaque moteur.', mount: mount4, reset: () => { Object.assign(S4, { c: {}, vu: false, rep: ['', '', ''], vr: 0, X: 286, N: 257, w: 90, vx: 150 }); } });
+
+/* ================= Atelier 5 : précision avec un correcteur proportionnel ================= */
+const S5 = { ax: 't', Kp: 1, sig: 'ech', D: { t: 130, r: 60 }, res: false, k: 0.5, xs: 60, X: 286, pts: { t: [], r: [] } };
+const essai5 = (ax, Kp) => { const D = S5.D[ax], tr = trapeze(D, ax === 't' ? 150 : 90, ax === 't' ? 1000 : 400), t0 = S5.sig === 'ech' ? 0.1 : tr.T, F = S5.res && ax === 't' ? x => S5.k * Math.max(0, x - S5.xs) : null, r = boucle(P, { ax, X: S5.X, T: S5.sig === 'ech' ? 1.8 : tr.T + 0.8, ref: S5.sig === 'ech' ? t => (t < 0.1 ? 0 : D) : tr.pos, c: { type: 'p', Kp }, F }); return { r, b: bilan(r, D, t0), D }; };
+function mount5(root) {
+  root.append(h('h2', null, 'Mesurer la précision avec le correcteur d’origine'), h('p', null, 'Le logiciel démarre avec un correcteur proportionnel, Kp = 1 : 1 mm ou 1° d’écart donne 1 V. Envoyez une consigne et relevez l’écart qui reste à l’arrêt. La boucle ouverte contient pourtant un intégrateur.'));
+  const bx = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm5' }), cde = h('div', { class: 'opts' });
+  const draw = () => {
+    const ax = S5.ax, u = UNI[ax], { r, b, D } = essai5(ax, S5.Kp), Cx = S5.res && ax === 't' ? S5.k * Math.max(0, D - S5.xs) * kx(P, 't') / 1000 : 0, mx = ecartP(P, ax, S5.Kp, Cx), cam = v => (ax === 't' ? v : S5.X * v * D2R), ef = Math.abs(b.ef); bx.innerHTML = ''; st.innerHTML = '';
+    bx.append(plot({ title: 'Position de l’axe ' + NOMA[ax] + ' depuis le départ', xl: 'temps (s)', yl: u, series: [{ x: r.t, y: r.ref, c: 'var(--c5)', l: 'consigne (' + u + ')', dash: '4 4' }, { x: r.t, y: r.y, c: 'var(--c1)', l: 'position (' + u + ')' }] }), h('div', { class: 'twocol' }, plot({ title: 'Écart, agrandi autour de zéro', xl: 'temps (s)', yl: u, h: 240, yr: [-2, 2], series: [{ x: r.t, y: r.e, c: 'var(--c2)', l: 'écart (' + u + ')' }] }), plot({ title: 'Courant du moteur', xl: 'temps (s)', yl: 'A', h: 240, yr: [-1.8, 1.8], series: [{ x: r.t, y: r.i, c: 'var(--c3)', l: 'courant (A)' }], hl: [{ y: P.Is, l: 'limite' }] })));
+    const K = Array.from({ length: 60 }, (_, k) => 0.3 + k * 0.08), pt = S5.pts[ax]; bx.append(plot({ title: 'Écart à l’arrêt selon Kp', xn: 'Kp', xl: 'Kp (V/' + u + ')', yl: u, h: 230, yr: [0, 1.6 * Math.max(...(pt.length ? pt.map(p => p[1]) : [0]), ecartP(P, ax, 0.7, Cx))], series: [{ x: K, y: K.map(k => ecartP(P, ax, k, Cx)), c: 'var(--c5)', l: 'plus grand écart possible (' + u + ')', dash: '6 4' }, { x: pt.map(p => p[0]), y: pt.map(p => p[1]), c: 'var(--c1)', l: pt.length ? 'vos relevés' : '', pts: true }].filter(s => s.x.length) }));
+    st.append(stats([['Écart à l’arrêt', fm(b.ef, 3) + ' ' + u], ['Plus grand écart d’équilibre', fm(mx, 3) + ' ' + u], ['Écart au point P', fm(cam(ef), 2) + ' mm (au pire ' + fm(cam(mx), 2) + ')'], ['Rapport écart / résolution du codeur', fm(ef / quantum(P, ax), 0)], ['Temps de réponse à 5 %', b.ts == null ? 'non stabilisé' : fm(b.ts, 2) + ' s'], ['Dépassement', fm(b.D, 1) + ' %']]));
+    setMsg('#m5', (cam(mx) > 0.5 ? 'Le bras peut s’arrêter à ' + fm(cam(mx), 2) + ' mm du centre à cause de ce seul axe : l’exigence de 0,5 mm n’est pas garantie. ' : 'Cet axe seul tient l’exigence de 0,5 mm. Pensez à ajouter l’erreur de l’autre axe. ') + 'Le moteur s’arrête dès que Kp·ε ne donne plus assez de couple pour vaincre le frottement' + (Cx ? ' et le ressort' : '') + '.', cam(mx) > 0.5 ? 'no' : 'yes');
+  };
+  const go = k => v => { S5[k] = v; later('d5', draw); };
+  const regl = () => { cde.innerHTML = ''; const ax = S5.ax; cde.append(choix('Axe', AXES, ax, v => { S5.ax = v; regl(); draw(); }), choix('Consigne', [['ech', 'échelon'], ['trap', 'trapèze']], S5.sig, v => { S5.sig = v; S5.pts = { t: [], r: [] }; draw(); }), sld('Déplacement', 5, ax === 't' ? 160 : 180, 1, S5.D[ax], v => v + ' ' + UNI[ax], v => { S5.D[ax] = v; later('d5', draw); }), sld('Kp', 0.3, 5, 0.1, S5.Kp, v => fm(v, 1) + ' V/' + UNI[ax], go('Kp')), ...(ax === 'r' ? [sld('Sortie du bras X', 120, 300, 1, S5.X, v => v + ' mm', go('X'))] : [chk('Ressort : traction des câbles', S5.res, v => { S5.res = v; S5.pts.t = []; regl(); draw(); }), ...(S5.res ? [sld('Raideur', 0.1, 1.5, 0.1, S5.k, v => fm(v, 1) + ' N/mm', go('k')), sld('Le ressort agit à partir de', 0, 120, 5, S5.xs, v => v + ' mm', go('xs'))] : [])]),
+    h('button', { class: 'btn pri', type: 'button', onclick: () => { const { b } = essai5(S5.ax, S5.Kp); S5.pts[S5.ax].push([S5.Kp, Math.abs(b.ef)]); S5.pts[S5.ax].sort((a, b) => a[0] - b[0]); draw(); } }, 'Noter ce relevé'), h('button', { class: 'btn', type: 'button', onclick: () => { S5.pts[S5.ax] = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5].map(k => [k, Math.abs(essai5(S5.ax, k).b.ef)]); draw(); } }, 'Balayer Kp'), h('button', { class: 'btn', type: 'button', onclick: () => { S5.pts[S5.ax] = []; draw(); } }, 'Effacer'), csvBtn(() => { const { r } = essai5(S5.ax, S5.Kp); return lignes('t_s;consigne;position;courant_A', r.t, r.ref, r.y, r.i); }, 'Copier l’essai (CSV)')); };
+  root.append(cde, msg, st, bx, h('p', { class: 'small' }, 'L’écart réel dépend de la façon dont l’axe s’arrête : il est au plus égal à la limite tracée en pointillés. Sur le vrai bras, recommencez chaque essai plusieurs fois et dans les deux sens.')); regl(); draw();
+}
+WORKSHOPS.push({ id: 's5', title: 'Précision', hint: 'Relevez l’écart à l’arrêt, faites varier Kp, puis tirez sur les câbles.', mount: mount5, reset: () => { Object.assign(S5, { ax: 't', Kp: 1, sig: 'ech', D: { t: 130, r: 60 }, res: false, k: 0.5, xs: 60, X: 286, pts: { t: [], r: [] } }); } });
+
+/* ================= Atelier 6 : choisir un correcteur ================= */
+const NOMC = { p: 'P', pi: 'PI', pid: 'PID', av: 'Avance de phase' }, FC = { p: 'C(p) = Kp', pi: 'C(p) = Kp + Ki/p', pid: 'C(p) = Kp + Ki/p + Kd·p/(1 + 0,005·p)', av: 'C(p) = Kp·(1 + a·T·p)/(1 + T·p)' };
+const cor0 = () => ({ type: 'p', Kp: 1, Ki: 2, Kd: 0.01, a: 3, T: 0.01 });
+const S6 = { ax: 'r', sig: 'ech', c: { t: cor0(), r: cor0() }, mem: [] };
+const CDC = { D: 5, pm: { t: 45, r: 60 }, cam: 0.5, X: 286 };
+/* essai complet d'un axe : échelon, trapèze, marges ; ga = écart garanti à l'arrêt */
+function juge(ax, c) { const X = CDC.X, d = ax === 't' ? 50 : 40, D = ax === 't' ? 130 : 90, tr = trapeze(D, ax === 't' ? 150 : 90, ax === 't' ? 1000 : 400), re = boucle(P, { ax, X, T: 1.6, ref: t => (t < 0.1 ? 0 : d), c }), rt = boucle(P, { ax, X, T: tr.T + 1, ref: tr.pos, c }), be = bilan(re, d, 0.1), bt = bilan(rt, D, tr.T), m = margins(P, ax, X, c), k = coefs(c); return { re, rt, be, bt, m, d, D, tr, ga: k.Ki ? Math.max(Math.abs(bt.ef), quantum(P, ax)) : ecartP(P, ax, k.Kp) }; }
+const txtC = c => NOMC[c.type] + ' : Kp ' + fm(c.Kp, 1) + (c.type === 'pi' || c.type === 'pid' ? ', Ki ' + fm(c.Ki, 1) : '') + (c.type === 'pid' ? ', Kd ' + fm(c.Kd, 3) : '') + (c.type === 'av' ? ', a ' + fm(c.a, 1) + ', T ' + fm(c.T * 1000, 0) + ' ms' : '');
+function mount6(root) {
+  root.append(h('h2', null, 'Trouver le meilleur correcteur'), h('p', null, 'Réglez chaque axe, puis mémorisez vos essais pour les comparer. Le cahier des charges vient du dossier technique : écart caméra-tube d’au plus 0,5 mm, dépassement inférieur à 5 %, marge de phase supérieure à 45° sur T et à 60° sur R.'));
+  const cde = h('div', { class: 'opts' }), ty = h('div', { class: 'chips' }), f = h('div', { class: 'formula' }), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm6' }), st = h('div'), bx = h('div'), mem = h('div'); let J = null;
+  const bilanT = () => { const e = Math.hypot(J.t.ga, CDC.X * J.r.ga * D2R), li = []; ['t', 'r'].forEach(a => { li.push(['Dépassement, axe ' + NOMA[a], '< 5 %', fm(J[a].be.D, 1) + ' %', J[a].be.D < CDC.D], ['Marge de phase, axe ' + NOMA[a], '> ' + CDC.pm[a] + '°', J[a].m.pm == null ? '—' : fm(J[a].m.pm, 1) + '°', J[a].m.pm > CDC.pm[a]]); }); li.push(['Écart au point P, X = 286 mm', '≤ 0,5 mm', fm(e, 2) + ' mm', e <= CDC.cam]); return { e, li, ok: li.every(l => l[3]) }; };
+  const draw = () => {
+    J = { t: juge('t', S6.c.t), r: juge('r', S6.c.r) }; const ax = S6.ax, u = UNI[ax], j = J[ax], r = S6.sig === 'ech' ? j.re : j.rt, b = bilanT(), c = S6.c[ax]; f.textContent = FC[c.type]; tab.innerHTML = st.innerHTML = bx.innerHTML = '';
+    tab.append(tableau(['Critère', 'Exigence', 'Jumeau', 'Verdict'], b.li.map(l => [l[0], l[1], l[2], verdictTag(l[3])])));
+    st.append(stats([['Écart garanti, axe T', fm(J.t.ga, 3) + ' mm'], ['Écart garanti, axe R', fm(J.r.ga, 3) + '° = ' + fm(CDC.X * J.r.ga * D2R, 2) + ' mm'], ['Pulsation de coupure, axe ' + NOMA[ax], j.m.wc ? fm(j.m.wc, 1) + ' rad/s' : '—'], ['Marge de gain', j.m.gm == null ? '—' : fm(j.m.gm, 1) + ' dB'], ['Temps de réponse à 5 % (échelon)', j.be.ts == null ? 'non stabilisé' : fm(j.be.ts, 2) + ' s'], ['Traînage maximal (trapèze)', fm(j.bt.em, 2) + ' ' + u]]));
+    const ko = b.li.filter(l => !l[3]).map(l => l[0][0].toLowerCase() + l[0].slice(1)); setMsg('#m6', ko.length ? 'À corriger : ' + ko.join(' ; ') + '.' : 'Le cahier des charges est respecté sur les deux axes : ' + txtC(S6.c.t) + ' (T) et ' + txtC(S6.c.r) + ' (R).', ko.length ? 'no' : 'yes');
+    bx.append(plot({ title: (S6.sig === 'ech' ? 'Échelon de ' + j.d : 'Trapèze de ' + j.D) + ' ' + u + ', axe ' + NOMA[ax], xl: 'temps (s)', yl: u, series: [{ x: r.t, y: r.ref, c: 'var(--c5)', l: 'consigne (' + u + ')', dash: '4 4' }, { x: r.t, y: r.y, c: 'var(--c1)', l: 'position (' + u + ')' }] }), plot({ title: 'Écart, agrandi autour de zéro', xl: 'temps (s)', yl: u, h: 190, yr: [-2, 2], series: [{ x: r.t, y: r.e, c: 'var(--c2)', l: 'écart (' + u + ')' }] }));
+    const mb = j.m.b, sans = WS.map(w => ftbo(P, ax, CDC.X, { type: 'p', Kp: 1 }, w)); bx.append(h('div', { class: 'twocol' }, plot({ title: 'Boucle ouverte : gain', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: 'dB', yr: [-60, 80], series: [{ x: WS, y: sans.map(q => 20 * Math.log10(q.mag)), c: 'var(--c5)', l: 'Kp = 1 (dB)', dash: '4 4' }, { x: WS, y: mb.map(q => 20 * Math.log10(q.mag)), c: 'var(--c1)', l: 'corrigée (dB)' }], hl: [{ y: 0, l: '0 dB' }] }), plot({ title: 'Boucle ouverte : phase', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: '°', yr: [-270, 0], series: [{ x: WS, y: sans.map(q => q.ph), c: 'var(--c5)', l: 'Kp = 1 (°)', dash: '4 4' }, { x: WS, y: mb.map(q => q.ph), c: 'var(--c4)', l: 'corrigée (°)' }], hl: [{ y: -180, l: '−180°' }] })));
+  };
+  const memT = () => { mem.innerHTML = ''; if (!S6.mem.length) mem.append(h('p', { class: 'small' }, 'Aucun essai mémorisé. Le bouton « Mémoriser l’essai » garde les réglages des deux axes.')); else mem.append(tableau(['Axe T', 'Axe R', 'Dépassement T / R', 'Marge T / R', 'Écart en P', 'Verdict'], S6.mem.map(m => [m[0], m[1], m[2], m[3], m[4], verdictTag(m[5])]))); };
+  const go = k => v => { S6.c[S6.ax][k] = v; later('d6', draw); };
+  const regl = () => { const c = S6.c[S6.ax], u = UNI[S6.ax]; ty.innerHTML = ''; Object.keys(NOMC).forEach(k => ty.append(h('button', { class: 'chip' + (c.type === k ? ' on' : ''), type: 'button', onclick: () => { c.type = k; regl(); draw(); } }, NOMC[k]))); cde.innerHTML = '';
+    cde.append(choix('Axe réglé', AXES, S6.ax, v => { S6.ax = v; regl(); draw(); }), choix('Essai affiché', [['ech', 'échelon'], ['trap', 'trapèze']], S6.sig, v => { S6.sig = v; draw(); }), sld('Kp', 0.3, 6, 0.1, c.Kp, v => fm(v, 1) + ' V/' + u, go('Kp')), ...(c.type === 'pi' || c.type === 'pid' ? [sld('Ki', 0, 30, 0.5, c.Ki, v => fm(v, 1) + ' V/(' + u + '·s)', go('Ki'))] : []), ...(c.type === 'pid' ? [sld('Kd', 0, 0.06, 0.002, c.Kd, v => fm(v, 3) + ' V·s/' + u, go('Kd'))] : []), ...(c.type === 'av' ? [sld('a', 1, 8, 0.5, c.a, v => fm(v, 1), go('a')), sld('T', 0.002, 0.03, 0.001, c.T, v => fm(v * 1000, 0) + ' ms', go('T'))] : []),
+      h('button', { class: 'btn', type: 'button', onclick: () => { S6.c[S6.ax === 't' ? 'r' : 't'] = Object.assign({}, c); toast('Réglage copié sur l’autre axe'); draw(); } }, 'Copier sur l’autre axe'), h('button', { class: 'btn pri', type: 'button', onclick: () => { const b = bilanT(); S6.mem.push([txtC(S6.c.t), txtC(S6.c.r), fm(J.t.be.D, 1) + ' / ' + fm(J.r.be.D, 1) + ' %', fm(J.t.m.pm, 0) + ' / ' + fm(J.r.m.pm, 0) + '°', fm(b.e, 2) + ' mm', b.ok]); if (S6.mem.length > 8) S6.mem.shift(); memT(); } }, 'Mémoriser l’essai')); };
+  root.append(ty, cde, f, msg, tab, h('h3', null, 'Essais mémorisés'), mem, st, bx, h('p', { class: 'small' }, 'Sans action intégrale, l’écart garanti est le plus grand écart que le frottement peut retenir. Avec elle, c’est l’écart simulé une seconde après la fin du trapèze. L’écart en P réunit les deux axes : √(εX² + (X·εθ)²).')); regl(); memT(); draw();
+}
+WORKSHOPS.push({ id: 's6', title: 'Correcteurs (PSI*)', hint: 'Comparez P, PI, PID et avance de phase sur les deux axes, puis retenez le meilleur.', mount: mount6, reset: () => { Object.assign(S6, { ax: 'r', sig: 'ech', c: { t: cor0(), r: cor0() }, mem: [] }); } });
+
+/* ================= Atelier 7 : caméra ================= */
+const S7 = { k: 5, dX: 0.4, dth: 0.15, reg: 'pid', g: 0.7, br: 0.05, n: 0, chr: 0 };
+/* approche du tube puis corrections par l'image ; renvoie les écarts réels successifs, dans le repère du bras */
+function vision(reg, n) {
+  const t = PLAN[S7.k], c = mgi(...t), X0 = clamp(c.X - 60, 125, 300), th0 = c.th > 0 ? c.th - 40 : c.th + 40, b = banc0(X0, th0), a1 = trapeze(c.X - X0, 150, 1000), T1 = Math.max(a1.T, trapeze(c.th - th0, 90, 400).T), a = trapeze(c.X - X0, 150, 1000, T1), d = trapeze(c.th - th0, 90, 400, T1), al = alea(5), r = []; let rX = X0, rt = th0;
+  const avance = T => { for (let k = 0; k < Math.round(T / P.Te); k++) bancPas(P, b, rX, rt, REG[reg].t, REG[reg].r); }, vrai = () => { const X = b.Xs - S7.dX, th = b.ths - S7.dth, p = mgd(X, th), e = [t[0] - p.x, t[1] - p.y], co = Math.cos(th * D2R), si = Math.sin(th * D2R); return { X, th, u: e[0] * co + e[1] * si, v: -e[0] * si + e[1] * co }; };
+  for (let k = 0; k * P.Te < T1; k++) { rX = X0 + a.pos(k * P.Te); rt = th0 + d.pos(k * P.Te); bancPas(P, b, rX, rt, REG[reg].t, REG[reg].r); } rX = c.X; rt = c.th; avance(1);
+  for (let i = 0; i <= n; i++) { const q = vrai(); r.push(Object.assign(q, { e: Math.hypot(q.u, q.v) })); rX = clamp(rX + S7.g * (q.u + 2 * S7.br * al()), 100, 330); rt += S7.g * (q.v + 2 * S7.br * al()) / q.X / D2R; avance(0.6); }
+  return r;
+}
+function mount7(root) {
+  root.append(h('h2', null, 'Ajouter la caméra pour viser juste'), h('p', null, 'L’asservissement place les moteurs, pas la caméra. Une origine mal réglée ou un jeu de transmission passent inaperçus des codeurs. La caméra, elle, voit le centre du trou : elle peut fermer une seconde boucle, plus lente, autour des deux premières.'));
+  const im = h('div', { class: 'pbox armbox' }), bx = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm7' }), NIT = 8;
+  const draw = () => {
+    const R = { p: vision('p', NIT), pid: vision('pid', NIT) }, r = R[S7.reg], q = r[Math.min(S7.n, NIT)], t = PLAN[S7.k], it = r.map((_, i) => i); bx.innerHTML = tab.innerHTML = '';
+    im.innerHTML = `<svg viewBox="0 0 700 250" role="img" aria-label="Image de la caméra avant et après correction">${TXT(6, 14, 'Fin du déplacement, sans correction', 'var(--fg)', 'start', 13)}${vueCam(6, 22, 280, 210, r[0].X, r[0].th, t, 30)}${TXT(306, 14, S7.n + ' correction(s) par l’image', 'var(--fg)', 'start', 13)}${vueCam(306, 22, 280, 210, q.X, q.th, t, 30)}${TXT(598, 60, 'Image large')}${TXT(598, 76, 'de 30 mm')}${TXT(598, 106, 'écart', 'var(--fg)')}${TXT(598, 124, fm(q.e, 2) + ' mm', 'var(--fg)', 'start', 15)}</svg>`;
+    bx.append(plot({ title: 'Écart réel entre P et le centre du tube', xn: 'n', xl: 'nombre de corrections par l’image', yl: 'mm', h: 220, yr: [0, Math.min(6, 1.15 * Math.max(0.6, ...R.p.map(v => v.e), ...R.pid.map(v => v.e)))], series: [{ x: it, y: R.p.map(v => v.e), c: 'var(--c2)', l: 'moteurs en P (mm)', dash: '5 4' }, { x: it, y: R.pid.map(v => v.e), c: 'var(--c1)', l: 'moteurs en PID (mm)' }], hl: [{ y: 0.5, l: 'exigence' }] }));
+    const X = mgi(...t).X; tab.append(tableau(['Source d’écart', 'Effet au point P', 'Vue par le codeur ?', 'Corrigée par la caméra ?'], [['Résolution des codeurs', fm(1000 * ecartCam(X, quantum(P, 't'), quantum(P, 'r')), 1) + ' µm', '—', 'inutile'], ['Frottement sec, correcteur P', 'jusqu’à ' + fm(ecartCam(X, ecartP(P, 't', 1), ecartP(P, 'r', 1)), 2) + ' mm', 'oui', 'oui'], ['Origine mal réglée', fm(ecartCam(X, S7.dX, S7.dth), 2) + ' mm', 'non', 'oui'], ['Jeux des transmissions', 'jusqu’à ± ' + fm(ecartCam(X, P.jt / 2, P.jr / 2), 2) + ' mm', 'non', 'oui']]));
+    const ok = q.e <= 0.5, div = r[NIT].e > r[0].e && r[NIT].e > 1; setMsg('#m7', div ? 'La boucle de vision diverge : avec g = ' + fm(S7.g, 1) + ', chaque correction dépasse l’écart à corriger. Il faut g < 2.' : S7.n === 0 ? 'Sans caméra, P est à ' + fm(q.e, 2) + ' mm du centre' + (ok ? '.' : ', même si les moteurs croient être arrivés.') + ' Ajoutez des corrections par l’image.' : 'Après ' + S7.n + ' correction(s), P est à ' + fm(q.e, 2) + ' mm du centre. ' + (ok ? 'L’exigence de 0,5 mm est respectée.' : 'Il faut encore corriger, ou augmenter le gain g.'), ok && !div ? 'yes' : 'no');
+  };
+  const go = k => v => { S7[k] = v; later('d7', draw); };
+  const ch = h('b', { class: 'mono' }, '3:00'), bC = h('button', { class: 'btn pri', type: 'button', onclick: () => { if (S7.chr) { clearInterval(S7.chr); S7.chr = 0; bC.textContent = 'Démarrer'; ch.textContent = '3:00'; return; } const t0 = Date.now(); bC.textContent = 'Arrêter'; S7.chr = setInterval(() => { const r = Math.max(0, 180 - Math.floor((Date.now() - t0) / 1000)); if (!ch.isConnected || !r) { clearInterval(S7.chr); S7.chr = 0; bC.textContent = 'Démarrer'; } ch.textContent = r ? Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') : 'Stop, c’est fini'; }, 250); } }, 'Démarrer');
+  root.append(h('div', { class: 'opts' }, sld('Corrections par l’image', 0, NIT, 1, S7.n, v => String(v), go('n')), choix('Tube', PLAN.map((p, i) => [i, NT(p)]), S7.k, v => { S7.k = +v; draw(); }), choix('Correcteur des moteurs', [['p', 'P, Kp = 1'], ['pid', 'PID, 2 / 10 / 0,02']], S7.reg, v => { S7.reg = v; draw(); }), sld('Gain g de la boucle de vision', 0.1, 2.3, 0.1, S7.g, v => fm(v, 1), go('g')), sld('Erreur d’origine sur X', 0, 2, 0.1, S7.dX, v => fm(v, 1) + ' mm', go('dX')), sld('Erreur d’origine sur θ', 0, 1, 0.05, S7.dth, v => fm(v, 2) + ' °', go('dth')), sld('Bruit de mesure de l’image', 0, 0.5, 0.05, S7.br, v => '± ' + fm(v, 2) + ' mm', go('br'))), msg, im, bx, h('h3', null, 'Bilan des sources d’écart'), tab,
+    h('h3', null, 'Synthèse de trois minutes'), h('p', null, 'Répondez à la problématique à voix haute, sans notes : problème, démarche, deux courbes, réponse chiffrée, limite et amélioration. L’examinateur coupe à trois minutes.'), h('div', { class: 'opts' }, bC, ch)); draw();
+}
+WORKSHOPS.push({ id: 's7', title: 'Caméra et bilan', hint: 'Corrigez la visée avec l’image, puis entraînez-vous à la synthèse.', mount: mount7, reset: () => { Object.assign(S7, { k: 5, dX: 0.4, dth: 0.15, reg: 'pid', g: 0.7, br: 0.05, n: 0 }); } });
+pret1();
+/* ---------- activités ---------- */
+/* ORAL : question issue du retour d'oral ; TPC : inspirée des TP du constructeur */
+const ORAL = '<span class="tag doc">oral</span> ', TPC = '<span class="tag cat">TP constructeur</span> ';
+const ACT = {
+  s1: {
+    title: 'Prendre en main le bras', level: 'Niveau 1 · Découvrir', time: '35 min', course: 'presentation',
+    goal: 'Manipuler, tracer les chaînes d’information et d’énergie, constater un écart et formuler la problématique.',
+    steps: [
+      TPC + 'Observez le plan de contrôle. Quel mouvement produit chaque axe ? Le point P va-t-il en ligne droite ?',
+      'Choisissez vous-même un tube en le touchant sur la vue de dessus. Lisez l’écart à l’arrêt.',
+      ORAL + 'Cachez la figure des chaînes d’information et d’énergie, puis tracez-les de mémoire pour l’axe T.',
+      ORAL + 'Refaites-la pour l’axe R. Quels constituants changent ?',
+      'Regardez à travers les carters, puis choisissez « Transmission T » et « Transmission R ». Quel moteur tourne avec la tourelle ?',
+      TPC + 'Lancez l’initialisation. Pourquoi faut-il aller chercher deux butées, puis un tube de référence ?',
+      'Passez au correcteur PID et comparez l’écart au même tube.',
+      ORAL + 'Rédigez une problématique en une phrase dans le cadre prévu, puis comparez-la à la proposition.'
+    ],
+    defi: { q: 'Le bras coulisse à 150 mm/s. Calculez la vitesse du moteur T, puis la tension à ses bornes. Données : 0,461 mm par radian moteur, Ke = 0,0256 V·s/rad, R = 2,14 Ω, couple de frottement 6 mN·m.',
+      a: 'ωm = 150/0,461 = <b>326 rad/s</b>, soit 3 110 tr/min. Le courant vaut Cf/Kt = 0,234 A. U = R·i + Ke·ωm = 0,50 + 8,34 = <b>8,8 V</b>, sous les 16 V que peut fournir le variateur.' },
+    qcm: [
+      { q: 'Quelle grandeur la caméra du bras didactique permet-elle de contrôler ?', o: ['La température du tube', 'La position réelle du point visé par rapport au trou', 'Le courant du moteur', 'L’épaisseur du tube'], a: 1, w: 'Elle voit directement l’écart entre le réticule et le centre du trou.' },
+      { q: 'Où est fixé le moteur de translation T ?', o: ['Sur la plaque', 'Sur la tourelle, il tourne avec elle', 'Au bout du bras', 'Dans le compartiment électrique'], a: 1, w: 'Il est visible sous le bloc de la tourelle, à côté du fût. Son pignon entraîne la crémaillère du bras.' },
+      { q: 'Quel constituant module l’énergie envoyée au moteur ?', o: ['Le codeur', 'Le variateur', 'La crémaillère', 'L’ordinateur'], a: 1, w: 'Il règle la tension du moteur à partir de la sortie de la carte, avec un gain de 1,6.' },
+      { q: 'Quel est le rôle d’un pignon-crémaillère ?', o: ['Réduire un courant', 'Transformer une rotation en translation', 'Mesurer une position', 'Guider la tourelle'], a: 1, w: 'Un tour de pignon déplace la crémaillère de 2π·rp, soit 75,4 mm ici.' },
+      { q: 'Pourquoi initialiser le bras à la mise sous tension ?', o: ['Pour chauffer les moteurs', 'Les codeurs incrémentaux ne donnent pas de position absolue', 'Pour vérifier la caméra', 'Pour vider le générateur de vapeur'], a: 1, w: 'Ils comptent des déplacements. Il faut une position connue : une butée, puis un tube de référence.' }
+    ]
+  },
+  s2: {
+    title: 'Schéma cinématique et visée', level: 'Niveau 1 · Découvrir', time: '35 min', course: 'geometrie',
+    goal: 'Établir le schéma cinématique, passer de (x ; y) à (X ; θ) et choisir une loi de mouvement.',
+    steps: [
+      ORAL + 'Sans regarder la page, dessinez le schéma cinématique à trois solides. Nommez ensuite les deux liaisons.',
+      ORAL + 'Quelle est la mobilité du mécanisme ? Est-elle cohérente avec le nombre de moteurs ?',
+      'Calculez X et θ pour le tube (104 ; −104), puis pour un tube de votre choix.',
+      'Essayez (−286 ; −52). Pourquoi la touche arctan de la calculatrice donne-t-elle un mauvais angle ?',
+      TPC + 'Comparez les trois lois de mouvement entre (260 ; 0) et (−104 ; 104). Laquelle est impossible ? Pourquoi ?',
+      TPC + 'Avec les trapèzes synchronisés, quel axe impose la durée ?',
+      'Exprimez la vitesse de P par rapport à la plaque dans la base liée à la tourelle.',
+      'Augmentez les vitesses jusqu’à dépasser ce que permettent les moteurs. Quel axe limite en premier ?'
+    ],
+    defi: { q: 'La tourelle tourne à 90 °/s et le bras sort à 150 mm/s, avec X = 286 mm. Calculez la vitesse de P et son accélération centripète.',
+      a: 'V = Ẋ·er + X·θ̇·eθ. X·θ̇ = 286 × π/2 = 449 mm/s. ‖V‖ = √(150² + 449²) = <b>474 mm/s</b>. L’accélération centripète vaut X·θ̇² = 0,286 × 1,571² = <b>0,71 m/s²</b>. S’y ajoute le terme de Coriolis 2·Ẋ·θ̇ = 0,47 m/s².' },
+    qcm: [
+      { q: 'Quelle est la liaison entre la tourelle 1 et le bâti 0 ?', o: ['Une glissière', 'Un pivot d’axe z', 'Un pivot glissant', 'Une rotule'], a: 1, w: 'La tourelle tourne autour de la verticale, sans autre mouvement.' },
+      { q: 'Deux arbres parallèles, guidés par quatre douilles, réalisent quelle liaison entre le bras et la tourelle ?', o: ['Un pivot glissant', 'Une glissière', 'Un pivot', 'Un encastrement'], a: 1, w: 'Un seul arbre laisserait la rotation libre. Le second la bloque : il ne reste que la translation.' },
+      { q: 'Quelles sont les coordonnées (X ; θ) du tube (0 ; −130) ?', o: ['130 mm ; 90°', '130 mm ; −90°', '−130 mm ; 90°', '0 mm ; −130°'], a: 1, w: 'X est une distance, donc positive. Le tube est du côté des y négatifs.' },
+      { q: 'Quel est l’intérêt de synchroniser les deux axes ?', o: ['Le trajet est plus court', 'L’axe qui a le moins à faire ralentit, sans allonger la durée', 'P va en ligne droite', 'Le codeur devient inutile'], a: 1, w: 'La durée est fixée par l’axe le plus lent. L’autre peut réduire sa vitesse et son accélération.' },
+      { q: 'Que vaut la vitesse de P si le bras ne coulisse pas ?', o: ['Ẋ', 'X·θ̇', 'θ̇', 'X·θ̇²'], a: 1, w: 'P décrit un cercle de rayon X autour de l’axe z.' }
+    ]
+  },
+  s3: {
+    title: 'Précision du codeur', level: 'Niveau 2 · Comprendre', time: '30 min', course: 'codeur',
+    goal: 'Calculer la résolution de la mesure et la comparer à l’exigence de 0,5 mm.',
+    steps: [
+      ORAL + 'Expliquez le principe du codeur incrémental à deux voies. À quoi sert la seconde voie ?',
+      ORAL + 'Calculez le nombre de points par tour, puis la résolution sur l’axe T et sur l’axe R. Vérifiez.',
+      ORAL + 'Convertissez la résolution angulaire en millimètres au point P, pour X = 286 mm. Comparez à 0,5 mm.',
+      ORAL + 'Concluez en une phrase : le codeur limite-t-il la précision du bras ?',
+      'Placez les codeurs après la réduction. Que devient l’incertitude ? Qu’y gagne-t-on malgré tout ?',
+      'Combien d’impulsions faudrait-il alors pour retrouver une incertitude de 0,05 mm ?',
+      'Relevez la fréquence d’une voie à la vitesse maximale. Pourquoi est-ce une limite ?',
+      'Le codeur est un capteur proprioceptif. Donnez la définition et citez un autre exemple.'
+    ],
+    defi: { q: 'On place le codeur de 1 024 impulsions directement sur la tourelle. Calculez l’incertitude en P pour X = 286 mm. Est-ce acceptable ?',
+      a: '360/4 096 = 0,088°. En P : 286 × 0,088 × π/180 = <b>0,44 mm</b>. La mesure seule consommerait presque toute l’exigence de 0,5 mm. Placé sur le moteur, le même codeur est 257 fois plus fin.' },
+    qcm: [
+      { q: 'Combien de points par tour donne un codeur de 1 024 impulsions décodé ×4 ?', o: ['256', '1 024', '2 048', '4 096'], a: 3, w: 'Deux voies et deux fronts par voie, soit quatre points par impulsion.' },
+      { q: 'Quel est l’ordre de grandeur de la résolution de l’axe T ?', o: ['0,7 mm', '0,07 mm', '0,7 µm', '7 nm'], a: 2, w: '2π/4 096 × 0,461 mm = 0,71 µm.' },
+      { q: 'Que ne voit pas un codeur placé sur l’arbre du moteur ?', o: ['Le sens de rotation', 'Le jeu du réducteur', 'La vitesse du moteur', 'Un petit déplacement du moteur'], a: 1, w: 'Il mesure l’angle du moteur. Ce qui se passe après lui échappe.' },
+      { q: 'Lequel de ces capteurs est extéroceptif ?', o: ['Le codeur du moteur', 'La caméra qui regarde la plaque', 'La mesure du courant', 'Un gyromètre sur le bras'], a: 1, w: 'Il renseigne sur l’environnement du robot, pas sur son état interne.' },
+      { q: 'Une résolution de 0,7 µm garantit-elle une précision de 0,7 µm ?', o: ['Oui, c’est la même chose', 'Non : le frottement, le jeu et l’origine comptent aussi', 'Oui, si le moteur est puissant', 'Oui, avec un correcteur proportionnel'], a: 1, w: 'La résolution est le plus petit écart mesurable. La précision est l’écart à la valeur vraie.' }
+    ]
+  },
+  s4: {
+    title: 'Modéliser un axe', level: 'Niveau 2 · Comprendre', time: '45 min', course: 'modele',
+    goal: 'Écrire les équations électrique et mécanique, compléter le schéma-bloc et calculer Jeq.',
+    steps: [
+      ORAL + 'Écrivez l’équation électrique du moteur, puis l’équation mécanique ramenée à l’arbre moteur. Donnez vos hypothèses.',
+      ORAL + 'Passez-les dans le domaine de Laplace et complétez le schéma-bloc.',
+      'Repérez la boucle interne du moteur et la boucle de position. Laquelle existe sans l’électronique ?',
+      ORAL + 'Calculez Jeq de l’axe T avec l’énergie cinétique. Quelle part vient du bras ?',
+      ORAL + 'Calculez Jeq de l’axe R pour X = 286 mm. N’oubliez pas Huygens.',
+      'Pour quelle sortie du bras Jeq est-elle minimale ? Où est alors le centre de gravité du bras ?',
+      TPC + 'Comparez les effets centrifuge et de Coriolis au couple nominal. Puis réduisez la réduction à 1/20.',
+      'Concluez : peut-on étudier chaque axe séparément ?'
+    ],
+    defi: { q: 'Montrez que Ωm/U = K0/(1 + τ·p) et calculez K0 et τ pour l’axe T, avec Jeq = 2,37·10⁻⁶ kg·m² et sans frottement visqueux. Vérifiez ensuite la vitesse nominale : 8 100 tr/min sous 24 V et 1,08 A.',
+      a: 'U = R·I + K·Ωm et Jeq·p·Ωm = K·I donnent Ωm/U = (1/K)/(1 + (R·Jeq/K²)·p). <b>K0 = 39,1 rad/(s·V)</b> et <b>τ = 7,7 ms</b>. En régime établi : ωm = (24 − 2,14 × 1,08)/0,0256 = 847 rad/s = <b>8 090 tr/min</b>, conforme au document.' },
+    qcm: [
+      { q: 'Quelle est l’équation électrique du moteur si l’on néglige l’inductance ?', o: ['u = R·i', 'u = R·i + Ke·ωm', 'u = Ke·i + R·ωm', 'u = Jeq·dωm/dt'], a: 1, w: 'La tension compense la chute dans la résistance et la force contre-électromotrice.' },
+      { q: 'Comment ramener la masse m₂ du bras à l’arbre du moteur T ?', o: ['m₂·rp/N', 'm₂·(rp/N)²', 'm₂·N²', 'm₂/rp'], a: 1, w: '½·m₂·Ẋ² = ½·m₂·(rp/N)²·ωm².' },
+      { q: 'Pourquoi Jeq de l’axe R dépend-elle de X ?', o: ['Le moteur change', 'Le centre de gravité du bras s’éloigne ou se rapproche de l’axe', 'Le frottement varie', 'La réduction varie'], a: 1, w: 'Le terme m₂·(X − a₂)² vient du théorème de Huygens.' },
+      { q: 'La réduction de l’axe R vaut 1/257. Quelle est la conséquence principale sur Jeq ?', o: ['La charge est multipliée par 257', 'L’inertie de la tourelle et du bras est divisée par 257²', 'Le rotor ne compte plus', 'Jeq devient nulle'], a: 1, w: 'Le rotor pèse alors autant que toute la charge ramenée.' },
+      { q: 'Quelle est la dimension du bloc entre θm et X ?', o: ['sans dimension', 'des mm par radian', 'des volts par mm', 'des points par tour'], a: 1, w: 'X = rp·θm/26, soit 0,461 mm par radian.' }
+    ]
+  },
+  s5: {
+    title: 'Mettre l’écart en évidence', level: 'Niveau 2 · Comprendre', time: '40 min', course: 'precision',
+    goal: 'Mesurer l’écart à l’arrêt, l’expliquer par le modèle et justifier le besoin d’un autre correcteur.',
+    steps: [
+      ORAL + 'Axe T, Kp = 1 : relevez l’écart à l’arrêt. Combien de fois la résolution du codeur représente-t-il ?',
+      'La boucle ouverte contient un intégrateur. Quel écart prévoit la théorie sans perturbation ?',
+      ORAL + 'Expliquez l’écart mesuré. Que vaut le courant à l’arrêt ? Le couple moteur ?',
+      'Balayez Kp. Comparez les relevés à la courbe R·Cf/(K·1,6·Kp).',
+      ORAL + 'Passez à l’axe R. Convertissez l’écart en millimètres au point P. L’exigence est-elle tenue ?',
+      TPC + 'Revenez à l’axe T et activez le ressort, qui imite la traction des câbles. Que devient l’écart ?',
+      'Pendant l’échelon, le courant plafonne. Pourquoi le modèle linéaire ne suffit-il plus à prévoir le temps de réponse ?',
+      ORAL + 'Rédigez la conclusion : pourquoi faut-il un autre correcteur ?'
+    ],
+    defi: { q: 'Le ressort de 0,5 N/mm agit à partir de 60 mm. Pour une consigne de 130 mm et Kp = 1, calculez le couple ramené au moteur puis le plus grand écart.',
+      a: 'F = 0,5 × 70 = 35 N. Cext = 35 × 0,461·10⁻³ = 16,1 mN·m. ε = R·(Cf + Cext)/(K·1,6·Kp) = 2,14 × 0,0221/(0,0256 × 1,6) = <b>1,16 mm</b>. C’est plus du double de l’exigence.' },
+    qcm: [
+      { q: 'La FTBO est de classe 1. Quel est l’écart statique pour un échelon, sans perturbation ?', o: ['Nul', 'Constant et non nul', 'Infini', 'Égal à la résolution'], a: 0, w: 'Un intégrateur suffit à annuler l’écart pour un échelon, dans un modèle linéaire sans perturbation.' },
+      { q: 'Pourquoi reste-t-il pourtant un écart ?', o: ['Le codeur est trop grossier', 'Le couple dû à l’écart ne dépasse plus le frottement sec', 'La consigne est fausse', 'Le moteur est saturé'], a: 1, w: 'La perturbation entre avant l’intégrateur : elle laisse un écart constant.' },
+      { q: 'Que devient l’écart maximal si l’on double Kp ?', o: ['Il double', 'Il est divisé par 2', 'Il ne change pas', 'Il s’annule'], a: 1, w: 'Il vaut R·Cf/(K·1,6·Kp).' },
+      { q: 'Pourquoi ne pas augmenter Kp sans limite ?', o: ['Le codeur perd des points', 'La marge de phase diminue et la réponse oscille', 'L’écart augmente', 'Le frottement augmente'], a: 1, w: 'La pulsation de coupure augmente, et la phase y est plus basse.' },
+      { q: 'Un écart de 0,29° sur la tourelle, à X = 286 mm, fait en P environ :', o: ['0,29 mm', '1,4 mm', '14 mm', '83 mm'], a: 1, w: '286 × 0,29 × π/180 = 1,45 mm.' }
+    ]
+  },
+  s6: {
+    title: 'Dimensionner des correcteurs', level: 'Niveau 3 · PSI*', time: '55 min', course: 'correcteurs',
+    goal: 'Régler plusieurs correcteurs, les comparer au cahier des charges et choisir le meilleur.',
+    steps: [
+      ORAL + 'Correcteur P : augmentez Kp sur R jusqu’à la marge de 60°. L’écart au point P descend-il sous 0,5 mm ? Mémorisez l’essai.',
+      ORAL + 'Correcteur PI : partez de Kp = Ki = 1, le réglage de départ du constructeur. Observez l’écart une seconde après le trapèze.',
+      ORAL + 'Augmentez Ki. Que devient la marge de phase ? Trouvez un PI qui convient sur les deux axes. Mémorisez-le.',
+      ORAL + 'Correcteur à avance de phase : gardez le Kp nécessaire à la précision, puis récupérez de la marge avec a et T. Mémorisez-le.',
+      ORAL + 'Correcteur PID : combinez les deux idées. Essayez Kp = 2, Ki = 10, Kd = 0,02. Mémorisez-le.',
+      ORAL + 'Comparez les essais mémorisés. Lequel retenez-vous, et avec quels arguments ?',
+      TPC + 'Affichez le trapèze. Pourquoi le PI dépasse-t-il la consigne à l’arrivée ?',
+      'Vérifiez que le réglage retenu sur T tient aussi avec une masse de bras plus grande (atelier 1).'
+    ],
+    defi: { q: 'Axe R, correcteur P : FTBO = Kp·13,9/(p·(1 + 0,0134·p)), avec un retard de 2,5 ms dû au calcul. Calculez la marge de phase pour Kp = 1, puis dites pourquoi aucun gain seul ne convient.',
+      a: 'Pour Kp = 1, ωc ≈ 13,7 rad/s. Mφ = 90 − arctan(0,0134 × 13,7) − 0,0025 × 13,7 × 180/π = 90 − 10,4 − 2,0 = <b>77,6°</b>. L’écart en P dû à R vaut 1,43/Kp mm : il faut Kp ≥ 2,9. Mais la marge tombe à 60° dès Kp ≈ 2,77. <b>Les deux exigences sont incompatibles avec un simple gain.</b>' },
+    qcm: [
+      { q: 'Quel est l’effet principal de l’action intégrale sur le bras ?', o: ['Elle accélère le moteur', 'Elle annule peu à peu l’écart dû au frottement et à la traction des câbles', 'Elle augmente la marge de phase', 'Elle supprime le jeu'], a: 1, w: 'Tant qu’il reste un écart mesuré, la commande continue d’augmenter.' },
+      { q: 'Que se passe-t-il si Ki est trop faible ?', o: ['Le système devient instable', 'L’écart met très longtemps à disparaître', 'Le codeur sature', 'La marge de phase devient nulle'], a: 1, w: 'La constante de temps de rattrapage est de l’ordre de Kp/Ki.' },
+      { q: 'À quoi sert un correcteur à avance de phase ?', o: ['À annuler l’écart statique', 'À relever la phase autour de la pulsation de coupure', 'À filtrer la mesure', 'À réduire le gain'], a: 1, w: 'Il permet d’augmenter Kp sans perdre la marge. Il n’ajoute pas d’intégrateur.' },
+      { q: 'Dans le PID de cette page, pourquoi l’action dérivée est-elle filtrée par 1/(1 + 0,005·p) ?', o: ['Pour gagner de la marge de gain', 'Pour que le correcteur soit réalisable et n’amplifie pas trop le bruit', 'Pour annuler l’écart', 'Pour ralentir le moteur'], a: 1, w: 'Une dérivée pure a un gain qui croît sans limite avec la fréquence.' },
+      { q: 'Quel argument justifie le mieux le choix final ?', o: ['C’est le correcteur le plus complexe', 'Il respecte tous les critères chiffrés, avec une réserve', 'Il est le plus connu', 'Sa courbe est plus lisse'], a: 1, w: 'Le jury attend une comparaison chiffrée au cahier des charges.' }
+    ]
+  },
+  s7: {
+    title: 'La caméra et la conclusion', level: 'Niveau 3 · PSI*', time: '35 min', course: 'camera',
+    goal: 'Montrer l’intérêt de la caméra, puis répondre à la problématique en trois minutes.',
+    steps: [
+      ORAL + 'Sans correction par l’image, relevez l’écart réel avec le PID. Pourquoi n’est-il pas nul alors que les moteurs sont arrivés ?',
+      ORAL + 'Ajoutez des corrections une par une. Combien en faut-il pour respecter 0,5 mm ?',
+      ORAL + 'Dessinez le schéma-bloc avec la boucle de vision autour de la boucle de position.',
+      'À partir de l’écart (u ; v) lu sur l’image, écrivez les corrections de X et de θ.',
+      'Faites varier le gain g. Pour quelles valeurs la correction converge-t-elle ?',
+      'Remettez les moteurs en P. La caméra rattrape-t-elle un mauvais asservissement ? À quel prix ?',
+      ORAL + 'Classez les capteurs du bras : proprioceptifs, extéroceptifs. Que voit chacun ?',
+      ORAL + 'Rédigez une phrase-bilan par atelier, lancez le chronomètre et présentez votre synthèse à voix haute.'
+    ],
+    defi: { q: 'Sur l’image, le centre du trou est à u = +0,8 mm le long du bras et v = −0,5 mm perpendiculairement, avec X = 286 mm. Donnez les corrections. Avec g = 0,7 et un écart de départ de 2 mm, combien d’images faut-il pour passer sous 0,5 mm ?',
+      a: 'δX = u = <b>+0,8 mm</b> et δθ = v/X = −0,5/286 rad = <b>−0,10°</b>. Chaque correction multiplie l’écart par 1 − g = 0,3 : 2 mm, 0,6 mm, puis 0,18 mm. Il faut <b>deux corrections</b>.' },
+    qcm: [
+      { q: 'Quel défaut la caméra corrige-t-elle, mais pas les codeurs ?', o: ['Le frottement sec', 'Une mauvaise origine des axes', 'La traction des câbles', 'Un retard de la consigne'], a: 1, w: 'Les codeurs comptent à partir de l’origine. Si elle est fausse, ils ne peuvent pas le savoir.' },
+      { q: 'Comment appelle-t-on la structure avec la boucle de vision autour de la boucle de position ?', o: ['Des boucles en parallèle', 'Des boucles imbriquées, ou en cascade', 'Une boucle ouverte', 'Une boucle à anticipation'], a: 1, w: 'La boucle externe fournit la consigne de la boucle interne.' },
+      { q: 'Pourquoi garder les codeurs si la caméra voit l’écart réel ?', o: ['Par habitude', 'La caméra donne peu d’images par seconde et ne voit que quelques trous', 'Les codeurs éclairent la plaque', 'La caméra ne voit pas les trous'], a: 1, w: 'À 15 images par seconde, elle est trop lente pour asservir seule le mouvement.' },
+      { q: 'Avec un gain de vision g, pour quelle condition l’écart diminue-t-il à chaque image ?', o: ['g > 2', '0 < g < 2', 'g = 0', 'g < 0'], a: 1, w: 'L’écart est multiplié par 1 − g, dont la valeur absolue doit rester inférieure à 1.' },
+      { q: 'Que doit contenir la conclusion de la synthèse ?', o: ['La liste de toutes les activités', 'Une réponse chiffrée à la problématique, comparée au cahier des charges', 'La notice du logiciel', 'Les excuses pour les questions non traitées'], a: 1, w: 'Trois minutes suffisent pour un problème, une démarche, deux courbes et une réponse.' }
+    ]
+  }
+};
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d|[=Σθ]/.test(o))) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
+
+/* ---------- cours ---------- */
+const COURSE = [];
+COURSE.push({ id: 'presentation', t: 'Le système et son contexte', h: `
+<p>Dans un générateur de vapeur, l’eau du circuit primaire passe dans des milliers de tubes en U et chauffe l’eau du circuit secondaire. Chaleur, pression et vibrations peuvent fissurer un tube. Pendant les arrêts de la centrale, un robot présente une sonde à courants de Foucault devant chaque tube. Les tubes fissurés sont ensuite bouchés.</p>
+<p>Le bras BETA industriel s’accroche sous la plaque tubulaire. La version didactique, faite par S2iDidac, est posée sur une plaque de 304 trous et porte une caméra à la place de la sonde.</p>
+<div class="retain"><b>Problématique.</b> Évaluer la précision du bras BETA.</div>
+<h3>Architecture</h3>
+<table class="ctable"><tr><th>Solide</th><th>Rôle</th><th>Liaison</th></tr><tr><td>Bâti 0</td><td>plaque percée et fût ; porte le moteur R</td><td></td></tr><tr><td>Tourelle 1</td><td>tourne ; porte le moteur T et les quatre douilles</td><td>pivot d’axe (O, z) avec 0</td></tr><tr><td>Bras 2</td><td>deux arbres parallèles, dont un taillé en crémaillère ; porte la caméra</td><td>glissière de direction x₁ avec 1</td></tr></table>
+<h3>Chaînes d’énergie</h3>
+<p>Axe T : alimentation 24 V → variateur → moteur → réducteur 1/26 → pignon-crémaillère → bras.</p>
+<p>Axe R : alimentation 24 V → variateur → moteur → réducteur 1/103 → engrenage 12/30 → tourelle.</p>
+<h3>Chaîne d’information</h3>
+<p>L’ordinateur calcule la trajectoire. La carte lit les codeurs, compare à la consigne, corrige et envoie une tension de ±10 V au variateur. La caméra contrôle le résultat, hors de la boucle.</p>
+<h3>Exigences du dossier technique</h3>
+<table class="ctable"><tr><th>Critère</th><th>Niveau</th></tr><tr><td>Écart entre l’axe de la caméra et l’axe du trou</td><td>≤ 0,5 mm</td></tr><tr><td>Vitesse de translation, loi en trapèze</td><td>150 mm/s</td></tr><tr><td>Dépassement</td><td>&lt; 5 %</td></tr><tr><td>Marge de phase</td><td>&gt; 45° (T), &gt; 60° (R)</td></tr></table>
+<div class="retain"><b>À retenir.</b> Deux axes, deux moteurs identiques, deux codeurs sur les moteurs, et une caméra qui voit le résultat réel.</div>` });
+COURSE.push({ id: 'geometrie', t: 'Schéma cinématique et géométrie', h: `
+<h3>Schéma cinématique</h3>
+<p>0 et 1 sont en liaison pivot d’axe (O, z). 1 et 2 sont en liaison glissière de direction x₁. La chaîne est ouverte : la mobilité vaut 1 + 1 = 2, soit un moteur par mobilité. Une chaîne ouverte est toujours isostatique.</p>
+<p>Un arbre dans deux douilles donne un pivot glissant. Deux arbres parallèles donnent une glissière hyperstatique : il faut un bon parallélisme.</p>
+<h3>Des axes à la plaque</h3>
+<div class="formula">x = X·cos θ      y = X·sin θ</div>
+<h3>De la plaque aux axes</h3>
+<div class="formula">X = √(x² + y²)      θ = arctan2(y, x)</div>
+<p>On ajoute 360° si θ est inférieur à −110° : la course de la tourelle va de −110° à 200°.</p>
+<h3>Vitesse et accélération du point P</h3>
+<div class="formula">V(P, 2/0) = Ẋ·x₁ + X·θ̇·y₁
+Γ(P, 2/0) = (Ẍ − X·θ̇²)·x₁ + (X·θ̈ + 2·Ẋ·θ̇)·y₁</div>
+<h3>Trapèzes synchronisés</h3>
+<p>On calcule la durée de chaque axe, T = D/V + V/A, puis on garde la plus grande. L’autre axe garde la même forme de loi : sa vitesse est multipliée par k et son accélération par k², avec k = durée propre / durée commune.</p>
+<div class="retain"><b>À retenir.</b> Deux axes synchronisés ne donnent pas une ligne droite. Ce n’est pas un défaut : seule l’arrivée compte.</div>` });
+COURSE.push({ id: 'codeur', t: 'Codeur incrémental et résolution', h: `
+<h3>Principe</h3>
+<p>Le codeur délivre deux signaux carrés, A et B, décalés d’un quart de période. L’ordre des fronts donne le sens. En comptant tous les fronts, on obtient quatre points par impulsion.</p>
+<div class="formula">4 × 1 024 = 4 096 points par tour de moteur</div>
+<h3>Résolution sur chaque axe</h3>
+<div class="formula">T : 2π/4 096 × 12/26,05 = 0,71·10⁻³ mm
+R : 360/(4 096 × 257,1) = 0,34·10⁻³ °</div>
+<h3>Au point P</h3>
+<div class="formula">δP = √(δX² + (X·δθ)²) = 1,8 µm pour X = 286 mm</div>
+<p>L’angle se convertit en radians avant de multiplier par X. Le résultat est près de 300 fois plus petit que 0,5 mm.</p>
+<h3>Résolution et précision</h3>
+<table class="ctable"><tr><th>Résolution</th><th>Précision</th></tr><tr><td>plus petite variation que la mesure distingue</td><td>écart entre la position obtenue et la position vraie</td></tr><tr><td>fixée par le codeur et la réduction</td><td>fixée par l’asservissement, le jeu et l’origine</td></tr></table>
+<h3>Proprioceptif ou extéroceptif</h3>
+<p>Un capteur <b>proprioceptif</b> mesure l’état interne du robot : codeur, courant, gyromètre. Un capteur <b>extéroceptif</b> mesure son environnement : caméra, télémètre.</p>
+<div class="retain"><b>À retenir.</b> Le codeur ne limite pas la précision du bras. Il faut chercher la cause ailleurs.</div>` });
+COURSE.push({ id: 'modele', t: 'Équations, schéma-bloc et Jeq', h: `
+<h3>Équations du moteur</h3>
+<div class="formula">u = R·i + Ke·ωm      Cm = Kt·i
+Jeq·dωm/dt = Cm − fv·ωm − Cr</div>
+<p>Avec Ke = Kt = K et fv négligé, conditions initiales nulles :</p>
+<div class="formula">Ωm/U = (1/K)/(1 + τ·p)      τ = R·Jeq/K²</div>
+<h3>Inertie équivalente par l’énergie cinétique</h3>
+<div class="formula">T : ½·JmT·ωm² + ½·m₂·Ẋ² = ½·Jeq·ωm²  avec Ẋ = (rp/26)·ωm
+R : Jeq = JmR + JO(X)/N²  avec N = 103 × 30/12 = 257</div>
+<div class="formula">JO(X) = J₁ + m₁·a₁² + J₂ + m₂·(X − a₂)²</div>
+<table class="ctable"><tr><th>Axe</th><th>Rotor</th><th>Charge ramenée</th><th>Jeq</th><th>τ</th></tr><tr><td>T</td><td>1,63·10⁻⁶</td><td>0,74·10⁻⁶</td><td>2,37·10⁻⁶ kg·m²</td><td>7,7 ms</td></tr><tr><td>R, X = 286 mm</td><td>2,25·10⁻⁶</td><td>1,86·10⁻⁶</td><td>4,11·10⁻⁶ kg·m²</td><td>13,4 ms</td></tr></table>
+<p>JO est minimale quand le centre de gravité du bras est sur l’axe, pour X = a₂ = 240 mm.</p>
+<h3>Couplage des deux axes</h3>
+<div class="formula">effort sur T : m₂·(Ẍ − (X − a₂)·θ̇²)
+couple sur R : JO·θ̈ + 2·m₂·(X − a₂)·Ẋ·θ̇</div>
+<p>Ramenés aux moteurs, les termes croisés font moins de 0,5 mN·m, contre 26,6 mN·m de couple nominal. On étudie donc chaque axe séparément.</p>
+<h3>Boucle ouverte</h3>
+<div class="formula">FTBO = C(p)·Kv/(p·(1 + τ·p))      Kv = 28,7 s⁻¹ (T) et 13,9 s⁻¹ (R)</div>
+<div class="retain"><b>À retenir.</b> Une forte réduction masque la charge : le modèle garde presque les mêmes coefficients dans toutes les positions.</div>` });
+COURSE.push({ id: 'precision', t: 'Écart à l’arrêt et frottement', h: `
+<h3>Sans perturbation</h3>
+<p>La boucle ouverte est de classe 1, grâce à l’intégration de la vitesse en position. L’écart statique pour un échelon devrait être nul.</p>
+<h3>Avec un couple résistant</h3>
+<p>Le couple résistant agit avant l’intégrateur. À l’arrêt, la force contre-électromotrice est nulle et le moteur doit seulement tenir ce couple :</p>
+<div class="formula">K·i = Cr      u = 1,6·Kp·ε = R·i   ⇒   ε = R·Cr/(1,6·K·Kp)</div>
+<p>Avec un frottement sec, tout écart plus petit que cette valeur est un équilibre possible. L’axe s’arrête quelque part dans cette plage.</p>
+<table class="ctable"><tr><th>Kp = 1</th><th>Plus grand écart</th><th>Au point P, X = 286 mm</th></tr><tr><td>Axe T, 6 mN·m</td><td>0,31 mm</td><td>0,31 mm</td></tr><tr><td>Axe R, 5,5 mN·m</td><td>0,29°</td><td>1,43 mm</td></tr><tr><td>Les deux</td><td></td><td>1,47 mm</td></tr></table>
+<h3>Traction des câbles</h3>
+<p>Un ressort de raideur k, actif à partir d’un seuil, imite les câbles. Il ajoute au moteur le couple Cext = F·rp/26.</p>
+<h3>Saturation</h3>
+<p>Le courant est limité à 1,5 A, donc le couple à 38 mN·m. Pendant un échelon, le système n’est plus linéaire : le temps de réponse dépend de l’amplitude.</p>
+<div class="retain"><b>À retenir.</b> Un intégrateur situé après la perturbation ne supprime pas son effet. Il en faut un avant, dans le correcteur.</div>` });
+COURSE.push({ id: 'correcteurs', t: 'P, PI, PID et avance de phase', h: `
+<table class="ctable"><tr><th>Correcteur</th><th>C(p)</th><th>Précision</th><th>Stabilité</th></tr><tr><td>P</td><td>Kp</td><td>écart divisé par Kp</td><td>la marge baisse quand Kp augmente</td></tr><tr><td>PI</td><td>Kp + Ki/p</td><td>écart ramené à zéro avec le temps</td><td>retire de la phase aux basses fréquences</td></tr><tr><td>Avance de phase</td><td>Kp·(1 + a·T·p)/(1 + T·p)</td><td>comme P, avec un Kp plus grand</td><td>ajoute de la phase près de la coupure</td></tr><tr><td>PID filtré</td><td>Kp + Ki/p + Kd·p/(1 + Tf·p)</td><td>écart ramené à zéro</td><td>la dérivée compense la perte due à Ki</td></tr></table>
+<h3>Avance de phase</h3>
+<div class="formula">φmax = arcsin((a − 1)/(a + 1))  à la pulsation 1/(T·√a)</div>
+<p>On place 1/(T·√a) près de la nouvelle pulsation de coupure, car le gain augmente aussi de √a à cet endroit.</p>
+<h3>Résultats du jumeau, X = 286 mm, même type sur les deux axes</h3>
+<table class="ctable"><tr><th>Réglage</th><th>Marge T / R</th><th>Dépassement T / R</th><th>Écart en P</th><th>Verdict</th></tr>
+<tr><td>P, Kp = 1</td><td>74° / 78°</td><td>0 / 0 %</td><td>1,47 mm</td><td>imprécis</td></tr>
+<tr><td>P, Kp = 3</td><td>49° / 58°</td><td>4,6 / 3,1 %</td><td>0,49 mm</td><td>marge insuffisante sur R</td></tr>
+<tr><td>PI, 1,5 / 6</td><td>61° / 61°</td><td>1 / 1 %</td><td>0,18 mm</td><td>convient, marge juste</td></tr>
+<tr><td>Avance de phase, T : 3 ; 3 ; 5 ms — R : 4 ; 3 ; 10 ms</td><td>64° / 62°</td><td>0 / 0 %</td><td>0,37 mm</td><td>convient, sans rejet des câbles</td></tr>
+<tr><td>PID, 2 / 10 / 0,02</td><td>77° / 71°</td><td>1 / 2 %</td><td>0,02 mm</td><td>le meilleur ici</td></tr></table>
+<p>Réglages : Kp / Ki / Kd pour le PI et le PID ; Kp ; a ; T pour l’avance de phase.</p>
+<h3>Deux précautions</h3>
+<ul><li>Arrêter l’intégration quand la commande sature, sinon le dépassement augmente.</li><li>Pendant un trapèze, l’intégrateur se charge à cause du traînage. À l’arrivée, il se vide : c’est la cause du dépassement avec le PI.</li></ul>
+<div class="retain"><b>À retenir.</b> On ne choisit pas un correcteur « meilleur » en général, mais celui qui respecte tous les critères chiffrés avec une réserve.</div>` });
+COURSE.push({ id: 'camera', t: 'La caméra : boucle de vision', h: `
+<h3>Ce que les codeurs ne voient pas</h3>
+<ul><li>une origine mal réglée ;</li><li>le jeu des réducteurs, du pignon et de l’engrenage ;</li><li>la flexion du bras et une plaque mal posée.</li></ul>
+<h3>Mesure dans l’image</h3>
+<p>Le traitement d’image détecte le contour du trou et calcule son centre. L’écart au réticule donne u, le long du bras, et v, perpendiculairement. Il faut connaître l’échelle en millimètres par pixel.</p>
+<h3>Correction</h3>
+<div class="formula">δX = u      δθ = v/X  (en radians)
+nouvelle consigne = ancienne consigne + g·δ</div>
+<p>La boucle interne exécute la consigne, puis on reprend une image. Si la boucle interne est bien plus rapide, l’écart est multiplié par 1 − g à chaque image : il diminue si 0 &lt; g &lt; 2.</p>
+<h3>Deux boucles, deux rôles</h3>
+<table class="ctable"><tr><th></th><th>Boucle de position</th><th>Boucle de vision</th></tr><tr><td>Capteur</td><td>codeur, proprioceptif</td><td>caméra, extéroceptif</td></tr><tr><td>Cadence</td><td>200 calculs par seconde</td><td>15 images par seconde au plus</td></tr><tr><td>Corrige</td><td>frottement, câbles</td><td>origine, jeu, flexion</td></tr></table>
+<div class="retain"><b>À retenir.</b> Un asservissement ne corrige que ce que son capteur mesure. Pour viser juste, il faut mesurer la visée.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures : prise en main, recherche en autonomie, partie guidée, puis ouverture et synthèse de trois minutes. Le retour d’oral sur le bras BETA est un résumé. Toutes les questions qu’il cite sont reprises ici et marquées <span class="tag doc">oral</span> dans les activités. Elles sont complétées par des questions des TP du constructeur <span class="tag cat">TP constructeur</span> et par des exercices proches de ceux des autres jumeaux, sans étiquette.</p>
+<table class="ctable"><tr><th>Partie</th><th>Question du retour d’oral</th><th>Atelier</th></tr>
+<tr><td rowspan="4">1. Prise en main</td><td>chaînes d’information et d’énergie</td><td>1</td></tr><tr><td>précision du codeur incrémental</td><td>3</td></tr><tr><td>schéma cinématique</td><td>2</td></tr><tr><td>formuler une problématique</td><td>1</td></tr>
+<tr><td rowspan="4">2. Autonomie</td><td>équations électrique et mécanique</td><td>4</td></tr><tr><td>inertie équivalente</td><td>4</td></tr><tr><td>précision du système</td><td>5</td></tr><tr><td>besoin d’un correcteur</td><td>5</td></tr>
+<tr><td>3. Partie guidée</td><td>dimensionnement de plusieurs correcteurs, jusqu’au meilleur</td><td>6</td></tr>
+<tr><td>4. Ouverture</td><td>intérêt d’une caméra, conclusion</td><td>7</td></tr></table>
+<div class="retain"><b>Piège classique.</b> Confondre la résolution du codeur et la précision du bras. La première est 800 fois plus petite que l’écart mesuré avec Kp = 1.</div>
+<h3>À savoir refaire sans notes</h3>
+<ul><li>Les deux chaînes, pour chaque axe.</li><li>Le schéma cinématique avec les noms complets des liaisons.</li><li>La résolution ramenée au point P.</li><li>Jeq des deux axes par l’énergie cinétique.</li><li>L’écart dû à un couple résistant.</li><li>L’effet de P, I, D et de l’avance de phase sur un diagramme de Bode.</li></ul>
+<h3>Protocole : mesurer la précision</h3>
+<ol><li>Initialiser les axes et vérifier le tube de référence.</li><li>Envoyer dix fois la même consigne, en arrivant des deux côtés.</li><li>Relever l’écart donné par le codeur, puis l’écart vu par la caméra.</li><li>Calculer la moyenne, qui révèle un défaut d’origine, et la dispersion, qui révèle le frottement et le jeu.</li><li>Comparer à 0,5 mm.</li></ol>
+<h3>À observer d’abord sur le vrai système</h3>
+<ol><li>Où est la crémaillère, sur quel arbre ?</li><li>La période de calcul est-elle de 5 ms ou de 1 ms ?</li><li>Quelle est l’unité des gains dans le logiciel ?</li><li>L’écart affiché vient-il du codeur ou de la caméra ?</li></ol>
+<h3>Trame de synthèse</h3>
+<ol><li>Contexte : inspecter les tubes d’un générateur de vapeur.</li><li>Problématique : viser le centre d’un tube à 0,5 mm près.</li><li>Constat : le codeur est très fin, mais le bras s’arrête à plus d’un millimètre.</li><li>Cause : frottement sec avec un correcteur proportionnel, prévue par le modèle.</li><li>Solution : correcteur choisi après comparaison chiffrée.</li><li>Limite et ouverture : origine et jeu, corrigés par la caméra.</li></ol>
+<div class="retain"><b>À retenir.</b> Le jury attend une démarche : problème, modèle, essai, comparaison, conclusion.</div>` });
+COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
+<dl class="gloss"><dt>Point P</dt><dd>point de la plaque visé par l’axe de la caméra</dd><dt>X</dt><dd>distance entre l’axe de la tourelle et P (notée R ou T dans le logiciel)</dd><dt>θ</dt><dd>angle de la tourelle</dd><dt>Axe T, axe R</dt><dd>translation du bras, rotation de la tourelle</dd><dt>Plaque tubulaire</dt><dd>plaque où débouchent les tubes du générateur de vapeur</dd><dt>Courants de Foucault</dt><dd>courants induits dans un métal par un champ magnétique variable ; une fissure les modifie</dd><dt>Adaptation</dt><dd>gain qui convertit les points du codeur en mm ou en degrés</dd><dt>Boucle de vision</dt><dd>boucle externe dont le capteur est la caméra</dd></dl>
+<h3>Sources</h3>
+<ul><li>Retour d’oral de TP Centrale-Supélec, filière PSI : thèmes et questions.</li>
+<li><a href="https://cpge-grasshopper.fr/systemes/bras_beta/dossier_technique/dt_bras_beta_didactique.pdf">Dossier technique du bras BETA didactique</a>, S2iDidac : constituants, rapports, exigences.</li>
+<li><a href="https://www.erm-automatismes.com/p461-fr-bras-beta.html?g=1">Page du bras BETA chez ERM</a> : photos, écrans du logiciel, TP « asservissement et modélisation », « dynamique » et « réglage PI ».</li></ul>
+<h3>Ce qui reste supposé</h3>
+<p>Les frottements secs sont déduits d’un écran du logiciel, à partir des écarts affichés à l’arrêt. Les jeux sont des ordres de grandeur. Le côté de la crémaillère et la place exacte du moteur R, caché dans le fût, sont à vérifier. Si vous avez accès au système, remplacez les valeurs dans l’atelier 1.</p>` });
+/* ---------- interface ---------- */
+const UI = { cur: 's1' };
+const AS = { key: 's1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'presentation' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : le bras BETA'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Sept ateliers autour du bras BETA, qui place une caméra au-dessus des tubes d’un générateur de vapeur : présentation, géométrie, codeurs, modèle, précision, correcteurs, caméra. L’atelier 6 vise le niveau PSI*.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>La maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction. L’étiquette « oral » signale les questions issues du retour d’oral.</li><li>Le bouton <b>Cours</b> reprend les notions, la fiche « Préparer l’oral » et les sources.</li></ul>' +
+    '<h3>Limites du jumeau</h3><p>Les moteurs, les réductions, les codeurs, les masses et les exigences viennent des documents du constructeur. Les frottements sont déduits d’un écran du logiciel et les jeux sont estimés. Vous pouvez remplacer les principales valeurs dans l’atelier 1.</p>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
+});
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const b = $('#bTheme'); b.setAttribute('aria-pressed', dark ? 'true' : 'false'); b.textContent = dark ? 'Mode clair' : 'Mode sombre';
+}
+$('#bTheme').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') !== 'dark'; applyTheme(d); lsSet('beta-theme', d ? 'dark' : 'light'); mountWs(); });
+(function init() { applyTheme(lsGet('beta-theme', 'light') === 'dark'); AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); })();
+</script>
+
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>
