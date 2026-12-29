@@ -834,7 +834,7 @@ function mount6(root) {
 WORKSHOPS.push({ id: 's6', title: 'Correcteurs (PSI*)', hint: 'Comparez P, PI, PID et avance de phase sur les deux axes, puis retenez le meilleur.', mount: mount6, reset: () => { Object.assign(S6, { ax: 'r', sig: 'ech', c: { t: cor0(), r: cor0() }, mem: [] }); } });
 
 /* ================= Atelier 7 : caméra ================= */
-const S7 = { k: 5, dX: 0.4, dth: 0.15, reg: 'pid', g: 0.7, br: 0.05, n: 0, chr: 0 };
+const S7 = { k: 0, dX: 0.4, dth: 0.15, reg: 'pid', g: 0.7, br: 0.05, n: 0, chr: 0 };
 /* approche du tube puis corrections par l'image ; renvoie les écarts réels successifs, dans le repère du bras */
 function vision(reg, n) {
   const t = PLAN[S7.k], c = mgi(...t), X0 = clamp(c.X - 60, 125, 300), th0 = c.th > 0 ? c.th - 40 : c.th + 40, b = banc0(X0, th0), a1 = trapeze(c.X - X0, 150, 1000), T1 = Math.max(a1.T, trapeze(c.th - th0, 90, 400).T), a = trapeze(c.X - X0, 150, 1000, T1), d = trapeze(c.th - th0, 90, 400, T1), al = alea(5), r = []; let rX = X0, rt = th0;
