@@ -414,18 +414,20 @@ const chemin = l => l.map((q, i) => (i ? 'L' : 'M') + q.map(v => v.toFixed(1)).j
 const FIL = (d, c, w, x) => `<path d="${d}" fill="none" style="stroke:${c || 'var(--fg)'}" stroke-width="${w || 2}" stroke-linejoin="round" ${x || ''}/>`;
 const BOITE = (x, y, w, hh, t, c) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="3" style="fill:var(--bg)" stroke="${c}" stroke-width="2.2"/>${TXT(x + w / 2, y + hh / 2 + 4, t, c, 'middle', 12)}`;
 const hach = (x, y, n) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + k * 7} ${y} l-5 6 `; return FIL(d, null, 1.1); };
+/* liaisons normalisées en vue 2D : c1 = solide à rectangle (guidant), c2 = solide à tige ; v = axe vertical */
+const PIVOT = (x, y, v, c1, c2, L) => { const a = (L || 22) / 2, b = a + 4, e = b + 4, s = 'fill="none" stroke-width="2.4" style="stroke:' + c2 + '"'; return `<g transform="translate(${(+x).toFixed(1)} ${y})${v ? ' rotate(90)' : ''}"><rect x="${-a}" y="-7" width="${2 * a}" height="14" stroke-width="2.2" style="fill:var(--bg);stroke:${c1}"/><path d="M${-e} 0 H${e} M${-b} -7 V7 M${b} -7 V7" ${s}/></g>`; };
 function schemaCine(A, h0) {
   const c = Math.cos(h0 * D2R), hh = 13 + 27 * Math.sin(Math.max(0, h0) * D2R);
   return `${TXT(8, 16, 'Schéma cinématique (vue de face)', 'var(--fg)', 'start', 13)}
-  ${FIL('M20 288 H250')}${hach(26, 288, 32)}${FIL('M150 288 V270 M136 270 H164', COL.emb, 2.4)}${FIL('M141 240 V262 M159 240 V262', COL.emb, 2.4)}${FIL('M141 262 H136 V270 M159 262 H164 V270', COL.emb, 2.4)}
-  ${FIL('M150 258 V206', COL.fou, 3)}${FIL('M118 232 H182', COL.vis, 3)}${FIL('M118 226 V238 M182 226 V238', COL.vis, 3)}
+  ${FIL('M20 288 H250')}${hach(26, 288, 32)}${FIL('M156 259 H176 V288', COL.emb, 2.4)}
+  ${FIL('M150 262 V206', COL.fou, 3)}${PIVOT(150, 259, true, COL.emb, COL.fou, 18)}${FIL('M118 232 H182', COL.vis, 3)}${FIL('M118 226 V238 M182 226 V238', COL.vis, 3)}
   <rect x="102" y="225" width="12" height="14" style="fill:var(--bg)" stroke="${COL.vis}" stroke-width="2"/>${FIL('M102 239 L114 225 M102 232 L108 225', COL.vis, 1.4)}
   ${FIL('M94 232 H102 M52 232 H56', COL.mot, 2.4)}${BOITE(56, 221, 38, 22, '1/205', COL.mot).replace('font-size="12"', 'font-size="10.5"')}${BOITE(24, 219, 26, 26, 'M', COL.mot)}${FIL('M37 245 V288', COL.emb, 1.8)}
-  ${FIL('M150 206 H72 V96 M150 206 H228 V96', COL.fou, 3)}${FIL('M64 78 H80 M64 96 H80 M220 78 H236 M220 96 H236', COL.fou, 2.4)}${FIL('M72 87 H262', COL.tub, 3)}${FIL('M60 80 V94 M84 80 V94', COL.tub, 2)}
+  ${FIL('M150 206 H72 V94 M150 206 H228 V94', COL.fou, 3)}${FIL('M72 87 H262', COL.tub, 3)}${PIVOT(72, 87, false, COL.fou, COL.tub, 20)}${PIVOT(228, 87, false, COL.fou, COL.tub, 20)}
   <rect x="112" y="${(87 - hh).toFixed(1)}" width="76" height="${(2 * hh).toFixed(1)}" rx="${(4 + 26 * c).toFixed(1)}" style="fill:var(--bg)" stroke="${COL.tub}" stroke-width="2.6"/>${TXT(150, 91, 'tube 2', COL.tub, 'middle')}
   ${FIL('M262 66 V108 M256 66 H268 M256 108 H268', COL.vis, 3)}<rect x="255" y="112" width="14" height="12" style="fill:var(--bg)" stroke="${COL.vis}" stroke-width="2"/>${FIL('M255 124 L269 112 M255 118 L262 112', COL.vis, 1.4)}
   ${FIL('M262 124 V132 M262 154 V162', COL.mot, 2.4)}${BOITE(243, 132, 38, 22, '1/205', COL.mot).replace('font-size="12"', 'font-size="10.5"')}${BOITE(249, 162, 26, 26, 'M', COL.mot)}${FIL('M249 175 H228', COL.fou, 2.2)}
-  ${TXT(276, 84, 'roue 60', COL.vis)}${TXT(276, 98, 'vis 1 filet', COL.vis)}${TXT(188, 240, 'roue 60', COL.vis)}${TXT(80, 262, 'vis', COL.vis)}${TXT(168, 222, 'fourche 1', COL.fou)}${TXT(172, 280, 'embase 0', COL.emb)}`;
+  ${TXT(276, 84, 'roue 60', COL.vis)}${TXT(276, 98, 'vis 1 filet', COL.vis)}${TXT(188, 240, 'roue 60', COL.vis)}${TXT(80, 262, 'vis', COL.vis)}${TXT(168, 222, 'fourche 1', COL.fou)}${TXT(182, 278, 'embase 0', COL.emb)}`;
 }
 /* carte du ciel : zénith au centre, horizon au bord ; est à droite pour une carte lue comme un plan au sol */
 let cacheT = { k: '' };

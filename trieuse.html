@@ -390,14 +390,14 @@ function sorterSvg(psiDeg, trapDeg, rpm) {
   return `<svg viewBox="0 0 520 320" role="img" aria-label="Schéma du plateau incliné de la trieuse et de la trappe, plateau à ${fm(rpm, 1)} tr/min, trappe ouverte à ${fm(trapDeg, 0)} degrés">
   <ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${R * ky}" style="fill:var(--panel2);stroke:var(--accent)" stroke-width="3"/>
   ${holes}
-  <circle cx="${cx}" cy="${cy}" r="6" style="fill:var(--fg)"/>
+  <circle cx="${cx}" cy="${cy}" r="6.5" style="fill:var(--bg);stroke:var(--fg)" stroke-width="2.4"/>${'' /* liaison pivot vue en bout */}
   <path d="M${cx - R * 0.45} ${cy + R * ky + 12} A${R * 0.9} ${R * ky * 0.9} 0 0 0 ${cx + R * 0.45} ${cy + R * ky + 12}" fill="none" style="stroke:var(--energy)" stroke-width="2"/>
   <text x="${cx}" y="${cy + R * ky + 32}" text-anchor="middle" font-size="12" style="fill:var(--energy)">${fm(rpm, 1)} tr/min · ${n} trous</text>
   <text x="${cx}" y="${cy - R * ky - 8}" text-anchor="middle" font-size="12" style="fill:var(--muted)">plateau (gabarit de tri), incliné de 40°</text>
   <rect x="${px - 34}" y="${py - 44}" width="68" height="30" rx="4" style="fill:var(--panel2);stroke:var(--muted)"/><text x="${px}" y="${py - 25}" text-anchor="middle" font-size="12" style="fill:var(--muted)">trémie</text>
   <line x1="${px}" y1="${py - 14}" x2="${px}" y2="${py}" style="stroke:var(--muted)" stroke-width="2"/>
   <line x1="${px}" y1="${py}" x2="${px + L * Math.cos(ta)}" y2="${py + L * Math.sin(ta)}" style="stroke:var(--energy)" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="${px}" cy="${py}" r="6" style="fill:var(--fg)"/>
+  <circle cx="${px}" cy="${py}" r="6.5" style="fill:var(--bg);stroke:var(--fg)" stroke-width="2.4"/>
   <text x="${px - 30}" y="${py + 82}" font-size="12" style="fill:var(--energy)">trappe : ${fm(trapDeg, 0)}°</text>
   <path d="M${px + 24} ${py + 6} A24 24 0 0 1 ${px + 24 * Math.cos(ta)} ${py + 24 * Math.sin(ta)}" fill="none" style="stroke:var(--energy)"/>
   <circle cx="${px + 6}" cy="${py + 2 * L + 10}" r="9" style="fill:var(--warn)"/><text x="${px + 20}" y="${py + 2 * L + 14}" font-size="11.5" style="fill:var(--muted)">pièce vers le plateau</text></svg>`;

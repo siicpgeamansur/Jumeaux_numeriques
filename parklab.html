@@ -475,14 +475,16 @@ function vueManoeuvre(w) {
   return `<defs><clipPath id="cpm"><rect x="8" y="26" width="436" height="222"/></clipPath></defs>${decor(U, S, w.o.place, x1, x2)}<path d="${chemin(ideal(P, w.o.de), U)}" fill="none" style="stroke:var(--ok)" stroke-width="1.6" stroke-dasharray="6 4"/>${autoDessus({ x: 0, y: 0, psi: 0 }, 0, 0, U, S, { vide: true, dash: true, op: 0, col: '#1e7a2e', w: 1.4 })}${cir}${tr}${autoDessus(w, w.G.th, w.D.th, U, S, w.choc ? { col: '#c0281f' } : null)}
   ${TXT(12, 18, 'vue de dessus · vert : manœuvre idéale · rouge : essieu arrière', 'var(--muted)')}${TXT(12, 264, 'traits violets : normales aux roues, sécantes au centre de rotation')}`;
 }
+/* liaisons normalisées en vue 2D : c1 = solide à rectangle (guidant), c2 = solide à tige ; v = axe vertical */
+const PIVOT = (x, y, v, c1, c2, L) => { const a = (L || 22) / 2, b = a + 4, e = b + 4, s = 'fill="none" stroke-width="2.4" style="stroke:' + c2 + '"'; return `<g transform="translate(${(+x).toFixed(1)} ${y})${v ? ' rotate(90)' : ''}"><rect x="${-a}" y="-7" width="${2 * a}" height="14" stroke-width="2.2" style="fill:var(--bg);stroke:${c1}"/><path d="M${-e} 0 H${e} M${-b} -7 V7 M${b} -7 V7" ${s}/></g>`; };
 function schemaRoue(G, D) {
   const F = (d, w) => `<path d="${d}" fill="none" style="stroke:var(--fg)" stroke-width="${w || 2}"/>`, L = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w || 2.6}" stroke-linejoin="round"/>`, X = 590;
   const hach = (x, y, n) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + k * 7} ${y} l-5 6 `; return F(d, 1.1); };
   return `<rect x="${X - 24}" y="32" width="48" height="38" rx="4" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2.4"/>${TXT(X, 56, 'M', COL.mot, 'middle', 15)}${F(`M${X - 24} 50 H540`, 1.6)}${F('M540 44 V60', 2)}${hach(538, 60, 1)}
   ${L(`M${X} 70 V88`, COL.mot)}<rect x="${X - 30}" y="88" width="60" height="26" style="fill:var(--bg)" stroke="${COL.piv}" stroke-width="2.2"/>${TXT(X, 105, '1/N', COL.piv, 'middle', 13)}
-  ${L(`M${X} 114 V206 H${X + 10} V230`, COL.G, 3)}${F(`M${X - 8} 134 V162 M${X + 8} 134 V162`, 2.2)}${F(`M${X - 8} 148 H540 M540 140 V158`, 1.6)}${hach(538, 158, 1)}
+  ${L(`M${X} 114 V206 H${X + 10} V230`, COL.G, 3)}${PIVOT(X, 148, true, 'var(--fg)', COL.G, 24)}${F(`M${X - 8} 148 H540 M540 140 V158`, 1.6)}${hach(538, 158, 1)}
   ${L(`M${X} 182 H650`, COL.G, 2)}<circle cx="664" cy="182" r="14" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2.2"/><path d="M654 190 L674 174" stroke="${COL.mot}" stroke-width="2"/>
-  ${L(`M${X + 10} 230 H${X + 56}`, COL.G, 3)}${L(`M${X + 28} 222 H${X + 50} M${X + 28} 238 H${X + 50}`, COL.roue)}${L(`M${X + 39} 222 V200 H${X + 74} V260 H${X + 39} V238`, COL.roue)}${F(`M${X - 40} 262 H700`, 2.2)}${hach(X - 34, 262, 20)}
+  ${L(`M${X + 10} 230 H${X + 56}`, COL.G, 3)}${PIVOT(X + 39, 230, false, COL.roue, COL.G, 22)}${L(`M${X + 39} 223 V200 H${X + 74} V260 H${X + 39} V237`, COL.roue)}${F(`M${X - 40} 262 H700`, 2.2)}${hach(X - 34, 262, 20)}
   ${TXT(X + 34, 48, 'moteur')}${TXT(X + 38, 105, 'réducteur')}${TXT(X + 16, 152, 'pivot vertical (0-1)')}${TXT(684, 180, 'potentio-')}${TXT(684, 194, 'mètre')}${TXT(534, 206, 'fusée 1', COL.G, 'end')}${TXT(X + 82, 232, 'roue 2', COL.roue)}${TXT(534, 114, 'châssis 0', null, 'end')}
   ${TXT(470, 18, 'Chaîne d’une roue avant', 'var(--fg)', 'start', 13)}${TXT(462, 236, 'gauche ' + fm(G, 1) + '°', COL.G, 'start', 13)}${TXT(462, 254, 'droite ' + fm(D, 1) + '°', COL.D, 'start', 13)}`;
 }

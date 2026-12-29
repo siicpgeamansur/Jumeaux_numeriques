@@ -373,8 +373,8 @@ function pumpSvg(thDeg, c, pbar) {
   return `<svg viewBox="0 0 560 300" role="img" aria-label="Schéma de la pompe : came à ${fm(thDeg, 0)} degrés, piston à ${fm(x, 1)} millimètres">
   <rect x="8" y="124" width="46" height="52" rx="6" style="fill:var(--panel2);stroke:var(--energy)" stroke-width="2"/><text x="31" y="154" text-anchor="middle" font-size="11" style="fill:var(--fg)">Moteur</text><text x="31" y="167" text-anchor="middle" font-size="10" style="fill:var(--muted)">1440 tr/min</text>
   <line x1="54" y1="150" x2="${cx - 38}" y2="150" style="stroke:var(--energy)" stroke-width="3"/><text x="${(54 + cx - 38) / 2 - 6}" y="128" text-anchor="middle" font-size="10" style="fill:var(--muted)">roue + vis /10</text>
-  <circle cx="${cx}" cy="${cy}" r="36" style="fill:var(--panel2);stroke:var(--accent)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="3" style="fill:var(--fg)"/>
-  <line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" style="stroke:var(--muted)" stroke-width="2"/><circle cx="${mx}" cy="${my}" r="6" style="fill:${col}"/>
+  <circle cx="${cx}" cy="${cy}" r="36" style="fill:var(--panel2);stroke:var(--accent)" stroke-width="3"/>${'' /* liaison pivot vue en bout */}
+  <line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" style="stroke:var(--muted)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="5" style="fill:var(--bg);stroke:var(--fg)" stroke-width="2.2"/><circle cx="${mx}" cy="${my}" r="6" style="fill:${col}"/>
   <text x="${cx}" y="${cy + 54}" text-anchor="middle" font-size="11" style="fill:var(--muted)">came, ${fm(thDeg, 0)}°</text>
   <line x1="${cx + 36}" y1="${cy}" x2="${px - 10}" y2="${cy}" style="stroke:var(--fg)" stroke-width="4"/>
   <rect x="228" y="116" width="124" height="68" style="fill:none;stroke:var(--muted)" stroke-width="2"/>

@@ -439,15 +439,17 @@ function vueVitre(w) {
   ${TXT(U(p.A)[0] + 9, U(p.A)[1] - 6, 'A', COL.A, 'start', 14)}${TXT(U(p.B)[0] + 9, U(p.B)[1] - 6, 'B', COL.B, 'start', 14)}${TXT(g[0] + 8, g[1] + 15, 'G', 'var(--ok)', 'start', 13)}
   ${TXT(12, 258, 'vue de face · patin pivot : ' + w.piv + ' · V(G) = ' + fm(Math.hypot(v[0], v[1]) / 10, 1) + ' cm/s')}`;
 }
+/* liaisons normalisées en vue 2D : c1 = solide à rectangle (guidant), c2 = solide à tige ; v = axe vertical */
+const PIVOT = (x, y, v, c1, c2, L) => { const a = (L || 22) / 2, b = a + 4, e = b + 4, s = 'fill="none" stroke-width="2.4" style="stroke:' + c2 + '"'; return `<g transform="translate(${(+x).toFixed(1)} ${y})${v ? ' rotate(90)' : ''}"><rect x="${-a}" y="-7" width="${2 * a}" height="14" stroke-width="2.2" style="fill:var(--bg);stroke:${c1}"/><path d="M${-e} 0 H${e} M${-b} -7 V7 M${b} -7 V7" ${s}/></g>`; };
 function schemaPatin(piv) {
   const F = (d, w) => `<path d="${d}" fill="none" style="stroke:var(--fg)" stroke-width="${w || 2}"/>`, L = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w || 2.6}" stroke-linejoin="round"/>`;
   const hach = (x, y, n, dx, dy) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + (dy ? 0 : k * 7)} ${y + (dy ? k * 7 : 0)} l${dx || -5} 6 `; return F(d, 1.1); }, c = COL[piv], X = 500;
   return `${L(`M${X} 146 V206 M455 146 H545 M455 139 v14 M545 139 v14 M484 206 H516 M484 200 v12 M516 200 v12`, COL.roue)}
   ${L('M476 118 H524 V134 H476 Z M484 134 l6 -16 M494 134 l6 -16 M504 134 l6 -16 M514 134 l6 -16 M524 126 H600', COL.mot, 2.2)}<rect x="600" y="106" width="56" height="40" rx="4" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2.4"/>${TXT(628, 131, 'M', COL.mot, 'middle', 14)}${F('M628 146 v10')}${hach(618, 156, 4)}
-  ${F('M555 118 H575 M555 134 H575', 2)}${F('M565 118 v-9', 1.4)}${hach(560, 103, 2)}
-  ${L('M518 206 H556 M518 200 v12 M556 200 v12 M537 206 V236', COL.sat)}${F('M558 200 V212 M558 206 H580', 2.6)}${hach(580, 198, 3, 6, true)}
-  ${L(`M537 222 V240 M537 240 H${X} V318 M432 318 H568`, c, 3)}${L(`M432 318 v10 h26 v-10 M568 318 v10 h-26 v-10`, c, 3)}
-  ${F(`M${X - 6} 262 V284 M${X + 6} 262 V284`, 2)}${F(`M${X + 6} 273 H580`, 1.4)}${hach(580, 266, 3, 6, true)}${F('M412 331 H590', 2.2)}${hach(418, 331, 24)}
+  ${PIVOT(562, 126, false, 'var(--fg)', COL.mot, 22)}${F('M562 119 v-10', 1.4)}${hach(557, 103, 2)}${PIVOT(X, 176, true, 'var(--fg)', COL.roue, 18)}${F(`M${X + 7} 176 H580`, 1.4)}${hach(580, 169, 3, 6, true)}
+  ${L('M518 206 H556 M518 200 v12 M556 200 v12 M537 206 V244', COL.sat)}${F('M558 200 V212 M558 206 H580', 2.6)}${hach(580, 199, 3, 6, true)}
+  ${L(`M530 232 H${X} V318 M432 318 H568`, c, 3)}${PIVOT(537, 232, true, c, COL.sat, 16)}${L(`M432 318 v10 h26 v-10 M568 318 v10 h-26 v-10`, c, 3)}
+  ${PIVOT(X, 273, true, 'var(--fg)', c, 22)}${F(`M${X + 6} 273 H580`, 1.4)}${hach(580, 266, 3, 6, true)}${F('M412 331 H590', 2.2)}${hach(418, 331, 24)}
   ${TXT(664, 116, 'moteur et', COL.mot)}${TXT(664, 131, 'vis 1', COL.mot)}${TXT(446, 150, 'roue 2 et', COL.roue, 'end')}${TXT(446, 165, 'planétaire', COL.roue, 'end')}${TXT(596, 210, 'couronne, liée')}${TXT(596, 225, 'au corps 0')}${TXT(492, 235, 'satellite', COL.sat, 'end')}${TXT(596, 283, 'corps 0')}${TXT(446, 262, 'porte-satellites', c, 'end')}${TXT(446, 277, 'et patin 3', c, 'end')}${TXT(596, 335, 'vitre')}${TXT(X, 316, 'dépression', c, 'middle', 0.1)}
   ${TXT(420, 40, 'Chaîne d’un patin (les deux sont identiques)', 'var(--fg)', 'start', 13)}${TXT(420, 58, 'Patin ' + piv + ' : il pivote, donc il reste fixe sur la vitre')}${TXT(420, 73, 'et c’est le corps 0 qui tourne autour de lui.')}`;
 }

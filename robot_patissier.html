@@ -405,13 +405,15 @@ function arrow(x1, y1, x2, y2, kind, lab) {
 }
 /* ---------- schéma cinématique et vue de dessus (à gauche : 1,333 px/mm ; à droite : 1,35 px/mm) ---------- */
 const COL = { mot: '#c98a00', roue: '#2e9d57', hub: '#3b63d6', sat: '#c03fb5', out: '#d2372c', lent: '#1597ad' };
+/* liaisons normalisées en vue 2D : c1 = solide à rectangle (guidant), c2 = solide à tige ; v = axe vertical */
+const PIVOT = (x, y, v, c1, c2, L) => { const a = (L || 22) / 2, b = a + 4, e = b + 4, s = 'fill="none" stroke-width="2.4" style="stroke:' + c2 + '"'; return `<g transform="translate(${(+x).toFixed(1)} ${y})${v ? ' rotate(90)' : ''}"><rect x="${-a}" y="-7" width="${2 * a}" height="14" stroke-width="2.2" style="fill:var(--bg);stroke:${c1}"/><path d="M${-e} 0 H${e} M${-b} -7 V7 M${b} -7 V7" ${s}/></g>`; };
 function robotSvg(o) {
   const E = 1.333, X0 = 177, e = exc() * E, rc = DENTS.m * DENTS.zc / 2 * E, rs = DENTS.m * DENTS.zs / 2 * E, c = Math.cos(o.th), xa = X0 + e * c, ph = lamS() * o.th, H = 1.1, yB = 372, yy = z => yB - z * H;
   const T = (x, y, t, col, an) => `<text x="${x}" y="${y}" font-size="12" text-anchor="${an || 'start'}" style="fill:${col || 'var(--muted)'}">${t}</text>`;
   const L = (d, col, w, x) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w || 2.4}" stroke-linecap="round" ${x || ''}/>`;
   const F = (d, w) => `<path d="${d}" fill="none" style="stroke:var(--fg)" stroke-width="${w || 2}" stroke-linejoin="round"/>`;
   const hach = (x, y, n, dx) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + k * 6} ${y} l${dx || -5} 6 `; return F(d, 1.1); };
-  const palier = (x, y, v) => v ? F(`M${x - 5} ${y - 9} V${y + 9} M${x + 5} ${y - 9} V${y + 9}`, 2) + F(`M${x + 5} ${y} h9`, 1.4) + hach(x + 14, y - 3, 1) : F(`M${x - 9} ${y - 5} H${x + 9} M${x - 9} ${y + 5} H${x + 9}`, 2) + F(`M${x} ${y + 5} v7`, 1.4) + hach(x - 3, y + 12, 2);
+  const palier = (x, y, v, c) => PIVOT(x, y, v, 'var(--fg)', c, 18) + (v ? F(`M${x + 7} ${y} h9`, 1.4) + hach(x + 16, y - 3, 1) : F(`M${x} ${y + 7} v6`, 1.4) + hach(x - 3, y + 13, 2));
   const pr = OUTILS[o.outil].p, k = Math.max(0.06, Math.abs(Math.cos(ph))), cont = pr.map(q => [xa + q[1] * E * k, yy(q[0])]).concat(pr.slice().reverse().map(q => [xa - q[1] * E * k, yy(q[0])]));
   const bolD = BOL.map(q => [q[1] * E, yy(q[0] - JEU)]), bolP = 'M' + bolD.slice().reverse().map(q => (X0 - q[0]) + ' ' + q[1]).join(' L') + ' L' + bolD.map(q => (X0 + q[0]) + ' ' + q[1]).join(' L');
   /* vue de dessus */
@@ -423,12 +425,12 @@ function robotSvg(o) {
   <path d="${bolP}" fill="none" style="stroke:var(--c5)" stroke-width="2.5" stroke-linejoin="round"/>
   <path d="M${cont.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L')} Z" fill="${COL.out}" fill-opacity=".16" stroke="${COL.out}" stroke-width="2" stroke-linejoin="round"/>
   <rect x="300" y="28" width="62" height="40" rx="4" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2.4"/>${T(331, 53, 'M', COL.mot, 'middle')}${F('M331 68 v9')}${hach(322, 77, 4)}
-  ${L('M300 48 H204', COL.mot)}<rect x="205" y="42" width="40" height="12" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2"/>${L('M210 54 l5 -12 M218 54 l5 -12 M226 54 l5 -12 M234 54 l5 -12', COL.mot, 1.3)}${palier(272, 48)}
-  ${L('M225 58 V100 M195 58 H255 M195 53 v10 M255 53 v10', COL.roue)}${palier(225, 79, true)}${L('M213 100 H237 M213 95 v10 M237 95 v10', COL.roue)}
-  ${L(`M${X0} 66 V188 M141 100 H213 M141 95 v10 M213 95 v10`, COL.hub)}${palier(X0, 152, true)}
-  ${L('M161 94 H193 L185 86 H169 Z', COL.hub, 2)}${L('M159 92 V60 L167 68 V84 Z M159 76 H46 M52 69 v14', COL.lent)}${palier(100, 76)}
-  ${L(`M${X0} 188 H${xa.toFixed(1)}`, COL.hub, 3)}${F(`M${(xa - 5).toFixed(1)} 180 v17 M${(xa + 5).toFixed(1)} 180 v17`, 0)}${L(`M${(xa - 5).toFixed(1)} 180 v16 M${(xa + 5).toFixed(1)} 180 v16`, COL.hub, 2)}
-  ${L(`M${xa.toFixed(1)} 176 V${yy(120)}`, COL.out, 2.6)}${L(`M${(xa - rs * 1).toFixed(1)} 212 H${(xa + rs).toFixed(1)} M${(xa - rs).toFixed(1)} 207 v10 M${(xa + rs).toFixed(1)} 207 v10`, COL.sat, 2.6)}
+  ${L('M300 48 H204', COL.mot)}<rect x="205" y="42" width="40" height="12" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2"/>${L('M210 54 l5 -12 M218 54 l5 -12 M226 54 l5 -12 M234 54 l5 -12', COL.mot, 1.3)}${palier(272, 48, false, COL.mot)}
+  ${L('M225 58 V100 M195 58 H255 M195 53 v10 M255 53 v10', COL.roue)}${palier(225, 79, true, COL.roue)}${L('M213 100 H237 M213 95 v10 M237 95 v10', COL.roue)}
+  ${L(`M${X0} 66 V188 M141 100 H213 M141 95 v10 M213 95 v10`, COL.hub)}${palier(X0, 152, true, COL.hub)}
+  ${L('M161 94 H193 L185 86 H169 Z', COL.hub, 2)}${L('M159 92 V60 L167 68 V84 Z M159 76 H46 M52 69 v14', COL.lent)}${palier(100, 76, false, COL.lent)}
+  ${L(`M${X0} 188 H${xa.toFixed(1)}`, COL.hub, 3)}
+  ${L(`M${xa.toFixed(1)} 176 V${yy(120)}`, COL.out, 2.6)}${PIVOT(xa, 188, true, COL.hub, COL.out, 16)}${L(`M${(xa - rs * 1).toFixed(1)} 212 H${(xa + rs).toFixed(1)} M${(xa - rs).toFixed(1)} 207 v10 M${(xa + rs).toFixed(1)} 207 v10`, COL.sat, 2.6)}
   ${F(`M${X0 + rc} 206 v12 M${X0 + rc} 212 h14 M${X0 - rc} 206 v12 M${X0 - rc} 212 h-14`, 2.4)}${hach(X0 + rc + 14, 209, 2, 5)}${hach(X0 - rc - 20, 209, 2)}
   ${T(368, 44, 'moteur 1', COL.mot)}${T(262, 40, 'vis', COL.mot, 'end')}${T(262, 92, 'roue 2 et pignon 3', COL.roue)}${T(136, 116, 'roue 4', COL.hub, 'end')}${T(8, 60, 'sortie lente 6', COL.lent)}${T(262, 190, 'couronne 0 (fixe)', 'var(--fg)')}${T(262, 176, 'porte-satellite 4', COL.hub)}${T(330, 216, 'satellite et outil 5', COL.sat)}${T(8, 396, 'schéma cinématique, vu de côté')}
   ${cer([0, 0], 110, 'style="stroke:var(--c5)" stroke-width="2.5"')}${cer([0, 0], DENTS.m * DENTS.zc / 2, 'style="stroke:var(--fg)" stroke-width="1.5" stroke-dasharray="4 3"')}${cer(C, DENTS.m * DENTS.zs / 2, `stroke="${COL.sat}" stroke-width="2"`)}

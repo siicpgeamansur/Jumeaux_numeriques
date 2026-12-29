@@ -415,6 +415,9 @@ function arrow(x1, y1, x2, y2, kind, lab) {
     `<circle cx="${x2}" cy="${y2}" r="3" style="fill:${col}"/>` + (lab ? (x1 === x2 ? `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" font-size="11" style="fill:var(--muted)">${lab}</text>` : `<text x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${lab}</text>`) : '');
 }
 /* ---------- schéma de l'attelle ---------- */
+/* liaisons normalisées en vue 2D : c1 = solide à rectangle (guidant), c2 = solide à tige ; v = axe vertical */
+const PIVOT = (x, y, v, c1, c2, L) => { const a = (L || 22) / 2, b = a + 4, e = b + 4, s = 'fill="none" stroke-width="2.4" style="stroke:' + c2 + '"'; return `<g transform="translate(${(+x).toFixed(1)} ${y})${v ? ' rotate(90)' : ''}"><rect x="${-a}" y="-7" width="${2 * a}" height="14" stroke-width="2.2" style="fill:var(--bg);stroke:${c1}"/><path d="M${-e} 0 H${e} M${-b} -7 V7 M${b} -7 V7" ${s}/></g>`; };
+const HELICO = (x, y, ang, c, L, W) => { const a = L / 2, n = 4, p = (L - 6) / n; let d = `M${-a + 3} 0`; for (let k = 0; k < n; k++) d += ` q${p / 4} ${-W * 0.6} ${p / 2} 0 q${p / 4} ${W * 0.6} ${p / 2} 0`; return `<g transform="translate(${(+x).toFixed(1)} ${(+y).toFixed(1)}) rotate(${(+ang).toFixed(2)})"><rect x="${-a}" y="${-W / 2}" width="${L}" height="${W}" stroke-width="2.4" style="fill:var(--bg);stroke:${c}"/><path d="${d}" fill="none" stroke-width="1.6" style="stroke:${c}"/></g>`; };
 function legSvg(thDeg, m) {
   const s = pose(thDeg), E = 400, X = v => 112 + v * E, Y = v => 262 - v * E, P2 = p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1), x = s.A[0] * 1000;
   const W = { vis: '#c98a00', cha: '#d2372c', jam: '#2e9d57', bras: '#1597ad', bie: '#c03fb5', cru: '#3b63d6' };
@@ -426,15 +429,15 @@ function legSvg(thDeg, m) {
   const H = [s.O[0] + HANCHE[0], s.O[1] + HANCHE[1]], F = loc(Cl[0] - 0.42, Cl[1]), Ft = loc(Cl[0] - 0.44, Cl[1] + 0.17), G = loc(Cl[0] - P.lg, Cl[1]);
   const T = [s.C[0] + 0.24 * Math.cos(s.ep), s.C[1] - 0.24 * Math.sin(s.ep)];
   /* filet de la vis : les traits défilent avec la rotation */
-  const pas = 0.025, dep = (s.A[0] % pas), n = []; for (let v = 0.02 + dep; v < 0.86; v += pas) n.push(`M${X(v).toFixed(1)} ${Y(-0.013).toFixed(1)} L${X(v + 0.01).toFixed(1)} ${Y(0.013).toFixed(1)}`);
+  const pas = 0.025, dep = (s.A[0] % pas), n = []; for (let v = 0.02 + dep; v < 0.79; v += pas) n.push(`M${X(v).toFixed(1)} ${Y(-0.013).toFixed(1)} L${X(v + 0.01).toFixed(1)} ${Y(0.013).toFixed(1)}`);
   const hach = []; for (let v = -0.22; v < 1.06; v += 0.04) hach.push(`M${X(v).toFixed(1)} ${Y(-0.06)} l-8 9`);
   const gl = Math.min(46, 6 * m);
   return `<svg viewBox="0 0 700 350" role="img" aria-label="Schéma de l'attelle : genou à ${fm(thDeg, 0)} degrés, chariot à ${fm(x, 0)} mm du moteur">
   <g style="stroke:var(--muted);opacity:.28" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${P2(H)} L${P2([1.42, H[1] + 0.02])}" stroke-width="62"/><path d="M${P2(H)} L${P2(s.C)}" stroke-width="44"/><path d="M${P2(s.C)} L${P2(F)}" stroke-width="30"/><path d="M${P2(F)} L${P2(Ft)}" stroke-width="18"/></g>
-  <path d="M${X(-0.24)} ${Y(-0.06)} H${X(1.06)} M${P2(s.O)} L${P2([s.O[0], -0.06])} M${X(0.88)} ${Y(-0.06)} V${Y(0.022)}" fill="none" style="stroke:var(--fg)" stroke-width="3"/><path d="${hach.join(' ')}" fill="none" style="stroke:var(--fg)" stroke-width="1.2"/>
+  <path d="M${X(-0.24)} ${Y(-0.06)} H${X(1.06)} M${P2(s.O)} L${P2([s.O[0], -0.06])} M${X(0.835)} ${Y(-0.06)} V${Y(-0.018)}" fill="none" style="stroke:var(--fg)" stroke-width="3"/><path d="${hach.join(' ')}" fill="none" style="stroke:var(--fg)" stroke-width="1.2"/>
   <rect x="${X(-0.23)}" y="${Y(0.034)}" width="${0.13 * E}" height="${0.068 * E}" rx="4" style="fill:var(--energy)"/><rect x="${X(-0.1)}" y="${Y(0.026)}" width="${0.07 * E}" height="${0.052 * E}" rx="2" style="fill:var(--muted)"/><path d="M${X(-0.17)} ${Y(-0.034)} V${Y(-0.06)} M${X(-0.06)} ${Y(-0.026)} V${Y(-0.06)}" style="stroke:var(--fg)" stroke-width="3"/>
-  <path d="M${X(-0.03)} ${Y(0)} H${X(0.88)}" stroke="${W.vis}" stroke-width="4"/><path d="${n.join(' ')}" stroke="${W.vis}" stroke-width="1.6"/>
-  <rect x="${X(s.A[0] - 0.04)}" y="${Y(0.024)}" width="${0.08 * E}" height="${0.048 * E}" rx="3" fill="${W.cha}"/>${seg([s.A[0], 0.02], s.A, W.cha, 6)}
+  <path d="M${X(-0.03)} ${Y(0)} H${X(0.835)}" stroke="${W.vis}" stroke-width="3"/><path d="${n.join(' ')}" stroke="${W.vis}" stroke-width="1.6"/>${PIVOT(X(0.835), Y(0), false, 'var(--fg)', W.vis, 18)}
+  ${HELICO(X(s.A[0]), Y(0), 0, W.cha, 40, 19)}${seg([s.A[0], 0.028], s.A, W.cha, 4)}
   <path d="M${P2(s.A)} L${P2(loc(0.17, Bl[1]))} M${P2(loc(0.02, Bl[1]))} L${P2(loc(Bl[0], Bl[1]))} L${P2(s.C)} M${P2(loc(0.02, Bl[1]))} L${P2(loc(0, Bl[1] + 0.2))}" fill="none" stroke="${W.jam}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
   ${seg(s.C, T, W.cru, 6)}${seg(s.B, s.O, W.bras, 6)}${seg(s.M, s.N, W.bie, 6)}
   ${piv(s.A, W.cha)}${piv(s.B, W.bras)}${piv(s.C, W.cru)}${piv(s.M, W.bie)}${piv(s.N, W.bie)}${piv(s.O, W.bras)}
