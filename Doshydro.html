@@ -369,14 +369,15 @@ function arrow(x1, y1, x2, y2, kind, lab) {
 const D2R_ = Math.PI / 180;
 function pumpSvg(thDeg, c, pbar) {
   const th = thDeg * D2R_, x = xp(P, c, th), ref = Math.sin(th) > 0, cx = 120, cy = 150;
-  const mx = cx + 22 * Math.cos(th), my = cy - 22 * Math.sin(th), px = 238 + x * 4, mem = 352 + 14 * x / 8, col = ref ? 'var(--energy)' : 'var(--info)';
+  /* came excentrée de c/2 ; pivot vue en bout en O, crosse en contact, glissière du piston (4 px/mm) */
+  const mx = cx - 2 * c * Math.cos(th), my = cy + 2 * c * Math.sin(th), pc = mx + 31.5, px = 238 + x * 4, mem = 352 + 14 * x / 8, col = ref ? 'var(--energy)' : 'var(--info)';
   return `<svg viewBox="0 0 560 300" role="img" aria-label="Schéma de la pompe : came à ${fm(thDeg, 0)} degrés, piston à ${fm(x, 1)} millimètres">
   <rect x="8" y="124" width="46" height="52" rx="6" style="fill:var(--panel2);stroke:var(--energy)" stroke-width="2"/><text x="31" y="154" text-anchor="middle" font-size="11" style="fill:var(--fg)">Moteur</text><text x="31" y="167" text-anchor="middle" font-size="10" style="fill:var(--muted)">1440 tr/min</text>
-  <line x1="54" y1="150" x2="${cx - 38}" y2="150" style="stroke:var(--energy)" stroke-width="3"/><text x="${(54 + cx - 38) / 2 - 6}" y="128" text-anchor="middle" font-size="10" style="fill:var(--muted)">roue + vis /10</text>
-  <circle cx="${cx}" cy="${cy}" r="36" style="fill:var(--panel2);stroke:var(--accent)" stroke-width="3"/>${'' /* liaison pivot vue en bout */}
-  <line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" style="stroke:var(--muted)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="5" style="fill:var(--bg);stroke:var(--fg)" stroke-width="2.2"/><circle cx="${mx}" cy="${my}" r="6" style="fill:${col}"/>
-  <text x="${cx}" y="${cy + 54}" text-anchor="middle" font-size="11" style="fill:var(--muted)">came, ${fm(thDeg, 0)}°</text>
-  <line x1="${cx + 36}" y1="${cy}" x2="${px - 10}" y2="${cy}" style="stroke:var(--fg)" stroke-width="4"/>
+  <line x1="54" y1="150" x2="${cx - 38}" y2="150" style="stroke:var(--energy)" stroke-width="3"/><text x="${cx - 24}" y="98" text-anchor="middle" font-size="10" style="fill:var(--muted)">roue et vis /10</text>
+  <circle cx="${mx}" cy="${my}" r="30" style="fill:var(--panel2);stroke:var(--energy)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="38" fill="none" style="stroke:var(--energy)" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" style="stroke:var(--muted)" stroke-width="2"/><circle cx="${mx}" cy="${my}" r="3" style="fill:${col}"/><circle cx="${cx}" cy="${cy}" r="5.5" style="fill:var(--bg);stroke:var(--fg)" stroke-width="2.2"/>
+  <text x="${cx}" y="${cy + 62}" text-anchor="middle" font-size="11" style="fill:var(--muted)">came, ${fm(thDeg, 0)}°</text>
+  <path d="M${pc} ${cy} H${px - 10} M${pc} ${cy - 24} V${cy + 24}" fill="none" style="stroke:var(--accent)" stroke-width="3"/><rect x="185" y="${cy - 8}" width="28" height="16" style="fill:var(--bg);stroke:var(--fg)" stroke-width="2.2"/><path d="M199 ${cy + 8} V${cy + 24} M187 ${cy + 24} H211" style="stroke:var(--fg)" stroke-width="2"/><path d="M191 ${cy + 25} l-5 6 M199 ${cy + 25} l-5 6 M207 ${cy + 25} l-5 6" style="stroke:var(--fg)" stroke-width="1.1"/>
   <rect x="228" y="116" width="124" height="68" style="fill:none;stroke:var(--muted)" stroke-width="2"/>
   <rect x="${px - 10}" y="119" width="10" height="62" style="fill:var(--accent)"/>
   <rect x="${px}" y="119" width="${mem - px}" height="62" style="fill:var(--info);opacity:.18"/>
