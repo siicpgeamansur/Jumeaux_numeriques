@@ -442,7 +442,7 @@ const hach = (x, y, n) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x +
 function schemaCine(ox, oy, X, sansNom) {
   const e = 0.3, y0 = oy + 88, xP = ox + X * e, xA = ox + (X - 480) * e, sol = oy + 224, c0 = COL.bat, c1 = COL.tou, c2 = COL.bra;
   return FIL(`M${ox - 112} ${sol} H${ox + 112}`, c0, 3) + hach(ox - 104, sol + 1, 31) + FIL(`M${ox + 30} ${sol} V${oy + 176} H${ox + 9}`, c0, 2.4) +
-    FIL(`M${ox} ${y0 + 12} V${oy + 206} M${ox - 8} ${oy + 156} H${ox + 8} M${ox - 8} ${oy + 197} H${ox + 8}`, c1, 2.6) + RECT(ox - 9, oy + 161, 18, 31, c0) +
+    RECT(ox - 9, oy + 161, 18, 31, c0) + FIL(`M${ox} ${y0 + 12} V${oy + 206} M${ox - 8} ${oy + 156} H${ox + 8} M${ox - 8} ${oy + 197} H${ox + 8}`, c1, 2.6) +
     FIL(`M${xA} ${y0} H${xP} V${y0 + 20}`, c2, 2.8) + RECT(ox - 30, y0 - 12, 60, 24, c1) + `<path d="M${xP - 9} ${y0 + 20} h18 v14 h-5 l-4 7 l-4 -7 h-5 Z" style="fill:var(--bg);stroke:${c2}" stroke-width="2.2"/>` +
     FIL(`M${xP} ${y0 + 42} V${sol}`, COL.con, 1.2, 'stroke-dasharray="4 3"') + `<circle cx="${xP}" cy="${sol}" r="3.4" fill="${COL.con}"/>` + TXT(xP + 6, sol - 6, 'P', COL.con, 'start', 13) +
     FIL(`M${ox} ${y0 - 14} V${oy + 40} m-4 7 l4 -7 l4 7`, 'var(--fg)', 1.3) + TXT(ox + 7, oy + 48, 'z', 'var(--fg)', 'start', 13) + (sansNom ? '' : TXT(ox - 22, oy + 128, '1', c1, 'start', 15) + TXT(Math.max(xA, ox - 108) + 4, y0 - 8, '2', c2, 'start', 15) + TXT(ox - 30, oy + 182, '0', c0, 'start', 15)) +
