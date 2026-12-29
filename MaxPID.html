@@ -176,6 +176,13 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 #quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
 #quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
 @media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
 </style>
 </head>
 <body>
@@ -203,6 +210,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 </div>
 <div id="dlg" hidden></div>
 <div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
 const $ = (s, r) => (r || document).querySelector(s);
@@ -432,9 +440,166 @@ const PARAMS = [
   ['Levier de la structure', 'l0 = 0,10 m', 'cal', 'estimé'],
   ['Période d’échantillonnage Te', '2 ms', 'cal', 'supposée']
 ];
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: home }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* indice de la valeur d'un tableau la plus proche de v */
+const procheDe = (a, v) => a.reduce((b, x, i) => Math.abs(x - v) < Math.abs(a[b] - v) ? i : b, 0);
+/* valeur interpolée dans un tableau échantillonné à pas constant */
+const lire = (a, dt, t) => { const u = clamp(t / dt, 0, a.length - 1), k = Math.min(Math.floor(u), a.length - 2); return a[k] + (u - k) * (a[k + 1] - a[k]); };
+/* ---------- MaxPID en 3D (1 unité = 100 mm) ---------- */
+let vue3 = null;
+const A3 = { t: 0, thc: 30, u: 0, key: '', r: null };
+const SEQ3 = [[0, 10], [0.4, 75], [2.6, 40], [4.8, 10]], T3 = 7;
+function simuler3() {
+  const key = JSON.stringify([P, S1.n]); if (key === A3.key) return; A3.key = key;
+  A3.r = simulate(P, { th0: 10, thc: t => SEQ3.filter(s => t >= s[0]).pop()[1], kp: 40, ki: 40, kd: 0.2, aw: true, n: S1.n, tend: T3 });
+}
+const spec3 = {
+  aria: 'Maquette 3D animée du MaxPID : le moteur fait tourner la vis, l’écrou se déplace et le bras pivote', cible: [0.75, 0.75, 0], yaw: 0.5, pitch: 0.28, dist: 7.2,
+  vitesse: 1, vitesses: [[1, 'Temps réel'], [0.25, 'Ralenti ×1/4'], [0.05, 'Ralenti ×1/20']],
+  step(dt) {
+    simuler3(); A3.t = (A3.t + dt) % T3; const r = A3.r;
+    S1.th = lire(r.th, 0.002, A3.t); A3.u = lire(r.u, 0.002, A3.t); A3.thc = r.thc[Math.min(r.thc.length - 1, Math.round(A3.t / 0.002))];
+  },
+  reprise() { simuler3(); A3.t = 0.002 * procheDe(A3.r.th, S1.th); },
+  hud: () => 'θ        ' + fm(S1.th, 1) + ' °' + (vue3.st.play ? '\nconsigne ' + fm(A3.thc, 0) + ' °\nUm       ' + fm(A3.u, 1) + ' V' : ''),
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group, barre } = k, gris = mat(0x9aa3ad), acier = mat(0xc7ccd2, { metalness: 0.35, roughness: 0.28 }), bleu = mat(0x2e6da4), orange = mat(0xe8892b), noir = mat(0x33393f), laiton = mat(0xd0a63c, { metalness: 0.35, roughness: 0.35 });
+    k.sol(-1.2);
+    add(box(5.2, 0.12, 2.6, noir), null, 0.7, -1.14, -0.1);
+    add(box(4.6, 3.6, 0.1, k.verre(0x9aa3ad, 0.35)), null, 0.5, 0.72, -1.15);
+    for (let a = 0; a <= 90; a += 10) { const c = Math.cos(a * D2R), s = Math.sin(a * D2R), l = a % 30 ? 2.1 : 2.2; k.scene.add(barre(V(2 * c, 2 * s, -1.08), V(l * c, l * s, -1.08), 0.014, noir)); }
+    /* axe du bras en O, porté par le bâti */
+    add(cyl(0.09, 1.5, 'z', acier), null, 0, 0, -0.45); add(cyl(0.2, 0.3, 'z', gris), null, 0, 0, -0.95);
+    const pot = add(cyl(0.2, 0.22, 'z', mat(0x2e9d6a)), null, 0, 0, 0.42);
+    /* bras : deux flasques, l'écrou est entre les deux */
+    const fairBras = mt => { const g = group(), m2 = []; [-0.2, 0.2].forEach(z => m2.push(add(box(2.95, 0.24, 0.06, mt), g, 1.27, 0, z))); add(box(0.12, 0.2, 0.36, mt), g, 1.9, 0, 0); return g; };
+    const bras = fairBras(bleu), fant = fairBras(k.verre(0xe8892b, 0.22));
+    add(cyl(0.05, 2.0, 'z', acier), bras, 2.6, 0, 0);
+    const masses = []; for (let i = 0; i < 6; i++) { const s = i % 2 ? -1 : 1, j = Math.floor(i / 2); masses.push(add(cyl(0.27, 0.19, 'z', mat(0x6b747d, { metalness: 0.35 })), bras, 2.6, 0, s * (0.34 + 0.21 * j))); }
+    /* ensemble moteur + réducteur + vis, articulé en A */
+    const A = V(-KIN.a / 100, KIN.b / 100, 0), mot = group(); mot.position.copy(A);
+    add(cyl(0.05, 1.5, 'z', acier), null, A.x, A.y, -0.4);
+    add(box(0.34, 0.36, 0.36, gris), mot, 0, 0, 0); add(cyl(0.2, 0.34, 'x', mat(0x50565e)), mot, -0.34, 0, 0); const corps = add(cyl(0.17, 0.75, 'x', orange), mot, -0.88, 0, 0); add(cyl(0.12, 0.16, 'x', noir), mot, -1.33, 0, 0);
+    const vis = group(mot); add(cyl(0.045, 1.85, 'x', acier), vis, 1.1, 0, 0); vis.add(k.filet(0.047, 1.8, KIN.p / 100, 0.009, noir)); vis.children[1].position.x = 0.22;
+    const ecrou = group(); add(box(0.3, 0.2, 0.2, laiton), ecrou, 0, 0, 0); const axeC = cyl(0.045, 0.56, 'z', acier); add(axeC, ecrou);
+    return {
+      update() {
+        const th = S1.th * D2R, C = V(KIN.c / 100 * Math.cos(th), KIN.c / 100 * Math.sin(th), 0), d = Math.atan2(C.y - A.y, C.x - A.x);
+        bras.rotation.z = th; fant.rotation.z = A3.thc * D2R; fant.visible = vue3.st.play && Math.abs(A3.thc - S1.th) > 0.5;
+        mot.rotation.z = d; ecrou.position.copy(C); ecrou.rotation.z = d;
+        /* filet à droite : en tournant dans le sens positif autour de x, la vis ramène l'écrou vers le moteur */
+        vis.rotation.x = 2 * Math.PI * betaOf(S1.th);
+        masses.forEach((o, i) => { o.visible = i < S1.n; });
+      },
+      labels: [['moteur + réducteur', corps], ['vis', add(new T.Object3D(), mot, 0.6, 0.2, 0)], ['écrou (C)', add(new T.Object3D(), ecrou, 0.1, -0.35, 0)], ['bras', add(new T.Object3D(), bras, 1.7, 0.32, 0)], ['potentiomètre', add(new T.Object3D(), null, -0.1, -0.4, 0.42)], ['articulation A', V(A.x - 0.25, A.y - 0.45, 0)]]
+    };
+  }
+};
 function mount1(root) {
   root.append(h('h2', null, 'Le système MaxPID et son jumeau'),
     h('p', null, 'Le MaxPID est un axe asservi en position issu d’un robot cueilleur de pommes : un moteur à courant continu entraîne une vis-écrou qui fait pivoter un bras. Un potentiomètre mesure l’angle du bras. Le jumeau numérique reproduit cette chaîne avec ses non-linéarités (saturation, loi entrée-sortie, frottement sec, pesanteur, quantification).'));
+  if (!vue3) vue3 = maquette3D(spec3);
+  root.append(h('h3', null, 'Le système en mouvement'), h('p', { class: 'small' }, 'Le moteur, articulé en A, fait tourner la vis ; l’écrou, articulé en C sur le bras, se rapproche et le bras pivote autour de O. Le mouvement est la réponse calculée par le jumeau (PID, KP = 40) à une suite d’échelons ; le bras transparent montre la consigne. Déplacez un curseur d’angle pour arrêter l’animation et choisir la position. Maquette de principe : les longueurs utiles sont celles du modèle, l’habillage est simplifié.'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div');
+  const draw = () => {
+    arm.innerHTML = armSvg(S1.th, S1.n);
+    info.innerHTML = ''; info.append(stats([['Longueur de vis x', fm(xOf(S1.th * D2R), 1) + ' mm'], ['Tours de vis depuis θ = 0', fm(betaOf(S1.th), 2) + ' tr'], ['Gain cinématique G(θ)', fm(Gdeg(S1.th), 2) + ' °/tr'], ['Points du capteur', String(Math.round(P.pts * S1.th))]]));
+  };
+  const cTh = sld('Angle du bras θ', 0, 90, 1, S1.th, v => fm(v, 0) + ' °', v => { vue3.setPlay(false); S1.th = v; draw(); });
+  spec3.sync2 = () => { setSld(cTh, S1.th, fm(S1.th, 0) + ' °'); draw(); };
+  root.append(h('div', { class: 'opts' }, cTh, sld('Masses additionnelles', 0, 6, 1, S1.n, v => String(v), v => { S1.n = v; draw(); })), vue3.bar, vue3.el, h('p', { class: 'small' }, 'Schéma reconstitué à partir de la loi entrée-sortie publiée x(θ) = √(a² + b² + c² + 2c(a·cos θ − b·sin θ)) : les noms des points peuvent différer de ceux du dossier technique du constructeur.'), arm, info);
+  draw(); vue3.start();
   root.append(h('h3', null, 'Chaînes d’information et d’énergie'));
   const svg = h('div', { class: 'pbox' }); svg.innerHTML = `<svg viewBox="0 0 760 250" role="img" aria-label="Schéma-blocs du MaxPID" style="width:100%;height:auto">
   ${blk(40, 30, 140, 50, 'Écart ε|ε = 44·θc − mesure', 'i')}${blk(225, 30, 150, 50, 'Correcteur PID|discret (période Te)', 'i')}${blk(420, 30, 140, 50, 'Saturation|±21,6 V', 'i')}${blk(605, 30, 130, 50, 'Moteur CC|(maxon RE 25)', 'e')}
@@ -446,14 +611,6 @@ function mount1(root) {
   <text x="40" y="232" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="200" y="232" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie</text>
   <text x="400" y="232" font-size="11.5" style="fill:var(--muted)">Un point marque l’arrivée de chaque liaison.</text></svg>`;
   root.append(svg);
-  root.append(h('h3', null, 'Cinématique du bras'), h('p', { class: 'small' }, 'Schéma reconstitué à partir de la loi entrée-sortie publiée x(θ) = √(a² + b² + c² + 2c(a·cos θ − b·sin θ)) : les noms des points peuvent différer de ceux du dossier technique du constructeur.'));
-  const arm = h('div', { class: 'pbox armbox' }), info = h('div');
-  const draw = () => {
-    arm.innerHTML = armSvg(S1.th, S1.n);
-    info.innerHTML = ''; info.append(stats([['Longueur de vis x', fm(xOf(S1.th * D2R), 1) + ' mm'], ['Tours de vis depuis θ = 0', fm(betaOf(S1.th), 2) + ' tr'], ['Gain cinématique G(θ)', fm(Gdeg(S1.th), 2) + ' °/tr'], ['Points du capteur', String(Math.round(P.pts * S1.th))]]));
-  };
-  root.append(h('div', { class: 'opts' }, sld('Angle du bras θ', 0, 90, 1, S1.th, v => fm(v, 0) + ' °', v => { S1.th = v; draw(); }), sld('Masses additionnelles', 0, 6, 1, S1.n, v => String(v), v => { S1.n = v; draw(); })), arm, info);
-  draw();
   root.append(h('h3', null, 'Paramètres du jumeau et leur statut'),
     h('p', { class: 'small' }, 'Étiquettes : documenté = relevé dans une source publique ; catalogue = valeur d’un moteur voisin ; calé = choisi par l’auteur de cette page. Les valeurs modifiables par vos mesures sont à recaler sur un vrai banc.'));
   const rows = PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', { class: 'm' }, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, p[2] === 'doc' ? 'documenté' : p[2] === 'cat' ? 'catalogue' : 'calé')), h('td', { class: 'small' }, p[3])));
@@ -636,6 +793,7 @@ const ACT = {
     title: 'Découvrir le MaxPID', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
     goal: 'Repérer les chaînes d’information et d’énergie du MaxPID, comprendre la mesure de position et distinguer les paramètres documentés des paramètres calés.',
     steps: [
+      'Lancez la maquette 3D au ralenti ×1/4 et regardez-la sous plusieurs angles. Dans quel ordre les pièces se mettent-elles en mouvement, du moteur au bras ? Pourquoi le corps du moteur pivote-t-il aussi ?',
       'Sur le schéma-blocs, suivez la chaîne d’énergie depuis le moteur jusqu’au bras. Quels blocs la composent ? Où la chaîne d’information la rejoint-elle ?',
       'Faites varier l’angle du bras de 0 à 90°. Notez la longueur de vis x et le nombre de tours de vis correspondants. Quelle est la course de la vis ?',
       'Placez le bras à 45° : combien de points délivre le capteur ? Combien de degrés représente un point ?',
@@ -978,7 +1136,7 @@ function openDlg(title, body) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
   openDlg('Aide', h('div', { html: '<p>Six ateliers autour du MaxPID : présentation du système, cinématique du bras, identification du moteur, asservissement en position, analyse fréquentielle et correcteurs PID. Les deux derniers visent le niveau PSI*.</p>' +
-    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
     '<h3>Limites du jumeau</h3><p>Les constantes du moteur, le rapport de réduction et les frottements ne sont pas tous publiés : certains sont calés. Le tableau de l’atelier 1 indique le statut de chaque paramètre.</p>' +
     '<h3>Vos données</h3><p>Les réponses au QCM sont mémorisées dans ce navigateur uniquement.</p>' }));
 });
