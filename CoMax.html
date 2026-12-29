@@ -146,7 +146,7 @@ pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2)
 .leg i.d{border-top-style:dashed}
 .ro{font:12px var(--font-mono);color:var(--muted);min-height:17px;margin-top:2px}
 .twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.armbox svg{width:100%;max-width:520px;height:auto;display:block}
+.armbox svg{width:100%;max-width:640px;height:auto;display:block}
 @media (max-width:820px){
   .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
   #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -410,31 +410,40 @@ function arrow(x1, y1, x2, y2, kind, lab) {
 }
 
 /* ---------- schéma de l'axe ---------- */
+/* géométrie de l'axe, commune à la maquette 3D et au schéma 2D (1 unité = 100 mm, origine sur l'axe de la poulie, qui est fixe).
+   xf : plan de la courroie sur le rail ; xp : axe de la poulie ; ri : rayon des galets ; haut, bas : extrémités du rail à z = 0 ; H : hauteur de la poulie. Dimensions du rail et du bâti estimées. */
+const AXE = { H: 5.6, xp: 0.1, xf: 0.6, ri: 0.15, xc: 0.85, haut: 2.1, bas: -4.7, xm: -0.25, xh: 1.65 };
 function axisSvg(zm, n, o) {
   o = o || {};
-  const y0 = 292, y1 = 52, Y = z => y0 - z / Q0.zmax * (y0 - y1), cy = Y(clamp(zm, 0, Q0.zmax)), xr = 190;
-  const kg = mTot(P), ih = (Cext(P) / P.kt);
-  let blocks = ''; for (let k = 0; k < n; k++) blocks += `<rect x="${xr + 34}" y="${cy + 14 - k * 11}" width="34" height="9" rx="1.5" style="fill:var(--panel2);stroke:var(--muted)"/>`;
-  const F = o.F || 0;
-  return `<svg viewBox="0 0 520 340" role="img" aria-label="Schéma de l'axe vertical du CoMax : position ${fm(zm * 1000, 1)} mm, ${n} masse(s) ajoutée(s)">
-  <rect x="${xr - 4}" y="${y1 - 22}" width="8" height="${y0 - y1 + 44}" rx="3" style="fill:var(--line)"/>
-  <circle cx="${xr}" cy="${y1 - 24}" r="14" style="fill:var(--panel2);stroke:var(--muted)" stroke-width="2"/><circle cx="${xr}" cy="${y0 + 26}" r="14" style="fill:var(--panel2);stroke:var(--muted)" stroke-width="2"/>
-  <line x1="${xr - 14}" y1="${y1 - 24}" x2="${xr - 14}" y2="${y0 + 26}" style="stroke:var(--energy)" stroke-width="2"/><line x1="${xr + 14}" y1="${y1 - 24}" x2="${xr + 14}" y2="${y0 + 26}" style="stroke:var(--energy)" stroke-width="2"/>
-  <rect x="${xr - 170}" y="${y0 + 12}" width="106" height="34" rx="4" style="fill:var(--panel2);stroke:var(--energy)" stroke-width="2"/><text x="${xr - 117}" y="${y0 + 26}" text-anchor="middle" font-size="11" style="fill:var(--fg)">MCC + réducteur</text><text x="${xr - 117}" y="${y0 + 40}" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">24 V · 1:15,88</text>
-  <line x1="${xr - 64}" y1="${y0 + 26}" x2="${xr - 14}" y2="${y0 + 26}" style="stroke:var(--energy)" stroke-width="3"/>
-  <rect x="${xr - 24}" y="${cy - 20}" width="48" height="40" rx="4" style="fill:var(--panel2);stroke:var(--accent)" stroke-width="2.5"/>
-  <rect x="${xr + 24}" y="${cy - 5}" width="70" height="10" rx="3" style="fill:var(--accent)"/>
-  <rect x="${xr + 94}" y="${cy - 12}" width="8" height="24" rx="2" style="fill:var(--warn)"/>
-  ${blocks}
-  <line x1="${xr - 48}" y1="${Y(0)}" x2="${xr - 36}" y2="${Y(0)}" style="stroke:var(--muted)"/><text x="${xr - 52}" y="${Y(0) + 4}" text-anchor="end" font-size="11" style="fill:var(--muted)">0</text>
-  <line x1="${xr - 48}" y1="${Y(Q0.zmax)}" x2="${xr - 36}" y2="${Y(Q0.zmax)}" style="stroke:var(--muted)"/><text x="${xr - 52}" y="${Y(Q0.zmax) + 4}" text-anchor="end" font-size="11" style="fill:var(--muted)">100 mm</text>
-  <line x1="${xr - 42}" y1="${Y(0)}" x2="${xr - 42}" y2="${cy}" style="stroke:var(--energy)" stroke-width="1.5"/>
-  <text x="${xr - 52}" y="${(Y(0) + cy) / 2 + 4}" text-anchor="end" font-size="12" style="fill:var(--energy)">z = ${fm(zm * 1000, 1)} mm</text>
-  <line x1="${xr + 8}" y1="${cy + 26}" x2="${xr + 8}" y2="${cy + 26 + kg * 4}" style="stroke:var(--bad)" stroke-width="2.5"/><path d="M${xr + 3} ${cy + 22 + kg * 4} L${xr + 8} ${cy + 32 + kg * 4} L${xr + 13} ${cy + 22 + kg * 4}" style="fill:var(--bad)"/>
-  <text x="${xr + 18}" y="${cy + 34 + kg * 4}" font-size="11.5" style="fill:var(--bad)">m·g = ${fm(kg * G0, 0)} N (${fm(kg, 1)} kg)</text>
-  ${F ? `<line x1="${xr + 98}" y1="${cy + 14}" x2="${xr + 98}" y2="${cy + 14 - F * 3}" style="stroke:var(--ok)" stroke-width="3"/><path d="M${xr + 93} ${cy + 20 - F * 3} L${xr + 98} ${cy + 10 - F * 3} L${xr + 103} ${cy + 20 - F * 3}" style="fill:var(--ok)"/><text x="${xr + 110}" y="${cy - 14 - F * 3 + 14}" font-size="11.5" style="fill:var(--ok)">opérateur ${fm(F, 1)} N</text>` : ''}
-  <text x="${xr + 108}" y="${cy + 4}" font-size="11" style="fill:var(--warn)">poignée + capteur 2 kg</text>
-  <text x="${xr + 30}" y="${y0 + 36}" font-size="11.5" style="fill:var(--muted)">maintien : ${fm(ih, 2)} A</text></svg>`;
+  const A = AXE, s = 52, z = clamp(zm, 0, Q0.zmax) * 10, X = x => +(262 + x * s).toFixed(1), Y = y => +(188 - y * s).toFixed(1), r = P.pitch * 10 / TWO_PI, a = r + A.ri, F = o.F || 0;
+  const R = (x, y, w, hh, st, rx) => `<rect x="${X(x)}" y="${Y(y)}" width="${(w * s).toFixed(1)}" height="${(hh * s).toFixed(1)}" rx="${rx || 2}" ${st}/>`;
+  const t = (x, y, tx, c, an) => `<text x="${x}" y="${y}" font-size="12.5" text-anchor="${an || 'start'}" style="fill:${c || 'var(--muted)'}">${tx}</text>`;
+  const kg = mTot(P), ih = Cext(P) / P.kt, yh = A.haut + z, yb = A.bas + z, sol = -A.H, bl = '#3f68d8', ro = '#c94fb2', hd = yb + 1;
+  const xg = A.xf - A.ri, c = v => (v * s).toFixed(1), rot = (x, y, ray, an, col) => `<circle cx="${X(x)}" cy="${Y(y)}" r="${c(ray)}" style="fill:var(--panel2)" stroke="${col}" stroke-width="2"/><line x1="${X(x)}" y1="${Y(y)}" x2="${X(x + ray * Math.cos(an))}" y2="${Y(y + ray * Math.sin(an))}" stroke="${col}" stroke-width="2"/>`;
+
+  let blocs = ''; for (let k = 0; k < n; k++) blocs += R(A.xm - 0.38, yb + 0.23 + k * 0.19, 0.76, 0.17, 'fill="#c92f2a" style="stroke:var(--panel)"', 1.5);
+  const fleche = (x, y, dy, col) => `<path d="M${x} ${y} v${dy.toFixed(1)} m-5 ${dy > 0 ? -8 : 8} l5 ${dy > 0 ? 8 : -8} l5 ${dy > 0 ? -8 : 8}" fill="none" style="stroke:${col}" stroke-width="2.5"/>`;
+  return `<svg viewBox="0 0 620 520" role="img" aria-label="Schéma de l'axe vertical du CoMax : motoréducteur fixe en haut sur le bras, rail mobile à ${fm(zm * 1000, 1)} mm, ${n} masse(s) ajoutée(s)">
+  <line x1="6" y1="${Y(sol)}" x2="500" y2="${Y(sol)}" style="stroke:var(--fg)" stroke-width="2.5"/>
+  <path d="M${X(-4.5)} ${Y(sol)} H${X(-2.9)} L${X(-3.35)} ${Y(sol + 1.3)} V${Y(0.05)} H${X(-4.05)} V${Y(sol + 1.3)} Z" fill="${bl}" opacity=".85"/>
+  ${R(-4.15, 0.5, 2.1, 0.4, 'style="fill:var(--panel2);stroke:var(--muted)" stroke-width="1.6"', 6)}${R(-2.45, 0.12, 1.75, 0.38, 'style="fill:var(--panel2);stroke:var(--muted)" stroke-width="1.6"', 6)}
+  ${R(A.xc - 0.21, yh, 0.42, A.haut - A.bas, 'style="fill:var(--panel2);stroke:var(--accent)" stroke-width="2.5"')}
+  ${R(-0.75, 0.75, 1.27, 1.5, 'style="fill:var(--panel2);stroke:var(--fg)" stroke-width="2"', 4)}
+  <circle cx="${X(A.xp)}" cy="${Y(0)}" r="${c(0.42)}" fill="none" style="stroke:var(--energy)" stroke-width="2.5" stroke-dasharray="6 4"/>
+  ${rot(A.xp, 0, r, Math.PI / 2 - z / r, 'var(--fg)')}${rot(xg, a, A.ri, z / A.ri, 'var(--muted)')}${rot(xg, -a, A.ri, z / A.ri, 'var(--muted)')}
+  <path d="M${X(A.xf)} ${Y(yh - 0.1)} V${Y(a)} A${c(A.ri)} ${c(A.ri)} 0 0 1 ${X(xg)} ${Y(r)} H${X(A.xp)} A${c(r)} ${c(r)} 0 0 0 ${X(A.xp)} ${Y(-r)} H${X(xg)} A${c(A.ri)} ${c(A.ri)} 0 0 1 ${X(A.xf)} ${Y(-a)} V${Y(yb + 0.1)}" fill="none" stroke="${ro}" stroke-width="4"/>
+  <path d="M${X(A.xf)} ${Y(yh - 0.1)} V${Y(a)} A${c(A.ri)} ${c(A.ri)} 0 0 1 ${X(xg)} ${Y(r)} H${X(A.xp)} A${c(r)} ${c(r)} 0 0 0 ${X(A.xp)} ${Y(-r)} H${X(xg)} A${c(A.ri)} ${c(A.ri)} 0 0 1 ${X(A.xf)} ${Y(-a)} V${Y(yb + 0.1)}" fill="none" style="stroke:var(--panel)" stroke-width="2" stroke-dasharray="2 6"/>
+  ${R(A.xf - 0.08, yh, 0.16, 0.42, 'style="fill:var(--fg)"')}${R(A.xf - 0.08, yb + 0.42, 0.16, 0.42, 'style="fill:var(--fg)"')}
+  ${R(A.xm - 0.4, yb - 0.02, 1.71, 0.11, 'style="fill:var(--accent)"')}${R(A.xm - 0.03, yb + 1.45, 0.06, 1.45, 'style="fill:var(--muted)"', 1)}${blocs}
+  ${R(A.xc + 0.21, hd + 0.08, 0.36, 0.16, 'style="fill:var(--warn)"')}${R(A.xc + 0.57, hd + 0.05, 0.14, 0.1, 'style="fill:var(--muted)"', 1)}${R(A.xh - 0.12, hd + 0.48, 0.24, 0.96, 'style="fill:var(--fg)"', 5)}
+  <path d="M${X(1.3)} ${Y(A.bas)} H${X(3.0)} M${X(1.3)} ${Y(yb)} H${X(3.0)} M${X(2.85)} ${Y(A.bas)} V${Y(yb)}" fill="none" style="stroke:var(--energy)" stroke-width="1.4"/>
+  ${t(X(3.08), Y(A.bas + z / 2) + 4, 'z = ' + fm(zm * 1000, 1) + ' mm', 'var(--energy)')}
+  ${fleche(X(A.xm), Y(yb - 0.16), Math.min(26, 6 + kg * 3), 'var(--bad)')}${t(X(A.xm) - 12, Y(yb - 0.16) + 14, 'm·g = ' + fm(kg * G0, 0) + ' N (' + fm(kg, 1) + ' kg)', 'var(--bad)', 'end')}
+  ${Math.abs(F) > 0.05 ? fleche(X(A.xh) + 18, Y(hd), -F * 4 - Math.sign(F) * 8, 'var(--ok)') + t(X(A.xh) + 28, Y(hd) + 16, 'opérateur ' + fm(F, 1) + ' N', 'var(--ok)') : ''}
+  <path d="M${X(A.xp - 0.25)} ${Y(0.34)} L${X(-0.95)} ${Y(1.72)}" fill="none" style="stroke:var(--energy)" stroke-width="1.2"/>${t(X(-1.0), Y(2.05), 'moteur + réducteur 1:15,88', 'var(--energy)', 'end')}${t(X(-1.0), Y(1.75), 'fixes, dans l’axe de la poulie', 'var(--energy)', 'end')}
+  ${t(X(-3.1), Y(0.62), 'bras 1')}${t(X(-1.9), Y(-0.52), 'bras 2')}${t(X(-3.7) + 24, Y(-3), 'colonne', bl)}${t(X(-0.75), Y(-1.0), 'bâti de l’axe', 'var(--fg)', 'middle')}
+  ${t(X(1.2), Y(yh - 0.35), 'rail mobile', 'var(--accent)')}${t(X(0.45), Y(-1.9), 'courroie', ro, 'end')}${t(X(A.xh) + 14, Y(hd + 0.3), 'poignée')}${t(X(A.xm) - 26, Y(yb + 0.3), 'porte-masse', '', 'end')}
+  ${t(X(1.6), 24, 'maintien : ' + fm(ih, 2) + ' A')}</svg>`;
 }
 const S1 = { z: 50, n: 0 };
 const PARAMS = [
@@ -445,6 +454,7 @@ const PARAMS = [
   ['Inertie rotor + réducteur', '1,6·10⁻⁵ kg·m²', 'cal', 'rotor ≈ 1,38·10⁻⁵ (catalogue) + réducteur estimé'],
   ['Réducteur épicycloïdal', 'rapport 15,88', 'doc', 'dossier technique et manuel de l’IHM'],
   ['Axe linéaire poulie-courroie', '108,2 mm par tour de poulie', 'doc', 'manuel de l’IHM (rayon primitif annoncé 20 mm ailleurs : écart non expliqué)'],
+  ['Architecture de l’axe', 'motoréducteur et poulie fixes sur le bras 2 ; courroie attachée aux deux bouts du rail mobile', 'doc', 'vue éclatée de l’axe linéaire et schéma du bras 2 et du porte-masse 3'],
   ['Codeur moteur', '500 points/tour, soit 2 000 qc/tr ; 294 qc par mm', 'doc', 'documentation du codeur et manuel de l’IHM'],
   ['Course et initialisation', 'course 100 mm, position basse d’initialisation ≈ 20 mm', 'doc', 'dossier technique, manuel de l’IHM'],
   ['Limites annoncées de l’axe', '3 m/s, 20 m/s², 10 kg', 'doc', 'dossier technique : le moteur seul ne permet pas 3 m/s (voir atelier 2)'],
@@ -480,7 +490,7 @@ function maquette3D(m) {
   const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
   const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
   const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
-  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: home }, 'Vue initiale'));
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: () => { home(); if (api.viser) api.viser(m.cible); } }, 'Vue initiale'));
   let view = null, vu = true, tags = [], draw = () => {};
   const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
   const api = {
@@ -512,6 +522,7 @@ function maquette3D(m) {
       fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
       sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
     };
+    api.viser = (c, o) => { tgt.set(...c); if (o) Object.assign(orb, o); };
     view = m.build(T, k);
     tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
     const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
@@ -573,7 +584,7 @@ function simuler3() {
   A3.t = Math.min(A3.t, A3.T);
 }
 const spec3 = {
-  aria: 'Maquette 3D animée du CoMax : la courroie entraîne le chariot, la poignée et les masses le long de l’axe vertical', cible: [0.1, 1.95, 0.6], yaw: 0.85, pitch: 0.24, dist: 8,
+  aria: 'Maquette 3D animée du CoMax : le motoréducteur, fixé en haut sur le bras, fait tourner la poulie ; la courroie, attachée aux deux bouts du rail, fait monter ou descendre le rail, la poignée et les masses', cible: [-1.7, 4.75, 0], yaw: -0.5, pitch: 0.14, dist: 18,
   vitesse: 1, vitesses: [[1, 'Temps réel'], [0.25, 'Ralenti ×1/4'], [0.05, 'Ralenti ×1/20']],
   step(dt) {
     simuler3(); A3.t = (A3.t + dt) % A3.T; const o = A3.out, L = a => lire(a, 0.001, A3.t);
@@ -583,44 +594,64 @@ const spec3 = {
   hud: () => 'z  ' + fm(S1.z, 1) + ' mm' + (!vue3.st.play ? '' : (A3.mode === 'collab' ? '\neffort opérateur ' + fm(A3.F, 1) + ' N' : '\nconsigne ' + fm(A3.ref, 1) + ' mm') + '\nv  ' + fm(Math.round(A3.v * 1000) || 0, 0) + ' mm/s\ni  ' + fm(A3.i, 2) + ' A'),
   sync: () => spec3.sync2(),
   build(T, k) {
-    const { V, mat, add, box, cyl, group, sph } = k, gris = mat(0x9aa3ad), acier = mat(0xc7ccd2, { metalness: 0.35, roughness: 0.28 }), bleu = mat(0x2e6da4), orange = mat(0xe8892b), noir = mat(0x33393f), vert = mat(0x2e9d6a);
-    k.sol(0, 12); add(box(2.6, 0.14, 2.4, noir), null, 0, 0.07, 0.1);
-    /* bâti : plaque arrière, colonnes de guidage, deux poulies d'axe x */
-    add(box(1.1, 3.9, 0.14, gris), null, 0, 2.08, -0.5); [-0.4, 0.4].forEach(x => { add(cyl(0.055, 3.5, 'y', acier), null, x, 2.05, 0.1); [0.36, 3.8].forEach(y => add(box(0.16, 0.14, 0.7, gris), null, x, y, -0.15)); });
-    const r = P.pitch * 10 / TWO_PI, y1 = 0.55, y2 = 3.6, lg = y2 - y1, tour = 2 * lg + TWO_PI * r;
-    const poulie = y => { const g = group(); g.position.set(0, y, -0.12); add(cyl(r - 0.02, 0.24, 'x', acier), g); [-0.13, 0.13].forEach(x => add(cyl(r + 0.05, 0.02, 'x', acier), g, x)); add(box(0.31, 0.05, 0.12, orange), g, 0, r * 0.6, 0); return g; };
-    const p1 = poulie(y1), p2 = poulie(y2); add(cyl(0.05, 0.9, 'x', acier), null, 0, y2, -0.12);
-    [-r, r].forEach(z => add(box(0.18, lg, 0.02, noir), null, 0, (y1 + y2) / 2, z - 0.12));
-    const surCourroie = s => { s = ((s % tour) + tour) % tour; const q = Math.PI * r; if (s < lg) return [y1 + s, r]; s -= lg; if (s < q) return [y2 + r * Math.sin(s / r), r * Math.cos(s / r)]; s -= q; if (s < lg) return [y2 - s, -r]; s -= lg; return [y1 - r * Math.sin(s / r), -r * Math.cos(s / r)]; };
-    const dents = []; for (let i = 0; i < 56; i++) dents.push(add(box(0.2, 0.035, 0.035, i % 8 ? noir : orange), null));
-    /* moteur, réducteur, codeur sur l'axe de la poulie basse */
-    const red = add(cyl(0.21, 0.5, 'x', mat(0x50565e)), null, -0.62, y1, -0.12), mo = add(cyl(0.2, 0.71, 'x', orange), null, -1.23, y1, -0.12); add(cyl(0.05, 0.4, 'x', acier), null, -0.25, y1, -0.12);
-    const cod = add(cyl(0.17, 0.15, 'x', vert), null, -1.67, y1, -0.12), rep = group(); rep.position.set(-1.77, y1, -0.12); add(cyl(0.05, 0.06, 'x', acier), rep); add(box(0.04, 0.26, 0.05, noir), rep, 0, 0.07, 0);
-    add(box(0.3, 0.42, 0.5, gris), null, -0.62, 0.3, -0.12);
-    /* ensemble mobile : chariot, bras, capteur d'effort, poignée, masses */
-    const mob = group(); add(box(1.05, 0.75, 0.12, bleu), mob, 0, 0, 0.27); [-0.4, 0.4].forEach(x => add(cyl(0.12, 0.6, 'y', bleu), mob, x, 0, 0.13)); add(box(0.2, 0.14, 0.2, orange), mob, 0, 0, 0.12);
-    add(box(0.26, 0.2, 1.35, bleu), mob, 0, 0, 0.98); const cap = add(box(0.22, 0.16, 0.34, orange), mob, 0, 0, 1.82); add(box(0.16, 0.12, 0.25, bleu), mob, 0, 0, 2.1);
-    const poig = add(cyl(0.12, 0.95, 'y', noir), mob, 0, 0, 2.3); [-0.5, 0.5].forEach(y => add(cyl(0.16, 0.06, 'y', acier), mob, 0, y, 2.3));
-    add(cyl(0.035, 1.3, 'y', acier), mob, 0, 0.7, 1.05); const masses = []; for (let i = 0; i < 6; i++) masses.push(add(cyl(0.34, 0.17, 'y', mat(0x6b747d, { metalness: 0.35 })), mob, 0, 0.2 + i * 0.19, 1.05));
+    const { V, mat, add, box, cyl, group, sph } = k, X = AXE, H = X.H, gris = mat(0x9aa3ad), acier = mat(0xc7ccd2, { metalness: 0.35, roughness: 0.28 }), alu = mat(0xb4bcc4, { metalness: 0.3 }), blanc = mat(0xe9ecef), bleu = mat(0x2f55c8), orange = mat(0xe8892b), noir = mat(0x33393f), vert = mat(0x2e9d6a), rose = mat(0xd268bd, { metalness: 0 }), dore = mat(0xc9ab3a), rouge = mat(0xc92f2a);
+    const deux = f => { f(1); f(-1); };
+    /* ---- partie fixe : embase, colonne, bras 1, bras 2, coffret ---- */
+    k.sol(0, 16); const Co = V(-4.6, 0, 0.3), E = V(-2.6, 0, -1.1), yB = H + 0.35;
+    add(box(2.0, 0.12, 2.0, bleu), null, Co.x, 0.06, Co.z); add(cyl(0.4, yB - 0.3, 'y', bleu), null, Co.x, (yB - 0.3) / 2, Co.z); deux(e => { add(k.plaque([[0, 0], [0.95 * e, 0], [0.35 * e, 1.5], [0, 1.5]], 0.1, bleu), null, Co.x, 0.12, Co.z); }); add(cyl(0.46, 0.18, 'y', gris), null, Co.x, yB - 0.24, Co.z);
+    const bras = (a, b, y, ep) => { const d = Math.hypot(b.x - a.x, b.z - a.z), m = add(box(d, ep, 0.55, blanc), null, (a.x + b.x) / 2, y, (a.z + b.z) / 2); m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); return m; };
+    const b1 = bras(Co, E, yB + 0.06, 0.42), b2 = bras(E, V(-0.75, 0, 0), H - 0.02, 0.4); [Co, E].forEach(p => add(cyl(0.36, 0.44, 'y', blanc), null, p.x, yB + 0.06, p.z)); add(cyl(0.34, 0.42, 'y', blanc), null, E.x, H - 0.02, E.z); add(cyl(0.12, 1.0, 'y', acier), null, E.x, H + 0.1, E.z);
+    add(box(2.0, 1.0, 1.3, bleu), null, -6.6, 0.5, -2.2); add(box(2.04, 0.06, 1.34, blanc), null, -6.6, 1.03, -2.2); add(cyl(0.12, 0.12, 'y', rouge), null, -7.0, 1.12, -2.1); add(cyl(0.1, 0.1, 'y', vert), null, -6.6, 1.1, -2.1);
+    /* ---- bâti de l'axe linéaire, ouvert du côté opposé au moteur : poulie motrice et deux galets de renvoi ---- */
+    const r = P.pitch * 10 / TWO_PI, ri = X.ri, a = r + ri, xf = X.xf, xp = X.xp, bt = group(); bt.position.y = H;
+    add(box(1.35, 1.5, 0.14, gris), bt, -0.1, 0, 0.5); add(box(0.22, 1.5, 1.0, gris), bt, -0.68, 0, 0.03); deux(e => add(box(1.35, 0.14, 1.0, gris), bt, -0.1, e * 0.74, 0.03)); add(box(1.35, 1.5, 0.03, k.verre(0x9aa3ad, 0.16)), bt, -0.1, 0, -0.48);
+    deux(e => deux(f => { add(box(0.34, 0.5, 0.12, dore), bt, X.xc - 0.1, e * 0.42, f * 0.53); if (f > 0) add(box(0.5, 0.5, 0.05, gris), bt, 0.45, e * 0.42, 0.5); else add(box(0.62, 0.12, 0.05, gris), bt, 0.42, e * 0.62, -0.5); }));
+    const poulie = (x, y, ray, mt) => { const g = group(bt); g.position.set(x, y, 0); add(cyl(ray, 0.4, 'z', mt), g); deux(e => add(cyl(ray + 0.05, 0.03, 'z', mt), g, 0, 0, e * 0.21)); add(box(ray * 0.9, 0.045, 0.02, orange), g, ray * 0.5, 0, -0.235); return g; };
+    const pm = poulie(xp, 0, r - 0.02, acier), g1 = poulie(xf - ri, a, ri - 0.02, noir), g2 = poulie(xf - ri, -a, ri - 0.02, noir); add(cyl(0.06, 1.0, 'z', acier), bt, xp, 0, 0.1);
+    /* motoréducteur et codeur, dans l'axe de la poulie, fixés au bâti */
+    const red = add(cyl(0.21, 0.5, 'z', mat(0x50565e)), bt, xp, 0, 0.84), mo = add(cyl(0.2, 0.71, 'z', orange), bt, xp, 0, 1.45), cod = add(cyl(0.17, 0.15, 'z', vert), bt, xp, 0, 1.88), rep = group(bt); add(cyl(0.3, 0.06, 'z', gris), bt, xp, 0, 0.6); rep.position.set(xp, 0, 1.98); add(cyl(0.05, 0.06, 'z', acier), rep); add(box(0.05, 0.26, 0.04, noir), rep, 0, 0.07, 0);
+    /* ---- courroie : trajet fixe dans le bâti, brins droits le long du rail ---- */
+    const Lc = [Math.PI / 2 * ri, xf - ri - xp, Math.PI * r], tot = 2 * Lc[0] + 2 * Lc[1] + Lc[2];
+    /* s compté depuis l'entrée haute (y = a) ; renvoie x, y et l'angle de la tangente */
+    const traj = s => {
+      if (s <= 0) return [xf, a - s, -Math.PI / 2]; let q = s; if (q < Lc[0]) { const t = -q / ri; return [xf - ri + ri * Math.cos(t), a + ri * Math.sin(t), t - Math.PI / 2]; } q -= Lc[0];
+      if (q < Lc[1]) return [xf - ri - q, r, Math.PI]; q -= Lc[1]; if (q < Lc[2]) { const t = Math.PI / 2 + q / r; return [xp + r * Math.cos(t), r * Math.sin(t), t + Math.PI / 2]; } q -= Lc[2];
+      if (q < Lc[1]) return [xp + q, -r, 0]; q -= Lc[1]; if (q < Lc[0]) { const t = Math.PI / 2 - q / ri; return [xf - ri + ri * Math.cos(t), -a + ri * Math.sin(t), t - Math.PI / 2]; } return [xf, -a - (q - Lc[0]), -Math.PI / 2];
+    };
+    for (let i = 0; i < 64; i++) { const p = traj((i + 0.5) / 64 * tot), m = add(box(tot / 64 * 1.15, 0.025, 0.34, rose), bt, p[0], p[1], 0); m.rotation.z = p[2]; }
+    const bh = add(box(0.025, 1, 0.34, rose), bt, xf, 0, 0), bb = add(box(0.025, 1, 0.34, rose), bt, xf, 0, 0), dents = []; for (let i = 0; i < 72; i++) dents.push(add(box(0.032, 0.028, 0.342, noir), bt));
+    /* ---- partie mobile : rail, fixations de la courroie, porte-masse, poignée ---- */
+    const mob = group(), hR = X.haut - X.bas, yM = (X.haut + X.bas) / 2; add(box(0.42, hR, 0.8, alu), mob, X.xc, yM, 0); deux(e => add(box(0.12, hR - 0.1, 0.1, acier), mob, X.xc - 0.12, yM, e * 0.44)); [X.haut, X.bas].forEach(y => add(box(0.5, 0.12, 0.92, noir), mob, X.xc, y, 0));
+    const fh = add(box(0.1, 0.55, 0.5, noir), mob, xf + 0.02, X.haut - 0.3, 0), fb = add(box(0.1, 0.55, 0.5, noir), mob, xf + 0.02, X.bas + 0.3, 0);
+    add(box(1.7, 0.1, 0.6, gris), mob, X.xm + 0.55, X.bas - 0.1, 0); add(cyl(0.035, 1.4, 'y', acier), mob, X.xm, X.bas + 0.62, 0); const masses = []; add(cyl(0.36, 0.1, 'y', noir), mob, X.xm, X.bas, 0); for (let i = 0; i < 6; i++) masses.push(add(cyl(0.38, 0.17, 'y', rouge), mob, X.xm, X.bas + 0.15 + i * 0.19, 0));
+    const yh = X.bas + 1.0; add(box(0.34, 0.16, 0.22, orange), mob, X.xc + 0.38, yh, 0); const cap = add(new T.Object3D(), mob, X.xh + 0.5, yh - 0.7, 0); add(box(0.2, 0.12, 0.16, gris), mob, X.xc + 0.63, yh, 0); add(cyl(0.12, 0.95, 'y', noir), mob, X.xh, yh, 0); [-0.5, 0.5].forEach(y => add(cyl(0.16, 0.06, 'y', acier), mob, X.xh, yh + y, 0));
+    /* chaîne porte-câbles : du bâti au haut du rail, longueur constante */
+    const maill = [], Rc = 0.45, xg = X.xc - 2 * Rc + 0.05, yf = 0.82; for (let i = 0; i < 44; i++) maill.push(add(box(0.13, 0.13, 0.3, noir), null));
     /* main de l'opérateur (mode collaboratif) et flèches d'effort */
-    const main = group(mob), peau = mat(0xe3b591, { metalness: 0, roughness: 0.8 }); [-0.2, -0.07, 0.06, 0.19].forEach(y => { const f = new T.Mesh(new T.TorusGeometry(0.18, 0.055, 10, 22, 4.4), peau); f.rotation.x = Math.PI / 2; f.rotation.z = -0.9; add(f, main, 0, y, 2.3); }); const paume = add(sph(0.24, peau), main, 0.14, 0, 2.5); paume.scale.set(0.8, 1.15, 0.7); main.add(k.barre(V(0.2, 0, 2.55), V(0.75, -0.35, 3.5), 0.13, peau, 0.19));
-    const fo = k.fleche(0x2e9d6a, 0.05), po = k.fleche(0xc0281f, 0.05); add(fo, mob, -0.45, 0, 2.3); add(po, mob, 0, -0.12, 1.05); const lP = add(new T.Object3D(), mob);
+    const main = group(mob), peau = mat(0xe3b591, { metalness: 0, roughness: 0.8 }); main.rotation.y = Math.PI / 2; main.position.set(X.xh - 2.3, yh, 0);
+    [-0.2, -0.07, 0.06, 0.19].forEach(y => { const f = new T.Mesh(new T.TorusGeometry(0.18, 0.055, 10, 22, 4.4), peau); f.rotation.x = Math.PI / 2; f.rotation.z = -0.9; add(f, main, 0, y, 2.3); }); const paume = add(sph(0.24, peau), main, 0.14, 0, 2.5); paume.scale.set(0.8, 1.15, 0.7); main.add(k.barre(V(0.2, 0, 2.55), V(0.75, -0.35, 3.7), 0.13, peau, 0.19));
+    const fo = k.fleche(0x2e9d6a, 0.06), po = k.fleche(0xc0281f, 0.06); add(fo, mob, X.xh, yh + 0.6, 0); add(po, mob, X.xm, X.bas - 0.16, 0);
+    const lb = (p, x, y, z) => add(new T.Object3D(), p, x, y, z || 0);
     return {
       update() {
-        const z = S1.z / 100; mob.position.y = 1.65 + z; p1.rotation.x = p2.rotation.x = -z / r; rep.rotation.x = -z / r * P.N;
-        dents.forEach((d, i) => { const q = surCourroie(z + i * tour / 56); d.position.set(0, q[0], q[1] - 0.12); });
-        masses.forEach((o, i) => { o.visible = i < S1.n; }); const col = A3.mode === 'collab'; main.visible = col; fo.regle(col && vue3.st.play ? A3.F * 0.09 : 0);
-        const lp = (P.m0 + S1.n) * 0.11; po.regle(-lp); lP.position.set(0.3, -0.35 - lp, 1.05);
+        const z = S1.z / 100; mob.position.y = H + z; pm.rotation.z = -z / r; g1.rotation.z = g2.rotation.z = z / ri; rep.rotation.z = -z / r * P.N;
+        const yh1 = X.haut + z - 0.1, yb1 = X.bas + z + 0.1; bh.scale.y = yh1 - a; bh.position.y = (yh1 + a) / 2; bb.scale.y = -a - yb1; bb.position.y = (yb1 - a) / 2;
+        const Lb = yh1 - a + tot - a - yb1; dents.forEach((d, i) => { const p = traj(a - yh1 + (i + 0.5) / 72 * Lb); d.position.set(p[0] - 0.012 * Math.sin(p[2]) * -1, p[1], 0); d.rotation.z = p[2] + Math.PI / 2; });
+        const yt = X.haut + z + 0.05, Lm = 4.3, yc = (Lm + yf + yt) / 2, s1 = yc - yf, sT = Lm + Math.PI * Rc; maill.forEach((o, i) => { let s = (i + 0.5) / 44 * sT, x, y, an = 0; if (s < s1) { x = xg; y = yf + s; } else if (s < s1 + Math.PI * Rc) { an = Math.PI - (s - s1) / Rc; x = xg + Rc + Rc * Math.cos(an); y = yc + Rc * Math.sin(an); } else { x = xg + 2 * Rc; y = yc - (s - s1 - Math.PI * Rc); } o.position.set(x, H + y, -0.1); o.rotation.z = an; });
+        masses.forEach((o, i) => { o.visible = i < S1.n; }); const col = A3.mode === 'collab'; main.visible = col; fo.regle(col && vue3.st.play ? A3.F * 0.12 : 0); po.regle(-(P.m0 + S1.n) * 0.1);
       },
-      labels: [['moteur', mo], ['réducteur 1:15,88', add(new T.Object3D(), null, -0.62, y1 - 0.33, 0.3)], ['codeur', add(new T.Object3D(), null, -1.75, y1 + 0.32, 0)], ['poulie et courroie', V(-0.1, y2 + 0.38, -0.12)], ['chariot', add(new T.Object3D(), mob, 0.55, 0.28, 0.3)], ['capteur d’effort', add(new T.Object3D(), mob, 0, 0.27, 1.8)], ['poignée', add(new T.Object3D(), mob, 0, 0.72, 2.3)], ['poids', lP]]
+      labels: [['moteur', lb(bt, xp, 0.42, 1.45)], ['réducteur 1:15,88', lb(bt, xp, -0.5, 0.85)], ['codeur', lb(bt, xp + 0.85, 0.05, 2.1)], ['bâti de l’axe (fixe)', lb(bt, -0.75, 0.98, 0)], ['poulie', lb(bt, xp - 0.5, -0.3, -0.4)], ['bras 1', b1], ['bras 2', lb(null, -1.6, H - 0.35, -0.5)], ['rail mobile', lb(mob, X.xc + 0.3, X.haut - 1.0, 0.4)], ['courroie', lb(bt, xf - 0.3, -1.6, 0)], ['capteur d’effort', cap], ['poignée', lb(mob, X.xh + 0.6, yh + 0.65, 0)], ['porte-masse', lb(mob, X.xm - 0.75, X.bas + 0.1, 0.3)]]
     };
   }
 };
 function mount1(root) {
   root.append(h('h2', null, 'Le robot collaboratif CoMax et son jumeau'),
-    h('p', null, 'CoMax est un robot collaboratif didactique : un axe linéaire vertical, à poulie et courroie crantée, porte une poignée et une charge. Un moteur à courant continu et un réducteur le déplacent, sous le contrôle d’une carte EPOS. Un capteur de force dans la poignée mesure l’effort de l’opérateur : la vitesse de l’axe est proportionnelle à cet effort, de sorte que l’opérateur guide la charge sans la porter.'));
-  if (!vue3) vue3 = maquette3D(spec3);
-  root.append(h('h3', null, 'Le système en mouvement'), h('p', { class: 'small' }, 'Le moteur entraîne la poulie basse à travers le réducteur ; la courroie crantée déplace le chariot, le bras, la poignée et les masses. En mode collaboratif, l’opérateur pousse puis tire avec 8 N et l’axe suit son effort ; en position asservie, l’axe suit un trapèze de vitesse. Les deux mouvements sont calculés par le jumeau. Maquette de principe : course, poulie et rapports sont ceux du modèle, l’habillage est simplifié.'));
+    h('p', null, 'CoMax est un robot collaboratif didactique : un axe linéaire vertical, à poulie et courroie crantée, porte une poignée et une charge. Un moteur à courant continu et un réducteur, fixés en haut au bout du bras, déplacent le rail, sous le contrôle d’une carte EPOS. Un capteur de force dans la poignée mesure l’effort de l’opérateur : la vitesse de l’axe est proportionnelle à cet effort, de sorte que l’opérateur guide la charge sans la porter.'));
+  if (!vue3) {
+    vue3 = maquette3D(spec3);
+    if (vue3.viser) vue3.bar.append(h('button', { class: 'btn', type: 'button', onclick: () => vue3.viser([0.2, AXE.H, 0], { yaw: Math.PI + 0.45, pitch: 0.12, dist: 4.6 }) }, 'Voir la poulie'));
+  }
+  root.append(h('h3', null, 'Le système en mouvement'), h('p', { class: 'small' }, 'Le moteur, le réducteur et la poulie sont en haut, portés par le bâti de l’axe, lui-même fixé au bout du bras 2 : ils ne montent ni ne descendent. La courroie crantée est attachée aux deux extrémités du rail et passe sur la poulie, entre deux galets. Quand la poulie tourne, c’est donc le rail qui coulisse dans le bâti, avec la poignée et le porte-masse. En mode collaboratif, l’opérateur pousse puis tire avec 8 N et l’axe suit son effort ; en position asservie, l’axe suit un trapèze de vitesse. Les deux mouvements sont calculés par le jumeau. Course, poulie et rapports sont ceux du modèle ; les longueurs du rail, de la colonne et des bras sont estimées.'));
   const arm = h('div', { class: 'pbox armbox' }), info = h('div');
   const draw = () => {
     P.n = S1.n; arm.innerHTML = axisSvg(S1.z / 1000, S1.n); info.innerHTML = '';
@@ -630,7 +661,7 @@ function mount1(root) {
   const modes = h('div', { class: 'files' }), choix = () => { modes.innerHTML = ''; [['collab', 'Mode collaboratif'], ['pos', 'Position asservie']].forEach(m => modes.append(h('button', { class: 'btn sm', type: 'button', 'aria-pressed': A3.mode === m[0] ? 'true' : 'false', style: A3.mode === m[0] ? 'border-color:var(--accent);color:var(--accent)' : '', onclick: () => { A3.mode = m[0]; A3.t = 0; choix(); vue3.setPlay(true); } }, m[1]))); }; choix();
   const cZ = sld('Position de l’axe z', 0, 100, 0.5, S1.z, v => fm(v, 1) + ' mm', v => { vue3.setPlay(false); S1.z = v; draw(); });
   spec3.sync2 = () => { setSld(cZ, S1.z, fm(S1.z, 1) + ' mm'); draw(); };
-  root.append(h('div', { class: 'opts' }, cZ, sld('Masses ajoutées', 0, 6, 1, S1.n, v => v + ' × 1 kg', v => { S1.n = v; draw(); })), h('div', { class: 'opts' }, h('span', { class: 'small', style: 'margin:0' }, 'Mouvement :'), modes), vue3.bar, vue3.el, h('p', { class: 'small' }, 'Position basse z = 0, haute z = 100 mm. Les masses ajoutées (1 kg chacune) alourdissent la partie mobile : le couple de pesanteur et le courant de maintien augmentent, pas la position.'), arm, info);
+  root.append(h('div', { class: 'opts' }, cZ, sld('Masses ajoutées', 0, 6, 1, S1.n, v => v + ' × 1 kg', v => { S1.n = v; draw(); })), h('div', { class: 'opts' }, h('span', { class: 'small', style: 'margin:0' }, 'Mouvement :'), modes), vue3.bar, vue3.el, h('p', { class: 'small' }, 'Schéma dans le plan du mouvement, aux proportions de la maquette 3D : le cercle orange en pointillés est le motoréducteur, dont l’axe est perpendiculaire au plan. Position basse z = 0, haute z = 100 mm. Les masses ajoutées (1 kg chacune) alourdissent la partie mobile : le couple de pesanteur et le courant de maintien augmentent, pas la position.'), arm, info);
   draw(); vue3.start();
   root.append(h('h3', null, 'Chaînes d’information et d’énergie'));
   const dg = h('div', { class: 'pbox' }); dg.innerHTML = `<svg viewBox="0 0 880 250" role="img" aria-label="Schéma-blocs du CoMax" style="width:100%;height:auto">
@@ -852,7 +883,7 @@ const ACT = {
     title: 'Découvrir le CoMax', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
     goal: 'Repérer les chaînes d’énergie et d’information du CoMax, relier la position de l’axe au comptage du codeur et distinguer les paramètres documentés des paramètres calés.',
     steps: [
-      'Lancez la maquette 3D en mode collaboratif : comparez le sens de l’effort de l’opérateur et celui du mouvement. Passez en position asservie : quelles pièces tournent, lesquelles se translatent ?',
+      'Lancez la maquette 3D en mode collaboratif : comparez le sens de l’effort de l’opérateur et celui du mouvement. Passez en position asservie : quelles pièces restent fixes, lesquelles tournent, lesquelles se translatent ? Utilisez « Voir la poulie » : dans quel sens la poulie tourne-t-elle quand le rail monte ?',
       'Sur le schéma-blocs, suivez la chaîne d’énergie de l’EPOS jusqu’à la charge. Quels blocs la composent ? Quelles informations reviennent vers la commande ?',
       'Déplacez l’axe de 0 à 100 mm et relevez le nombre de tours moteur et le comptage du codeur : combien de tours moteur et combien de points par millimètre ?',
       'Ajoutez des masses : quelle grandeur change (couple de pesanteur, courant de maintien) et pourquoi la position ne change-t-elle pas ?',
@@ -971,7 +1002,8 @@ COURSE.push({ id: 'presentation', t: 'Le robot CoMax', h: `
 <p>CoMax est un <b>robot collaboratif</b> mono-axe : l’opérateur guide une charge lourde en la poussant à peine, et le robot fournit l’effort. Un axe linéaire vertical porte une poignée équipée d’un capteur de force et les masses à déplacer.</p>
 <h3>Architecture</h3>
 <table class="dt"><tbody>
-<tr><td>Axe linéaire</td><td>poulie et courroie crantée, 108,2 mm par tour de poulie, course de 100 mm</td></tr>
+<tr><td>Axe linéaire</td><td>poulie et courroie crantée, 108,2 mm par tour de poulie, course de 100 mm ; la courroie est attachée aux deux bouts du rail, qui est la pièce mobile</td></tr>
+<tr><td>Structure</td><td>colonne, bras 1 et bras 2 ; le bâti de l’axe, en bout de bras 2, porte la poulie, le réducteur et le moteur, qui restent à hauteur fixe</td></tr>
 <tr><td>Motorisation</td><td>moteur à courant continu maxon RE 40 (24 V, 150 W), réducteur épicycloïdal de rapport 15,88</td></tr>
 <tr><td>Capteurs</td><td>codeur optique 500 points/tour sur le moteur ; capteur de force à jauge dans la poignée (2 kg)</td></tr>
 <tr><td>Commande</td><td>carte EPOS 2 : boucles de courant, de vitesse et de position</td></tr>
@@ -982,7 +1014,7 @@ COURSE.push({ id: 'presentation', t: 'Le robot CoMax', h: `
 <h3>Sources</h3>
 <p class="small">Dossier technique CoMax (cpge-grasshopper.fr) ; module de documentation sur sciencesindustrielles.com (réducteur 15,88, codeur 500 points, capteur de force 2 kg) ; manuel de l’IHM (EPOS 2, 108,2 mm par tour, 294 qc/mm) ; sujet eduscol « CoMax » (constante de couple 0,0302 N·m/A, masses de 1 kg) ; catalogue maxon, moteur RE 40 24 V.</p>` });
 COURSE.push({ id: 'transmission', t: 'Transmission et charge', h: `
-<p>Le moteur tourne à ω<sub>m</sub>, le réducteur divise par N = 15,88, la poulie convertit la rotation en translation : p = 108,2 mm par tour.</p>
+<p>Le moteur tourne à ω<sub>m</sub>, le réducteur divise par N = 15,88, la poulie convertit la rotation en translation : p = 108,2 mm par tour. La poulie est fixe en hauteur et la courroie est attachée au rail : à chaque tour, c’est le rail qui avance de p.</p>
 <div class="formula">z = (p / (2π·N)) · φ<sub>m</sub> = 1,084 mm par radian moteur<br>v = k · ω<sub>m</sub>     F<sub>axe</sub> · k = C<sub>m</sub> (conservation de la puissance, rendement 1)</div>
 <h3>Couple et courant</h3>
 <div class="formula">C<sub>ext</sub> = (m<sub>0</sub> + n)·g·k     C<sub>m</sub> = C<sub>ext</sub> ± C<sub>fs</sub> + f·ω<sub>m</sub> + J·dω<sub>m</sub>/dt     I = C<sub>m</sub> / K<sub>t</sub></div>
