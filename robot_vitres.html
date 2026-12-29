@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jumeau numérique robot nettoyeur de vitres — SII · PCSI / PSI*</title>
+<meta name="description" content="Sept ateliers autour du robot nettoyeur de vitres Hobot à deux patins : maquette 3D animée, réduction et capteur à effet Hall, angle et centrale inertielle, vitesse du centre de gravité, adhérence, moteur et asservissement. Entraînement à l’oral de TP Centrale-Supélec.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils, onglets d'ateliers, zone de travail, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. Même structure que l'Atelier Algorithmes de tri. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;--grid:#e3e6ea;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  --c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;
+  --energy:#c9741a;--info:#2e6da4;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#000000;--bar:#111111;--panel:#0a0a0a;--panel2:#1a1a1a;--field:#000000;--line:#3a3a3a;--grid:#222222;
+  --fg:#eeeeee;--muted:#a3a3a3;--accent:#5b9bd5;--accent-fg:#000000;--accent-soft:#1c1c1c;--accent-ink:#a9cdee;
+  --ok:#52b564;--warn:#e0a64a;--bad:#ef6a60;--violet:#a98bea;
+  --c1:#5b9bd5;--c2:#e8a33a;--c3:#52b564;--c4:#a98bea;--c5:#9a9a9a;--energy:#e8a33a;--info:#5b9bd5;
+  color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.18)}.opt.bad{background:rgba(192,40,31,.18)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto;font-family:var(--font-mono)}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:190px;max-width:100%}
+.opts textarea{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.16);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.14);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.15);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+.dt input[type=number]{width:84px;font-family:var(--font-mono)}
+.tag{display:inline-block;font-size:11.5px;border-radius:10px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.tag.doc{border-color:var(--ok);color:var(--ok)}.tag.cat{border-color:var(--info);color:var(--info)}.tag.cal{border-color:var(--warn);color:var(--warn)}
+/* tracés */
+.pbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;background:var(--panel);margin:8px 0}
+.pbox svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.pbox .pt{font-size:12.5px;font-weight:600;margin:0 0 2px}
+.leg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 4px}
+.leg i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:3px;margin-right:5px}
+.leg i.d{border-top-style:dashed}
+.ro{font:12px var(--font-mono);color:var(--muted);min-height:17px;margin-top:2px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.armbox svg{width:100%;max-width:760px;height:auto;display:block}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .twocol{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="23" rx="2.5" fill="none" stroke="var(--accent)" stroke-width="2"/><g transform="rotate(28 13 13)"><circle cx="13" cy="8.4" r="4" fill="none" stroke="var(--energy)" stroke-width="2.2"/><circle cx="13" cy="17.6" r="4" fill="none" stroke="var(--energy)" stroke-width="2.2"/></g></svg><span>Jumeau numérique robot nettoyeur de vitres <small>SII · PCSI / PSI*</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" hidden id="bTheme" type="button" aria-pressed="false">Mode sombre</button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'vitres-twin-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+const WORKSHOPS = [];
+/*LOGIC-START*/
+const D2R = Math.PI / 180, G0 = 9.81, TR = 2 * Math.PI / 60;                   /* TR : tr/min → rad/s */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* Transmission d'un patin : vis (z1 filets) / roue z2, puis planétaire za, couronne zc fixe, sortie sur le porte-satellites */
+const DENTS = { z1: 1, z2: 32, za: 10, zc: 32 };
+const rv = () => DENTS.z2 / DENTS.z1, re = () => 1 + DENTS.zc / DENTS.za, rg = () => rv() * re();
+/* robot : longueurs en mm, masses en kg, moteur à courant continu ; Jm calé pour un établissement en 0,13 s */
+const Q0 = { L: 148, Re: 72, Ri: 50, m: 0.933, IG: 4.4e-3, R: 15, K: 0.0347, Cf: 1.434e-3, Jm: 3.08e-6, ev: 0.5, et: 0.8, E: 24, mu: 0.75, T: 0.04, capa: 480 };
+const I0 = Q => Q.IG + Q.m * (Q.L / 2000) ** 2;                                /* moment d'inertie du corps et du patin libre autour du patin pivot */
+const Jeq = Q => Q.Jm + I0(Q) / rg() ** 2;
+const tauM = Q => Q.R * Jeq(Q) / Q.K ** 2;
+const Kv = Q => 1 / (Q.K * rg()) / TR;                                         /* gain tension → vitesse du patin (tr/min par volt) */
+/* couple ramené au moteur ; une charge motrice est retenue par la vis, irréversible */
+const chargeM = (Q, C) => Math.max(0, C) / (rg() * Q.ev * Q.et);
+const tension = (Q, n, C) => Q.R * (Q.Cf + chargeM(Q, C)) / Q.K + Q.K * n * TR * rg();
+const vitesse = (Q, u, C) => Math.max(0, (u - Q.R * (Q.Cf + chargeM(Q, C)) / Q.K) / Q.K / rg() / TR);
+/* ---------- marche : phi = phi0 + be, angle entre la verticale et l'axe BA (positif vers la droite) ---------- */
+const DIRS = { droite: { nm: 'Vers la droite', p: 0, s: -1, inv: 'gauche', am: 30 }, gauche: { nm: 'Vers la gauche', p: 0, s: 1, inv: 'droite', am: 30 }, haut: { nm: 'Vers le haut', p: 90, s: 1, inv: 'bas', am: 15 }, bas: { nm: 'Vers le bas', p: 90, s: -1, inv: 'haut', am: 15 } };
+const axe = ph => [Math.sin(ph), Math.cos(ph)];
+/* positions de A, B et G selon le patin pivot et son centre P (mm) */
+function pose(Q, w) { const u = axe(DIRS[w.dir].p * D2R + w.be), s = w.piv === 'A' ? -1 : 1, o = [w.P[0] + s * Q.L * u[0], w.P[1] + s * Q.L * u[1]], G = [w.P[0] + s * Q.L / 2 * u[0], w.P[1] + s * Q.L / 2 * u[1]]; return { A: w.piv === 'A' ? w.P : o, B: w.piv === 'A' ? o : w.P, G, u }; }
+const VITRE = [800, 500];
+function limite(Q, w) { const s = Math.sin(w.am * D2R), k = DIRS[w.dir].p ? 1 : 0; return Math.max(0, VITRE[k] / 2 - 15 - Q.Re - 1.5 * Q.L * s); }
+function depart(Q, w, dir) {
+  const d = DIRS[dir]; w.dir = dir; w.piv = 'A'; w.be = -d.s * w.am * D2R; w.om = 0; w.te = 0; w.a = 0; w.b = 0; w.tr = []; w.pas = 0;
+  const g = -limite(Q, w), G = dir === 'droite' ? [g, 0] : dir === 'gauche' ? [-g, 0] : dir === 'haut' ? [0, g] : [0, -g], u = axe(d.p * D2R + w.be);
+  w.P = [G[0] + Q.L / 2 * u[0], G[1] + Q.L / 2 * u[1]]; w.sens = Math.sign(-w.be) || 1;
+}
+/* un instant de marche : temps mort, montée du premier ordre, rotation à vitesse constante, changement de pivot */
+function marche(Q, w, dt) {
+  const n = Math.max(1, Math.ceil(dt / 0.004)), e = dt / n;
+  for (let k = 0; k < n; k++) {
+    w.te += e; if (w.te > w.t0) w.om += (w.N * TR - w.om) * Math.min(1, e / tauM(Q));
+    w.be += w.sens * w.om * e;
+    /* phi croît en sens horaire ; le patin libre tourne vite, dans le sens opposé au corps ; le patin pivot reste immobile sur la vitre */
+    const lib = w.piv === 'A' ? 'b' : 'a'; w[lib] += w.sens * w.Nr * TR * e;
+    if (w.sens * w.be >= w.am * D2R) {
+      w.be = w.sens * w.am * D2R; const p = pose(Q, w), k2 = DIRS[w.dir].p ? 1 : 0, av = w.dir === 'droite' || w.dir === 'haut' ? 1 : -1;
+      if (av * p.G[k2] > limite(Q, w)) w.dir = DIRS[w.dir].inv;
+      w.sens = -Math.sign(w.be); const piv = DIRS[w.dir].s === w.sens ? 'A' : 'B'; w.P = (piv === 'A' ? p.A : p.B).slice(); w.piv = piv; w.om = 0; w.te = 0; w.pas++;
+    }
+  }
+}
+/* vitesse moyenne d'avance (cm/s) : pas L·sin a en 2a/Ω + t0, réduite par le glissement g */
+const avance = (Q, n, am, t0, g) => 100 * Q.L / 1000 * (1 - g) * Math.sin(am * D2R) / (2 * am * D2R / (n * TR) + t0);
+function angleOpt(n, t0) { const c = n * TR * t0 / 2; let a = 0, b = 1.5; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (Math.tan(m) - m < c) a = m; else b = m; } return (a + b) / 2 / D2R; }
+/* ---------- adhérence ---------- */
+const normale = (Q, dp) => dp * 100 * Math.PI * (Q.Ri / 1000) ** 2;            /* par patin, dp en hPa */
+/* frottement d'une couronne qui tourne à w1 et dont le centre avance à v : pression uniforme, intégration numérique */
+function frotte(Q, N, w1, v) {
+  const a = Q.Ri / 1000, b = Q.Re / 1000, nr = 12, nt = 72; let F = 0, M = 0, S = 0;
+  for (let i = 0; i < nr; i++) { const r = a + (i + 0.5) / nr * (b - a); for (let j = 0; j < nt; j++) { const t = 2 * Math.PI * (j + 0.5) / nt, x = v - w1 * r * Math.sin(t), y = w1 * r * Math.cos(t), n = Math.hypot(x, y) || 1e-12; F += r * x / n; M += r * r * (y * Math.cos(t) - x * Math.sin(t)) / n; S += r; } }
+  return { F: Q.mu * N * F / S, M: Q.mu * N * M / S };
+}
+/* turbine : lois des ventilateurs calées sur 13 V et 1,4 A à 8,5 hPa */
+const turbine = (Q, dp) => { const u = 13 * Math.sqrt(dp / 8.5), i = 1.4 * dp / 8.5; return { u, i, P: u * i, t: Q.capa / 1000 / i * 60 }; };
+/* ---------- moteur et boucle de vitesse ---------- */
+/* o : { T, u(t) } en boucle ouverte ou { T, ref(t), Kp, Ti, sat, aw } en boucle fermée ; C(t) couple résistant sur le patin (N·m) ; vitesses en tr/min au patin */
+function simulate(Q, o) {
+  const dt = 5e-4, Te = 0.01, nT = Math.round(Te / dt), J = Jeq(Q), r = rg(), N = Math.round(o.T / dt), nr = Math.round(Q.T / dt), buf = [], out = { t: [], n: [], ref: [], u: [], i: [], us: [] };
+  let w = 0, I = 0, uc = 0;
+  for (let k = 0; k <= N; k++) {
+    const t = k * dt, n = w / r / TR;
+    if (o.ref) { if (k % nT === 0) { const e = o.ref(t) - n, v = o.Kp * (e + I / (o.Ti || Infinity)), us = clamp(v, 0, o.sat); if (!o.aw || v === us || (v > us ? e < 0 : e > 0)) I += e * Te; uc = us; o.v = v; } } else uc = o.u(t);
+    buf.push(uc); const u = k >= nr ? buf[k - nr] : 0, i = (u - Q.K * w) / Q.R, cr = Q.Cf + chargeM(Q, o.C ? o.C(t) : 0);
+    w += dt / J * Q.K * i; const f = dt / J * cr; w = Math.abs(w) <= f ? 0 : w - Math.sign(w) * f;
+    if (k % 4 === 0) { out.t.push(t); out.n.push(n); out.ref.push(o.ref ? o.ref(t) : 0); out.u.push(u); out.i.push(i); out.us.push(o.v || 0); }
+  }
+  return out;
+}
+function perf(o, n0, t0, t1) {
+  let tr = t0, mx = 0, s = 0, c = 0; o.t.forEach((t, k) => { if (t < t0 || t > t1) return; mx = Math.max(mx, o.n[k]); if (Math.abs(o.n[k] / n0 - 1) > 0.05) tr = t; if (t > t1 - 0.1) { s += o.n[k]; c++; } });
+  return { D: Math.max(0, (mx / n0 - 1) * 100), tr: tr > t1 - 0.02 ? null : tr - t0, es: (1 - s / c / n0) * 100 };
+}
+/* identification premier ordre avec retard, points à 28 % et 40 % (méthode de Broïda) */
+function broida(o) { const f = o.n[o.n.length - 1], a = p => { const k = o.n.findIndex(v => v >= p * f); return k < 1 ? 0 : o.t[k - 1] + (p * f - o.n[k - 1]) / (o.n[k] - o.n[k - 1]) * (o.t[k] - o.t[k - 1]); }, t1 = a(0.28), t2 = a(0.40); return { f, tau: 5.5 * (t2 - t1), T: 2.8 * t1 - 1.8 * t2 }; }
+/* FTBO : Kp(1 + 1/(Ti p)) · Kv/(1 + τ p) · e^(−Tp) ; T comprend le demi-pas du bloqueur si ech */
+function ftbo(Q, c, w) { const pi = c.Ti > 0, t = tauM(Q), T = Q.T + (c.ech ? 0.005 : 0); return { mag: c.Kp * Kv(Q) * (pi ? Math.hypot(1, 1 / (c.Ti * w)) : 1) / Math.hypot(1, t * w), ph: ((pi ? Math.atan(c.Ti * w) - Math.PI / 2 : 0) - Math.atan(t * w) - T * w) / D2R }; }
+const WS = Array.from({ length: 400 }, (_, k) => Math.pow(10, -0.3 + 3 * k / 399));
+function margins(Q, c) {
+  const b = WS.map(w => ftbo(Q, c, w)); let wc = null, pm = null, w180 = null, gm = null;
+  for (let k = 1; k < b.length; k++) {
+    if (b[k - 1].mag >= 1 && b[k].mag < 1) { const f = Math.log(b[k - 1].mag) / Math.log(b[k - 1].mag / b[k].mag); wc = WS[k - 1] * Math.pow(WS[k] / WS[k - 1], f); pm = 180 + ftbo(Q, c, wc).ph; }
+    if (w180 == null && b[k - 1].ph > -180 && b[k].ph <= -180) { w180 = WS[k]; gm = -20 * Math.log10(b[k].mag); }
+  }
+  return { b, wc, pm, w180, gm };
+}
+/* tirage pseudo-aléatoire reproductible, entre −0,5 et 0,5 */
+function alea(g) { let r = g * 7919 + 13; const f = () => { r = (r * 16807 + 11) % 2147483647; return r / 2147483647 - 0.5; }; for (let k = 0; k < 6; k++) f(); return f; }
+/* ---------- capteurs ---------- */
+/* capteur à effet Hall : np impulsions par tour de moteur ; vitesse par comptage pendant Tc, ou par durée entre deux fronts lue sur une horloge à 10 µs */
+function hall(np, Tc, vit, T) {
+  const dt = 1e-4, r = rg(), o = { t: [], v: [], c: [], p: [] }; let th = 0.37, n0 = 0, c = 0, p = 0, tf = null; const nT = Math.round(Tc / dt), ti = Math.round(T / dt);
+  for (let k = 0; k <= ti; k++) {
+    const t = k * dt, v = vit(t), av = Math.floor(th); th += v / 60 * r * np * dt; const nf = Math.floor(th);
+    if (nf > av) { const tt = Math.round((t + dt * (nf - (th - v / 60 * r * np * dt)) / (v / 60 * r * np * dt)) * 1e5) / 1e5; if (tf != null) p = 60 / (np * r * (tt - tf)); tf = tt; }
+    if (k && k % nT === 0) { c = (nf - n0) * 60 / (np * r * Tc); n0 = nf; }
+    if (k % 10 === 0) { o.t.push(t); o.v.push(v); o.c.push(c); o.p.push(p); }
+  }
+  return o;
+}
+/* un pas de 2·am : le robot s'arrête quand l'angle calculé avec le capteur du moteur atteint la consigne ; g glissement, bi biais (°/s) */
+function essaiPas(Q, o) {
+  const dt = 1e-3, nT = Math.round(o.Te / dt), a1 = alea(o.g), a2 = alea(o.g + 31), t = tauM(Q), W = o.N * 6, but = 2 * o.am, r = { t: [], h: [], gy: [], ax: [], ah: [0], ag: [0], vrai: 0, tb: null }; let w = 0, H = 0, x = 0, stop = false;
+  for (let k = 0; k <= Math.round((but / W + 0.6) / dt); k++) {
+    if (k % nT === 0) { const b = o.bruit ? 1 : 0; r.t.push(k * dt); r.h.push(w); r.gy.push(w * (1 - o.gl) + o.bi + 3 * b * a1()); r.ax.push(Math.round(16384 * Math.sin((x - o.am) * D2R) + 500 * b * a2())); }
+    if (H >= but && !stop) { stop = true; r.tb = k * dt; }
+    if (k * dt > Q.T) w += ((stop ? 0 : W) - w) * dt / t; H += w * dt; x += w * (1 - o.gl) * dt;
+  }
+  for (let k = 1; k < r.t.length; k++) { r.ah.push(r.ah[k - 1] + r.h[k - 1] * o.Te); r.ag.push(r.ag[k - 1] + r.gy[k - 1] * o.Te); }
+  r.vrai = x; const f = r.ax.slice(-Math.max(3, Math.round(0.15 / o.Te))); r.acc = Math.asin(clamp(f.reduce((s, v) => s + v, 0) / f.length / 16384, -1, 1)) / D2R + o.am; return r;
+}
+/*LOGIC-END*/
+/* ---------- aides d'interface ---------- */
+const trTxt = (tr, te) => tr >= te - 0.02 ? '> ' + fm(te, 1) + ' s' : fm(tr, 2) + ' s';
+const fm = (v, d) => (v == null || !isFinite(v)) ? '—' : v.toFixed(d == null ? 1 : d).replace('.', ',');
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function setMsg(sel, text, kind) { const m = $(sel); if (!m) return; m.textContent = text; m.className = 'verdict' + (kind ? ' ' + kind : ''); }
+function sld(label, min, max, step, val, fmt, cb) {
+  const out = h('b', { class: 'mono' }, fmt(val));
+  const inp = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label });
+  inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); cb(v); });
+  return h('label', { class: 'fld' }, h('span', null, label + ' : ', out), inp);
+}
+function chk(label, val, cb) { const i = h('input', { type: 'checkbox', checked: !!val }); i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'fld', style: 'flex-direction:row;align-items:center;gap:6px' }, i, h('span', null, label)); }
+let raf = {}; function later(key, fn) { cancelAnimationFrame(raf[key]); raf[key] = requestAnimationFrame(fn); }
+const P = Object.assign({}, Q0);
+
+/* ---------- tracés SVG ---------- */
+function niceTicks(a, b, n) {
+  const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) t.push(+v.toFixed(10));
+  return t;
+}
+let plotId = 0;
+/* o : {title, series:[{x,y,c,l,dash,w}], xr, yr, xl, yl, logx, hl:[{y,l}], h} */
+function plot(o) {
+  const W = 720, H = o.h || 230, m = { l: 48, r: 12, t: 8, b: 34 }, id = 'pc' + (++plotId);
+  let xr = o.xr, yr = o.yr;
+  if (!xr) { let a = Infinity, b = -Infinity; o.series.forEach(s => { a = Math.min(a, s.x[0]); b = Math.max(b, s.x[s.x.length - 1]); }); xr = [a, b]; }
+  if (!yr) { let a = Infinity, b = -Infinity; o.series.forEach(s => s.y.forEach(v => { if (isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } })); const p = (b - a) * 0.08 || 1; yr = [a - p, b + p]; }
+  const lx = a => o.logx ? Math.log10(a) : a;
+  const sx = v => m.l + (lx(v) - lx(xr[0])) / (lx(xr[1]) - lx(xr[0])) * (W - m.l - m.r);
+  const sy = v => H - m.b - (v - yr[0]) / (yr[1] - yr[0]) * (H - m.t - m.b);
+  const xt = o.logx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(xr[0])); e <= Math.floor(Math.log10(xr[1])); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(xr[0], xr[1], 6);
+  const yt = niceTicks(yr[0], yr[1], 5);
+  let g = '';
+  yt.forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:var(--grid)" stroke-width="1"/><text x="${m.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  xt.forEach(v => { g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)" stroke-width="1"/><text x="${sx(v)}" y="${H - m.b + 15}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--line)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line)"/>`;
+  if (o.xl) g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11.5" style="fill:var(--muted)">${o.xl}</text>`;
+  if (o.yl) g += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11.5" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" style="fill:var(--muted)">${o.yl}</text>`;
+  (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
+  let paths = '';
+  o.series.forEach(s => {
+    const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
+    for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
+    paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  });
+  const wrap = h('div', { class: 'pbox' });
+  if (o.title) wrap.append(h('p', { class: 'pt' }, o.title));
+  wrap.append(h('div', { class: 'leg', html: o.series.filter(s => s.l).map(s => `<span><i class="${s.dash ? 'd' : ''}" style="border-color:${s.c}"></i>${s.l}</span>`).join('') }));
+  const holder = h('div'); holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title || 'Tracé'}"><defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g><line class="cur" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--fg)" stroke-width="1" opacity="0"/></svg>`;
+  const svg = holder.firstChild, cur = svg.querySelector('.cur'), ro = h('div', { class: 'ro' }, 'Survolez le tracé pour lire les valeurs.');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    if (px < m.l || px > W - m.r) return;
+    const f = (px - m.l) / (W - m.l - m.r); const xv = o.logx ? Math.pow(10, lx(xr[0]) + f * (lx(xr[1]) - lx(xr[0]))) : xr[0] + f * (xr[1] - xr[0]);
+    cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('opacity', '.5');
+    const parts = [(o.xn || 't') + ' = ' + fm(xv, o.logx ? 2 : 3)];
+    o.series.forEach(s => { if (!s.l) return; let lo = 0, hi = s.x.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.x[mid] < xv) lo = mid; else hi = mid; } const k = Math.abs(s.x[lo] - xv) < Math.abs(s.x[hi] - xv) ? lo : hi; parts.push(s.l.replace(/ \(.*\)/, '') + ' = ' + fm(s.y[k], 2)); });
+    ro.textContent = parts.join(' · ');
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', () => cur.setAttribute('opacity', '0'));
+  wrap.append(holder.firstChild, ro); return wrap;
+}
+
+function blk(x, y, w, hh, t, kind) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="7" style="fill:var(--panel2);stroke:${col}" stroke-width="2"/>` + t.split('|').map((l, i, a) => `<text x="${x + w / 2}" y="${y + hh / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" font-size="12" style="fill:var(--fg)">${l}</text>`).join('');
+}
+function arrow(x1, y1, x2, y2, kind, lab) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col}" stroke-width="2"/><path d="M${x2} ${y2} l${x2 > x1 ? -7 : x2 < x1 ? 7 : -4} ${y2 > y1 ? -7 : y2 < y1 ? 7 : -4} m0 0" fill="none"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="3" style="fill:${col}"/>` + (lab ? (x1 === x2 ? `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" font-size="11" style="fill:var(--muted)">${lab}</text>` : `<text x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${lab}</text>`) : '');
+}
+/* ---------- vues 2D : face du robot à travers la vitre, et schéma cinématique d'un patin ---------- */
+const COL = { mot: '#c98a00', roue: '#2e9d57', sat: '#c03fb5', A: '#3b63d6', B: '#1597ad', corps: '#7b8794' };
+const TXT = (x, y, t, col, an, fs) => `<text x="${x}" y="${y}" font-size="${fs || 12}" text-anchor="${an || 'start'}" style="fill:${col || 'var(--muted)'}">${t}</text>`;
+const VEC = (x1, y1, x2, y2, col) => { const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return ''; const c = (x2 - x1) / L, s = (y2 - y1) / L, p = (a, b) => (x2 - a * c - b * s).toFixed(1) + ' ' + (y2 - a * s + b * c).toFixed(1); return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${p(6, 0)}" style="stroke:${col}" stroke-width="2.6"/><path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${p(10, 4.5)} L${p(10, -4.5)} Z" style="fill:${col}"/>`; };
+/* robot vu de face : o = {A, B, G, u, piv, a, b}, S échelle, U projection mm → px */
+function robotFace(o, S, U) {
+  const [xa, ya] = U(o.A), [xb, yb] = U(o.B), R = P.Re * S, nx = o.u[1] * R, ny = o.u[0] * R;
+  const pat = (x, y, id, ang) => { let r = ''; for (let k = 0; k < 6; k++) { const t = ang + k * Math.PI / 3; r += `M${(x + R * 0.72 * Math.cos(t)).toFixed(1)} ${(y - R * 0.72 * Math.sin(t)).toFixed(1)} L${(x + R * 0.95 * Math.cos(t)).toFixed(1)} ${(y - R * 0.95 * Math.sin(t)).toFixed(1)} `; }
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(R * 0.97).toFixed(1)}" fill="${COL[id]}" fill-opacity="${o.piv === id ? 0.4 : 0.16}" stroke="${COL[id]}" stroke-width="2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(P.Ri * S).toFixed(1)}" style="fill:var(--bg)" fill-opacity=".55" stroke="${COL[id]}" stroke-width="1"/><path d="${r}" stroke="${COL[id]}" stroke-width="2"/><circle cx="${(x + R * 0.84 * Math.cos(ang)).toFixed(1)}" cy="${(y - R * 0.84 * Math.sin(ang)).toFixed(1)}" r="${Math.max(2.5, R * 0.09).toFixed(1)}" fill="#d2372c"/>`; };
+  return `<path d="M${(xb - nx).toFixed(1)} ${(yb - ny).toFixed(1)} L${(xa - nx).toFixed(1)} ${(ya - ny).toFixed(1)} A${R.toFixed(1)} ${R.toFixed(1)} 0 0 1 ${(xa + nx).toFixed(1)} ${(ya + ny).toFixed(1)} L${(xb + nx).toFixed(1)} ${(yb + ny).toFixed(1)} A${R.toFixed(1)} ${R.toFixed(1)} 0 0 1 ${(xb - nx).toFixed(1)} ${(yb - ny).toFixed(1)} Z" fill="${COL.corps}" fill-opacity=".14" stroke="${COL.corps}" stroke-width="2"/>${pat(xb, yb, 'B', o.b || 0)}${pat(xa, ya, 'A', o.a || 0)}<path d="M${xa.toFixed(1)} ${ya.toFixed(1)} L${xb.toFixed(1)} ${yb.toFixed(1)}" style="stroke:var(--fg)" stroke-width="1.2" stroke-dasharray="7 3 2 3"/>`;
+}
+function vueVitre(w) {
+  const S = 0.42, cx = 180, cy = 130, U = p => [cx + p[0] * S, cy - p[1] * S], p = pose(P, w), g = U(p.G), piv = U(w.P), r = [p.G[0] - w.P[0], p.G[1] - w.P[1]], om = -w.sens * w.om, v = [-om * r[1], om * r[0]];
+  const tr = w.tr.map(q => U(q).map(x => x.toFixed(1)).join(' ')).join(' L');
+  return `<rect x="12" y="25" width="336" height="210" rx="3" style="fill:var(--panel2);stroke:var(--c5)" stroke-width="5"/>${robotFace(Object.assign({}, p, w), S, U)}${tr ? `<path d="M${tr}" fill="none" stroke="#d2372c" stroke-width="1.6"/>` : ''}
+  ${VEC(g[0], g[1], g[0] + v[0] * 1.1, g[1] - v[1] * 1.1, 'var(--ok)')}<circle cx="${g[0].toFixed(1)}" cy="${g[1].toFixed(1)}" r="4" style="fill:var(--ok)"/><circle cx="${piv[0].toFixed(1)}" cy="${piv[1].toFixed(1)}" r="5" fill="none" style="stroke:var(--fg)" stroke-width="2.4"/>
+  ${TXT(U(p.A)[0] + 9, U(p.A)[1] - 6, 'A', COL.A, 'start', 14)}${TXT(U(p.B)[0] + 9, U(p.B)[1] - 6, 'B', COL.B, 'start', 14)}${TXT(g[0] + 8, g[1] + 15, 'G', 'var(--ok)', 'start', 13)}
+  ${TXT(12, 258, 'vue de face · patin pivot : ' + w.piv + ' · V(G) = ' + fm(Math.hypot(v[0], v[1]) / 10, 1) + ' cm/s')}`;
+}
+function schemaPatin(piv) {
+  const F = (d, w) => `<path d="${d}" fill="none" style="stroke:var(--fg)" stroke-width="${w || 2}"/>`, L = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w || 2.6}" stroke-linejoin="round"/>`;
+  const hach = (x, y, n, dx, dy) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + (dy ? 0 : k * 7)} ${y + (dy ? k * 7 : 0)} l${dx || -5} 6 `; return F(d, 1.1); }, c = COL[piv], X = 500;
+  return `${L(`M${X} 146 V206 M455 146 H545 M455 139 v14 M545 139 v14 M484 206 H516 M484 200 v12 M516 200 v12`, COL.roue)}
+  ${L('M476 118 H524 V134 H476 Z M484 134 l6 -16 M494 134 l6 -16 M504 134 l6 -16 M514 134 l6 -16 M524 126 H600', COL.mot, 2.2)}<rect x="600" y="106" width="56" height="40" rx="4" style="fill:var(--bg)" stroke="${COL.mot}" stroke-width="2.4"/>${TXT(628, 131, 'M', COL.mot, 'middle', 14)}${F('M628 146 v10')}${hach(618, 156, 4)}
+  ${F('M555 118 H575 M555 134 H575', 2)}${F('M565 118 v-9', 1.4)}${hach(560, 103, 2)}
+  ${L('M518 206 H556 M518 200 v12 M556 200 v12 M537 206 V236', COL.sat)}${F('M558 200 V212 M558 206 H580', 2.6)}${hach(580, 198, 3, 6, true)}
+  ${L(`M537 222 V240 M537 240 H${X} V318 M432 318 H568`, c, 3)}${L(`M432 318 v10 h26 v-10 M568 318 v10 h-26 v-10`, c, 3)}
+  ${F(`M${X - 6} 262 V284 M${X + 6} 262 V284`, 2)}${F(`M${X + 6} 273 H580`, 1.4)}${hach(580, 266, 3, 6, true)}${F('M412 331 H590', 2.2)}${hach(418, 331, 24)}
+  ${TXT(664, 116, 'moteur et', COL.mot)}${TXT(664, 131, 'vis 1', COL.mot)}${TXT(446, 150, 'roue 2 et', COL.roue, 'end')}${TXT(446, 165, 'planétaire', COL.roue, 'end')}${TXT(596, 210, 'couronne, liée')}${TXT(596, 225, 'au corps 0')}${TXT(492, 235, 'satellite', COL.sat, 'end')}${TXT(596, 283, 'corps 0')}${TXT(446, 262, 'porte-satellites', c, 'end')}${TXT(446, 277, 'et patin 3', c, 'end')}${TXT(596, 335, 'vitre')}${TXT(X, 316, 'dépression', c, 'middle', 0.1)}
+  ${TXT(420, 40, 'Chaîne d’un patin (les deux sont identiques)', 'var(--fg)', 'start', 13)}${TXT(420, 58, 'Patin ' + piv + ' : il pivote, donc il reste fixe sur la vitre')}${TXT(420, 73, 'et c’est le corps 0 qui tourne autour de lui.')}`;
+}
+const schema2D = w => `<svg viewBox="0 0 760 352" role="img" aria-label="Robot vu de face sur la vitre et schéma cinématique de l’entraînement d’un patin">${vueVitre(w)}${schemaPatin(w.piv)}</svg>`;
+function csvBtn(get, lab) { return h('button', { class: 'btn', type: 'button', onclick: () => { const csv = get(), ok = () => toast('Mesures copiées : collez-les dans un fichier .csv'), non = () => openDlg('Mesures à copier', h('pre', { class: 'code' }, csv)); try { navigator.clipboard.writeText(csv).then(ok, non); } catch (e) { non(); } } }, lab || 'Copier les mesures (CSV)'); }
+const lignes = (t, ...c) => t + '\n' + c[0].map((_, k) => c.map(x => +x[k].toFixed(4)).join(';')).join('\n');
+const tableau = (tt, li) => h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, tt.map(x => h('th', null, x)))), h('tbody', null, li.map(l => h('tr', null, l.map((c, i) => h('td', i ? { class: 'm' } : null, c)))))));
+const verdictTag = ok => h('span', { class: 'tag ' + (ok ? 'doc' : 'cal') }, ok ? 'respecté' : 'non respecté');
+
+/* ================= Atelier 1 : le système ================= */
+const S1 = { N: 6.67, Nr: 40, am: 30, t0: 0.3 }; depart(P, S1, 'droite');
+const PARAMS = [
+  ['Appareil', 'Hobot à deux patins ronds, 295 × 148 × 120 mm, 0,93 kg, 80 W', 'cat', 'notices HOBOT-188 et e.ziclean Hobot'],
+  ['Alimentation', 'adaptateur 24 V permanent ; batterie de secours Li-Po 14,8 V, 700 mAh', 'doc', 'sujet de baccalauréat S-SI 2020 ; notice pour la tension'],
+  ['Principe', 'une seule turbine crée la dépression dans les deux patins ; un moteur par patin ; le corps pivote autour du patin immobile', 'doc', 'sujet S-SI 2020 ; notice HOBOT-188'],
+  ['Transmission', 'vis à 1 filet au pas de 3 mm, roue de 32 dents, train épicycloïdal 10 / 32 dents, rendements 0,5 et 0,8', 'doc', 'sujet S-SI 2020'],
+  ['Position de la vis', 'emmanchée sur l’arbre du moteur', 'doc', 'réparation d’un HOBOT-188'],
+  ['Moteur de patin', 'R = 15 Ω, K = 0,0347 V·s/rad, frottement 1,434 mN·m', 'doc', 'sujet S-SI 2020'],
+  ['Géométrie et inertie', 'entraxe des patins 148 mm, G au milieu, inertie propre 4,4·10⁻³ kg·m², masse en mouvement 0,933 kg', 'doc', 'sujet S-SI 2020 et son corrigé'],
+  ['Marche', 'pas de 60° à l’horizontale, de 30° à la verticale ; vitesse lente 6,67 tr/min atteinte en 0,13 s', 'doc', 'sujet S-SI 2020'],
+  ['Glissement', '228 mm réels au lieu de 272 simulés sur deux périodes, 4 mm de descente par période', 'doc', 'corrigé S-SI 2020'],
+  ['Turbine', '13 V et 1,4 A à 8,5 hPa', 'doc', 'corrigé S-SI 2020 (courant déduit de l’autonomie) ; loi en fonction de la dépression : lois des ventilateurs'],
+  ['Exigence', 'vitesse linéaire supérieure à 2 cm/s', 'doc', 'témoignage d’oral'],
+  ['Adhérence', 'coefficient 0,75', 'cat', 'exercice de TSI sur le Hobot 388, modèle voisin'],
+  ['Patin', 'couronne de microfibre de rayons 50 et 72 mm', 'cal', 'rayon extérieur d’après la largeur de l’appareil ; rayon intérieur choisi pour retrouver le seuil de 8,5 hPa'],
+  ['Inertie du rotor', '3,08·10⁻⁶ kg·m²', 'cal', 'calée pour établir la vitesse en 0,13 s'],
+  ['Vitesse rapide', '40 tr/min', 'cal', 'non publiée ; redonne à 20 hPa les 2,4 N de frottement du corrigé'],
+  ['Capteur à effet Hall', 'une impulsion par tour, sur l’arbre du moteur', 'cal', 'capteur cité par le témoignage, nombre d’impulsions inconnu'],
+  ['Retard, temps de changement de pivot', '40 ms ; 0,3 à 0,5 s', 'cal', 'non publiés'],
+  ['Agencement intérieur', 'moteurs entre les patins, turbine au centre', 'cal', 'aucun plan coté trouvé : maquette de principe']
+];
+const EDIT = [
+  ['Filets de la vis z1', () => DENTS.z1, v => { DENTS.z1 = v; }], ['Dents de la roue z2', () => DENTS.z2, v => { DENTS.z2 = v; }], ['Dents du planétaire za', () => DENTS.za, v => { DENTS.za = v; }], ['Dents de la couronne zc', () => DENTS.zc, v => { DENTS.zc = v; }],
+  ['Entraxe des patins (mm)', () => P.L, v => { P.L = clamp(v, 100, 200); }], ['Masse (kg)', () => P.m, v => { P.m = v; }], ['Résistance R (Ω)', () => P.R, v => { P.R = v; }], ['Constante K (V·s/rad)', () => P.K, v => { P.K = v; }], ['Couple de frottement du moteur (mN·m)', () => P.Cf * 1000, v => { P.Cf = v / 1000; }], ['Inertie du rotor (10⁻⁶ kg·m²)', () => P.Jm * 1e6, v => { P.Jm = v * 1e-6; }],
+  ['Coefficient d’adhérence', () => P.mu, v => { P.mu = v; }], ['Rayon intérieur du patin (mm)', () => P.Ri, v => { P.Ri = clamp(v, 10, P.Re - 5); }], ['Retard de la commande (ms)', () => P.T * 1000, v => { P.T = v / 1000; }]
+];
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: () => { home(); if (api.viser) api.viser(m.cible); } }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    api.viser = (c, o) => { tgt.set(...c); if (o) Object.assign(orb, o); };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* ---------- robot en 3D (1 unité = 50 mm ; vitre dans le plan z = 0, robot du côté z > 0) ---------- */
+const A3 = { ouvert: false, dos: false }; let vue3 = null;
+const spec3 = {
+  aria: 'Maquette 3D animée du robot nettoyeur de vitres : le corps pivote tour à tour autour de chaque patin et avance en zigzag', cible: [0, 0, 0.6], yaw: 0.45, pitch: 0.2, dist: 21,
+  vitesse: 1, vitesses: [[2, 'Accéléré ×2'], [1, 'Vitesse réelle'], [0.2, 'Ralenti ×5'], [0.05, 'Ralenti ×20']],
+  step(dt) { marche(P, S1, dt); const g = pose(P, S1).G, l = S1.tr[S1.tr.length - 1]; if (!l || Math.hypot(l[0] - g[0], l[1] - g[1]) > 1.5) { S1.tr.push(g); if (S1.tr.length > 700) S1.tr.shift(); } },
+  hud: () => 'patin pivot    ' + S1.piv + '\npatin libre    ' + S1.Nr + ' tr/min\ncorps          ' + fm(S1.om / TR, 2) + ' tr/min\nmoteur (pivot) ' + fm(S1.om / TR * rg(), 0) + ' tr/min',
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group, sph } = k, u = 1 / 50, PI = Math.PI;
+    const acier = mat(0xcfd4d9, { metalness: 0.45, roughness: 0.28 }), noir = mat(0x24282d), laiton = mat(0xd0a13a, { metalness: 0.4 }), cuivre = mat(0xc9722b), vert = mat(0x2e9d57), rose = mat(0xc03fb5), gris = mat(0x8b939b), blanc = mat(0xf2f4f6), point = mat(0xd2372c);
+    const coque = mat(0xf4f6f8, { transparent: true, side: T.DoubleSide, metalness: 0.05, roughness: 0.4 }), dessus = mat(0x35506b, { transparent: true, side: T.DoubleSide, roughness: 0.35 });
+    const dents = (r, z, dec, c) => { const p = [], s = 2 * PI / z, a = c / 2; for (let i = 0; i < z; i++) { const t = i * s + (dec || 0); [[-0.27, -1], [-0.14, 1], [0.14, 1], [0.27, -1]].forEach(q => { const R = r + a * q[1], x = t + q[0] * s; p.push(new T.Vector2(R * Math.cos(x), R * Math.sin(x))); }); } return p; };
+    const extr = (s, ep, mt, bis) => { const g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: !!bis, bevelSize: bis || 0, bevelThickness: bis || 0, bevelSegments: 4, curveSegments: 40 }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); };
+    const roue = (r, z, ep, mt, dec) => extr(new T.Shape(dents(r, z, dec, 0.04)), ep, mt);
+    const anneau = (a, b, ep, mt) => { const s = new T.Shape(); s.absarc(0, 0, b, 0, 2 * PI, false); const t = new T.Path(); t.absarc(0, 0, a, 0, 2 * PI, true); s.holes.push(t); return extr(s, ep, mt); };
+    const stade = (l, r) => { const s = new T.Shape(); s.moveTo(-l, -r); s.lineTo(l, -r); s.absarc(l, 0, r, -PI / 2, PI / 2, false); s.lineTo(-l, r); s.absarc(-l, 0, r, PI / 2, 1.5 * PI, false); return s; };
+    /* vitre et cadre */
+    const H = VITRE[0] * u / 2, W = VITRE[1] * u / 2, cadre = mat(0x9b6b43, { roughness: 0.8 });
+    const verre = add(box(2 * H, 2 * W, 0.06, k.verre(0x9fd0e6, 0.22)), null, 0, 0, -0.03); verre.renderOrder = 4;
+    [[0, W + 0.15, 2 * H + 0.6, 0.3], [0, -W - 0.15, 2 * H + 0.6, 0.3], [H + 0.15, 0, 0.3, 2 * W], [-H - 0.15, 0, 0.3, 2 * W]].forEach(c => add(box(c[2], c[3], 0.5, cadre), null, c[0], c[1], 0));
+    /* corps : repère local x de B vers A, z vers l'extérieur */
+    const l = P.L * u / 2, corps = group();
+    const bas = extr(stade(l, 1.2), 1.05, coque, 0.14); add(bas, corps, 0, 0, 1.05); bas.renderOrder = 6;
+    const haut = extr(stade(0.55, 0.85), 0.35, dessus, 0.1); add(haut, corps, 0, 0, 1.95); haut.renderOrder = 7;
+    const grille = group(corps); for (let i = 0; i < 5; i++) add(box(0.9, 0.05, 0.03, noir), grille, 0, -0.32 + i * 0.16, 2.24);
+    const led = add(sph(0.07, new T.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6 })), corps, 0.95, 0, 1.82); add(cyl(0.07, 0.3, 'z', noir), corps, -0.95, 0, 1.85);
+    /* cordon de sécurité et câble */
+    const cable = (c, r) => { const m = new T.Mesh(new T.BufferGeometry(), mat(c)); add(m, null); m.frustumCulled = false; return g => { m.visible = !A3.ouvert; m.geometry.dispose(); m.geometry = new T.TubeGeometry(new T.CatmullRomCurve3([g, V(g.x * 0.8, g.y + 0.9, 2.3), V(g.x * 0.4, W * 0.8, 1.6), V(0.3, W + 0.6, 0.5)]), 24, r, 6, false); }; }, cordon = cable(0xe08a1e, 0.035);
+    /* turbine, carte, batterie */
+    const dedans = group(corps); add(cyl(0.52, 0.3, 'z', gris, true), dedans, 0, 0, 1.45); const helice = group(dedans); helice.position.z = 1.45; add(cyl(0.13, 0.3, 'z', noir), helice); for (let i = 0; i < 9; i++) { const b = add(box(0.36, 0.02, 0.2, acier), helice, 0.3 * Math.cos(i * 2 * PI / 9), 0.3 * Math.sin(i * 2 * PI / 9), 0); b.rotation.z = i * 2 * PI / 9 + 0.5; }
+    add(box(1.3, 0.5, 0.05, vert), dedans, 1.25, -0.82, 1.2); add(box(0.26, 0.26, 0.08, noir), dedans, 1.1, -0.82, 1.26); add(box(1.2, 0.5, 0.3, mat(0x2b4a8b)), dedans, -1.25, 0.82, 1.15);
+    /* canal de dépression entre la turbine et les patins */
+    const canal = k.verre(0x6fc3e8, 0.35); add(box(2 * l, 0.16, 0.12, canal), dedans, 0, -0.85, 0.42);
+    /* un patin et sa transmission ; le repère de chaîne est tourné de 180° pour B */
+    const rw = 32 * 0.06 / (2 * PI), chaine = (id, c) => {
+      const g = group(corps); g.position.x = id === 'A' ? l : -l; if (id === 'B') g.rotation.z = PI;
+      const pad = group(g), m = mat(c, { roughness: 0.95, metalness: 0 }), Ro = P.Re * u, Ri = P.Ri * u;
+      add(anneau(Ri, Ro, 0.16, m), pad, 0, 0, 0.09); add(anneau(Ri * 0.98, Ro * 0.96, 0.08, blanc), pad, 0, 0, 0.21); add(cyl(Ri * 0.98, 0.05, 'z', blanc), pad, 0, 0, 0.27);
+      for (let i = 0; i < 6; i++) { const t = i * PI / 3, a = add(box(Ro - Ri, 0.13, 0.02, i ? blanc : point), pad, (Ro + Ri) / 2 * Math.cos(t), (Ro + Ri) / 2 * Math.sin(t), 0.006); a.rotation.z = t; }
+      const rep = add(sph(0.075, point), pad, Ro * 0.97, 0, 0.2);
+      add(cyl(0.06, 0.2, 'z', acier), pad, 0, 0, 0.36); add(cyl(0.3, 0.04, 'z', m), pad, 0, 0, 0.44);
+      const cr = new T.Shape(); cr.absarc(0, 0, 0.4, 0, 2 * PI, false); cr.holes.push(new T.Path(dents(0.32, 32, PI / 32, -0.03))); add(extr(cr, 0.12, gris), g, 0, 0, 0.54);
+      const sats = [0, 1, 2].map(i => { const t = i * 2 * PI / 3, s = add(roue(0.11, 11, 0.1, rose), pad, 0.21 * Math.cos(t), 0.21 * Math.sin(t), 0.54); add(cyl(0.025, 0.16, 'z', acier), pad, 0.21 * Math.cos(t), 0.21 * Math.sin(t), 0.52); return s; });
+      const w = group(g); add(roue(0.1, 10, 0.12, vert), w, 0, 0, 0.54); add(cyl(0.035, 0.36, 'z', acier), w, 0, 0, 0.72); add(roue(rw, 32, 0.12, laiton), w, 0, 0, 0.78);
+      /* moteur parallèle à la vitre, vis tangente à la roue */
+      const mo = group(g); mo.position.set(0, rw + 0.075, 0.78); add(cyl(0.27, 0.75, 'x', acier), mo, -0.85, 0, 0); add(cyl(0.1, 0.06, 'x', noir), mo, -0.45, 0, 0);
+      const rot = group(mo); add(cyl(0.035, 1.75, 'x', acier), rot, -0.55, 0, 0); add(cyl(0.05, 0.44, 'x', laiton), rot, 0, 0, 0); const f = k.filet(0.062, 0.42, 0.06, 0.014, laiton, 0); f.position.x = -0.21; rot.add(f);
+      add(cyl(0.12, 0.06, 'x', mat(0x6b3f22)), rot, -1.33, 0, 0); add(box(0.07, 0.06, 0.07, point), rot, -1.33, 0.11, 0); add(box(0.12, 0.12, 0.06, noir), mo, -1.33, 0, 0.2); add(box(0.16, 0.4, 0.03, vert), mo, -1.33, 0, 0.25);
+      return { g, pad, w, rot, sats, rep };
+    };
+    const cA = chaine('A', 0x3b63d6), cB = chaine('B', 0x1597ad);
+    const NT = 700, buf = new Float32Array(3 * NT), tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(buf, 3)); const trace = new T.Line(tg, new T.LineBasicMaterial({ color: 0xd2372c })); trace.frustumCulled = false; k.scene.add(trace);
+    const O = (p, x, y, z) => add(new T.Object3D(), p, x, y, z), lp = O(null, 0, 0, 0), lA = O(corps, l, 0.9, 0.2), lB = O(corps, -l, 0.9, 0.2);
+    const int = [['turbine', O(corps, 0, 0, 1.75), 1.75], ['moteur A', O(cA.g, -0.9, 0.75, 0.9), 0.9], ['roue et vis sans fin', O(cA.g, 0.35, 0.95, 0.95), 0.95], ['train épicycloïdal', O(cA.g, 0.75, -0.25, 0.55), 0.55], ['batterie de secours', O(corps, -1.5, 0.95, 1.3), 1.3], ['capteur à effet Hall', O(cB.g, -1.33, 0.75, 1.0), 1.0]];
+    const vis = int.map(() => O(null, 0, 500, 0)), tmp = V(0, 0, 0); let op = 1;
+    return {
+      update(dt) {
+        const p = pose(P, S1), ph = DIRS[S1.dir].p * D2R + S1.be, rz = PI / 2 - ph, g = V(p.G[0] * u, p.G[1] * u, 0); corps.position.copy(g); corps.rotation.z = rz;
+        [[cA, S1.a, 0], [cB, S1.b, PI]].forEach(c => { const q = c[1] - rz - c[2], psi = q * 4.2; c[0].pad.rotation.z = q; c[0].w.rotation.z = psi; c[0].rot.rotation.x = 32 * psi; c[0].sats.forEach(s => { s.rotation.z = q * (1 - 32 / 11) - q; }); });
+        helice.rotation.z -= dt * 25; const n = Math.min(NT, S1.tr.length); for (let i = 0; i < n; i++) { const q = S1.tr[S1.tr.length - n + i]; buf[3 * i] = q[0] * u; buf[3 * i + 1] = q[1] * u; buf[3 * i + 2] = -0.08; } tg.setDrawRange(0, n); tg.attributes.position.needsUpdate = true;
+        cordon(V(g.x + 0.9 * Math.cos(rz), g.y + 0.9 * Math.sin(rz), 1.9)); lp.position.set(S1.P[0] * u, S1.P[1] * u - 1.75, 0.3);
+        op += ((A3.ouvert ? 0.1 : 1) - op) * 0.2; coque.opacity = op; dessus.opacity = op; coque.depthWrite = dessus.depthWrite = op > 0.9; grille.visible = op > 0.5; int.forEach((q, i) => { if (A3.ouvert) { q[1].getWorldPosition(tmp); vis[i].position.copy(tmp); } else vis[i].position.set(0, 500, 0); });
+      },
+      labels: [['patin A', lA], ['patin B', lB], ['patin pivot, immobile', lp], ...int.map((q, i) => [q[0], vis[i]]), ['vitre', V(-H + 0.9, -W + 0.4, 0)], ['cordon de sécurité', V(0.3, W + 0.6, 0.5)]]
+    };
+  }
+};
+function mount1(root) {
+  root.append(h('h2', null, 'Le robot nettoyeur de vitres et son jumeau'),
+    h('p', null, 'Le support est un robot Hobot à deux patins ronds, instrumenté par DMS. Une turbine le plaque contre la vitre. Il n’a ni roue ni chenille : il reste accroché par un patin et pivote autour de lui, puis il change de patin. Son centre de gravité avance ainsi en arcs de cercle successifs. L’épreuve pose la question : ', h('b', null, 'comment optimiser le système pour respecter l’exigence « vitesse linéaire supérieure à 2 cm/s » ?')));
+  if (!vue3) {
+    vue3 = maquette3D(spec3);
+    const vise = () => { if (!vue3.viser) return; const g = pose(P, S1).A; if (A3.ouvert) { vue3.setPlay(false); vue3.viser([g[0] / 50, g[1] / 50 - 0.5, 0.7], { yaw: 0.25, pitch: 0.4, dist: 5.6 }); } else vue3.viser(spec3.cible, { yaw: A3.dos ? Math.PI + 0.35 : spec3.yaw, pitch: spec3.pitch, dist: spec3.dist }); };
+    const bO = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onclick: () => { A3.ouvert = !A3.ouvert; A3.dos = false; maj(); vise(); } }, ''), bD = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onclick: () => { A3.dos = !A3.dos; A3.ouvert = false; maj(); vise(); } }, '');
+    const maj = () => { bO.textContent = A3.ouvert ? 'Refermer le capot' : 'Voir la transmission'; bD.textContent = A3.dos ? 'Revenir devant le robot' : 'Regarder à travers la vitre'; bO.setAttribute('aria-pressed', A3.ouvert ? 'true' : 'false'); bD.setAttribute('aria-pressed', A3.dos ? 'true' : 'false'); }; maj(); vue3.bar.append(bO, bD);
+  }
+  root.append(h('h3', null, 'Le système en mouvement'), h('p', { class: 'small' }, 'La courbe rouge est la trajectoire du centre de gravité. Regardez à travers la vitre : le repère rouge du patin pivot ne bouge pas, celui du patin libre tourne vite. L’agencement intérieur est une maquette de principe ; les dentures et la géométrie extérieure sont documentées.'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div'), draw = () => {
+    arm.innerHTML = schema2D(S1); info.innerHTML = '';
+    info.append(stats([['Rapport moteur → patin', '1/' + fm(rg(), 1)], ['Moteur du patin pivot', fm(S1.om / TR * rg(), 0) + ' tr/min'], ['Angle du corps', fm(S1.be / D2R, 0) + ' °'], ['Avance par pas', fm(P.L * Math.sin(S1.am * D2R), 0) + ' mm'], ['Vitesse moyenne d’avance', fm(avance(P, S1.N, S1.am, S1.t0, 0), 2) + ' cm/s'], ['Pas effectués', S1.pas + '']]));
+  };
+  spec3.sync2 = draw;
+  const ca = sld('Débattement de part et d’autre', 5, 45, 1, S1.am, v => '± ' + v + ' °', v => { S1.am = v; if (DIRS[S1.dir].p && v > 30) { S1.am = 30; setSld(ca, 30, '± 30 °'); } depart(P, S1, S1.dir); draw(); });
+  const chips = h('div', { class: 'chips' }, Object.keys(DIRS).map(n => h('button', { class: 'chip' + (S1.dir === n ? ' on' : ''), type: 'button', onclick: ev => { S1.am = DIRS[n].am; setSld(ca, S1.am, '± ' + S1.am + ' °'); depart(P, S1, n); [...chips.children].forEach(b => b.classList.toggle('on', b === ev.currentTarget)); draw(); } }, DIRS[n].nm)));
+  root.append(chips, h('div', { class: 'opts' }, sld('Vitesse lente (patin pivot)', 1, 15, 0.01, S1.N, v => fm(v, 2) + ' tr/min', v => { S1.N = v; draw(); }), sld('Vitesse rapide (patin libre)', 0, 50, 5, S1.Nr, v => v + ' tr/min', v => { S1.Nr = v; draw(); }), ca, sld('Temps de changement de pivot', 0.05, 1.5, 0.05, S1.t0, v => fm(v, 2) + ' s', v => { S1.t0 = v; draw(); })), vue3.bar, vue3.el, h('p', { class: 'small' }, 'Schéma au même instant que la maquette. La flèche verte est la vitesse de G. Au bord de la vitre, le robot repart dans l’autre sens. Les sens de rotation affichés sont une hypothèse de la maquette.'), arm, info);
+  draw(); vue3.start();
+  root.append(h('h3', null, 'Chaînes d’information et d’énergie'));
+  const dg = h('div', { class: 'pbox' }); dg.innerHTML = `<svg viewBox="0 0 880 330" role="img" aria-label="Schéma-blocs du robot nettoyeur de vitres" style="width:100%;height:auto">
+  ${blk(10, 24, 160, 50, 'Télécommande|infrarouge', 'i')}${blk(230, 24, 190, 50, 'Microcontrôleur', 'i')}${blk(480, 24, 180, 50, 'Capteurs à effet Hall|(moteurs)', 'i')}${blk(690, 24, 180, 50, 'Accéléromètre, bords,|pression', 'i')}
+  ${blk(10, 130, 160, 50, 'Adaptateur 24 V|ou batterie 14,8 V', 'e')}${blk(230, 130, 190, 50, 'Hacheurs (MLI)', 'e')}${blk(480, 130, 180, 50, 'Deux moteurs|de patin', 'e')}${blk(690, 130, 180, 50, 'Vis sans fin et|train épicycloïdal', 'e')}
+  ${blk(480, 235, 180, 50, 'Moteur de turbine', 'e')}${blk(690, 235, 180, 50, 'Dépression|dans les patins', 'e')}
+  ${arrow(170, 49, 230, 49, 'i')}${arrow(480, 40, 420, 40, 'i')}${`<path d="M780 24 V10 H325 V24" fill="none" style="stroke:var(--info)" stroke-width="2"/><circle cx="325" cy="24" r="3" style="fill:var(--info)"/>`}${arrow(325, 74, 325, 130, 'i', 'rapport cyclique')}${arrow(570, 130, 570, 74, 'i', 'impulsions')}
+  ${arrow(170, 155, 230, 155, 'e')}${arrow(420, 155, 480, 155, 'e')}${arrow(660, 155, 690, 155, 'e')}<path d="M325 180 V260 H480" fill="none" style="stroke:var(--energy)" stroke-width="2"/><circle cx="480" cy="260" r="3" style="fill:var(--energy)"/>${arrow(660, 260, 690, 260, 'e')}
+  <text x="10" y="318" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="190" y="318" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie</text></svg>`;
+  root.append(dg, h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = témoignage d’oral ou sujet de baccalauréat portant sur ce type de robot ; publié = notice ou exercice sur un modèle commercial voisin ; calé = choisi par l’auteur de cette page. Le système instrumenté du concours peut différer.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, p[2] === 'doc' ? 'documenté' : p[2] === 'cat' ? 'publié' : 'calé')), h('td', { class: 'small' }, p[3])))))));
+  root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Si vous avez accès au système ou à son dossier technique, saisissez les valeurs réelles : les calculs et le schéma 2D se mettent à jour. La maquette 3D garde son dessin.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('tbody', null, EDIT.map(e => { const inp = h('input', { type: 'number', step: 'any', value: +e[1]().toPrecision(4), 'aria-label': e[0] }); inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v) && v > 0) { e[2](v); toast('Valeur enregistrée : ' + e[0]); draw(); } inp.value = +e[1]().toPrecision(4); }); return h('tr', null, h('td', null, e[0]), h('td', null, inp)); })))));
+}
+WORKSHOPS.push({ id: 's1', title: 'Le système', hint: 'Observez les pivots successifs, ouvrez le capot et repérez l’origine de chaque paramètre.', mount: mount1, reset: () => { Object.assign(S1, { N: 6.67, Nr: 40, am: 30, t0: 0.3 }); depart(P, S1, 'droite'); if (vue3) vue3.setPlay(true); } });
+
+/* ================= Atelier 2 : réduction et capteur à effet Hall ================= */
+const S2 = { N: 6.67, np: 1, Tc: 50 };
+function mount2(root) {
+  root.append(h('h2', null, 'Rapport de réduction et capteur à effet Hall'),
+    h('p', null, 'Le capteur compte les tours du moteur, pas ceux du patin. Il faut donc le rapport de réduction pour en déduire la vitesse du patin, puis savoir avec quelle précision cette vitesse est connue. Deux méthodes s’opposent : compter les impulsions pendant une durée fixe, ou mesurer la durée entre deux impulsions.'));
+  const tab = h('div'), box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm2' });
+  const draw = () => {
+    const f = t => t < 0.1 ? 0.001 : S2.N * (1 - Math.exp(-(t - 0.1) / tauM(P))), o = hall(S2.np, S2.Tc / 1000, f, 1), q = 60 / (S2.np * rg() * S2.Tc / 1000), nm = S2.N * rg(), nbr = nm / 60 * S2.np; tab.innerHTML = ''; box.innerHTML = ''; st.innerHTML = '';
+    tab.append(tableau(['Étage', 'Relation', 'Rapport', 'Vitesse de sortie'], [
+      ['Moteur et vis', '—', '1', fm(nm, 0) + ' tr/min'], ['Roue et vis sans fin', 'ω2/ω1 = z1/z2 = ' + DENTS.z1 + '/' + DENTS.z2, '1/' + fm(rv(), 1), fm(nm / rv(), 1) + ' tr/min'], ['Train épicycloïdal, couronne fixe', 'ω3/ω2 = za/(za + zc) = ' + DENTS.za + '/' + (DENTS.za + DENTS.zc), fm(1 / re(), 3) + ' = 1/' + fm(re(), 1), fm(S2.N, 2) + ' tr/min'], ['Moteur → patin', 'produit', '1/' + fm(rg(), 1), fm(S2.N, 2) + ' tr/min']]));
+    box.append(plot({ title: 'Vitesse du patin par rapport au corps : réelle et mesurée', xl: 'temps (s)', yl: 'tr/min', yr: [0, Math.max(S2.N * 1.35, q * 1.15)], series: [{ x: o.t, y: o.c, c: 'var(--c2)', l: 'par comptage' }, { x: o.t, y: o.p, c: 'var(--c3)', l: 'par durée entre deux fronts', dash: '6 3' }, { x: o.t, y: o.v, c: 'var(--c1)', l: 'vitesse réelle' }] }));
+    st.append(stats([['Impulsions par seconde', fm(nbr, 1)], ['Impulsions par comptage', fm(nbr * S2.Tc / 1000, 2)], ['Résolution du comptage', fm(q, 2) + ' tr/min'], ['Soit, en relatif', fm(100 * q / S2.N, 0) + ' %'], ['Durée entre deux fronts', fm(1000 / nbr, 1) + ' ms'], ['Erreur due à l’horloge de 10 µs', fm(1e-5 * nbr * 100, 3) + ' %'], ['Angle du patin par impulsion', fm(360 / (S2.np * rg()), 2) + ' °']]));
+    setMsg('#m2', 100 * q / S2.N > 10 ? 'Une impulsion de plus ou de moins change la vitesse de ' + fm(q, 1) + ' tr/min, soit ' + fm(100 * q / S2.N, 0) + ' % : le comptage est inutilisable ici. La mesure de durée reste précise, mais elle attend le front suivant.' : 'Le comptage atteint une résolution de ' + fm(100 * q / S2.N, 1) + ' %, au prix d’une fenêtre de ' + S2.Tc + ' ms qui retarde la mesure.', 100 * q / S2.N > 10 ? 'warn' : 'yes');
+  };
+  const go = k => v => { S2[k] = v; later('d2', draw); };
+  root.append(h('h3', null, 'Rapports, étage par étage'), tab, h('h3', null, 'Mesurer la vitesse'), h('div', { class: 'opts' }, sld('Vitesse du patin', 1, 20, 0.01, S2.N, v => fm(v, 2) + ' tr/min', go('N')), sld('Impulsions par tour de moteur', 1, 12, 1, S2.np, v => v + '', go('np')), sld('Fenêtre de comptage', 10, 500, 10, S2.Tc, v => v + ' ms', go('Tc'))), box, st, msg, h('p', { class: 'small' }, 'Le nombre d’impulsions par tour du système réel n’est pas publié. Relevez-le à l’oscilloscope le jour de l’épreuve.')); draw();
+}
+WORKSHOPS.push({ id: 's2', title: 'Rapport et capteur', hint: 'Établissez le rapport moteur-patin, puis comparez deux façons d’exploiter les impulsions.', mount: mount2, reset: () => { Object.assign(S2, { N: 6.67, np: 1, Tc: 50 }); } });
+
+/* ================= Atelier 3 : angle et centrale inertielle ================= */
+const S3 = { am: 30, N: 6.67, gl: 16, bi: 0.8, Te: 20, bruit: true, g: 1 };
+const PY3 = `import numpy as np
+import matplotlib.pyplot as plt
+
+t, hall, gyro = np.loadtxt("pas.csv", delimiter=";", skiprows=1, unpack=True)
+
+def integrer(t, w):
+    """angle par la méthode des rectangles à gauche"""
+    a = [0]
+    for k in range(1, len(t)):
+        a.append(...)                    # à compléter
+    return np.array(a)
+
+prevu, reel = integrer(t, hall), integrer(t, gyro)
+print("angle prévu :", prevu[-1], " angle réel :", reel[-1])
+
+def instant(t, a, cible):
+    """premier instant où l'angle atteint la cible"""
+    for k in range(len(t)):
+        if ...:                          # à compléter
+            return t[k]
+    return None
+
+print("60° prévus atteints à", instant(t, prevu, 60), "s")
+print("50° réels atteints à", instant(t, reel, 50), "s")
+plt.plot(t, prevu, t, reel); plt.show()`;
+function mount3(root) {
+  root.append(h('h2', null, 'Angle maximal : vitesse prévue, vitesse réelle'),
+    h('p', null, 'Le robot décide de s’arrêter d’après le capteur du moteur. Ce capteur donne la vitesse prévue. La centrale inertielle, fixée au corps, mesure la vitesse réelle par rapport à la vitre. Si le patin glisse, les deux diffèrent. On obtient les angles en intégrant ces vitesses par la méthode des rectangles.'));
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm3' }); let r = null;
+  const draw = () => {
+    r = essaiPas(P, { am: S3.am, N: S3.N, gl: S3.gl / 100, bi: S3.bi, Te: S3.Te / 1000, bruit: S3.bruit, g: S3.g }); box.innerHTML = ''; st.innerHTML = '';
+    const ah = r.ah[r.ah.length - 1], ag = r.ag[r.ag.length - 1], g60 = 2 * S3.am;
+    box.append(plot({ title: 'Vitesse de rotation pendant un pas', xl: 'temps (s)', yl: '°/s', series: [{ x: r.t, y: r.h, c: 'var(--c1)', l: 'capteur du moteur (°/s)' }, { x: r.t, y: r.gy, c: 'var(--c2)', l: 'gyromètre (°/s)' }] }),
+      plot({ title: 'Angle parcouru, méthode des rectangles', xl: 'temps (s)', yl: '°', yr: [0, g60 * 1.2], series: [{ x: r.t, y: r.ah, c: 'var(--c1)', l: 'angle prévu (°)' }, { x: r.t, y: r.ag, c: 'var(--c2)', l: 'angle par gyromètre (°)' }], hl: [{ y: g60, l: 'angle demandé' }] }),
+      plot({ title: 'Accéléromètre : composante de la pesanteur le long de l’axe transversal', xl: 'temps (s)', yl: 'mot binaire', h: 190, series: [{ x: r.t, y: r.ax, c: 'var(--c4)', l: 'mot sur 16 bits (16 384 pour 1 g)' }] }));
+    st.append(stats([['Angle demandé', fm(g60, 0) + ' °'], ['Angle prévu (capteur du moteur)', fm(ah, 1) + ' °'], ['Angle par gyromètre', fm(ag, 1) + ' °'], ['Angle par accéléromètre', fm(r.acc, 1) + ' °'], ['Angle réel du jumeau', fm(r.vrai, 1) + ' °'], ['Ordre d’arrêt donné à', fm(r.tb, 2) + ' s'], ['Avance réelle du pas', fm(2 * P.L * Math.sin(r.vrai / 2 * D2R) / 2, 1) + ' mm']]));
+    setMsg('#m3', S3.gl > 3 ? 'Le patin glisse : l’angle réel vaut ' + fm(r.vrai, 0) + '° au lieu de ' + fm(ah, 0) + '°. Le capteur du moteur ne peut pas le voir. Il faut arrêter le pas d’après la centrale inertielle.' : 'Sans glissement notable, les deux capteurs concordent. L’angle dépasse la consigne de ' + fm(ah - g60, 1) + '°, car le robot continue de tourner pendant l’arrêt.', S3.gl > 3 ? 'warn' : 'yes');
+  };
+  const go = k => v => { S3[k] = v; later('d3', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Débattement de part et d’autre', 5, 45, 1, S3.am, v => '± ' + v + ' °', go('am')), sld('Vitesse du patin pivot', 2, 15, 0.01, S3.N, v => fm(v, 2) + ' tr/min', go('N')), sld('Glissement', 0, 40, 1, S3.gl, v => v + ' %', go('gl')), sld('Biais du gyromètre', 0, 5, 0.1, S3.bi, v => fm(v, 1) + ' °/s', go('bi')), sld('Période d’échantillonnage', 5, 200, 5, S3.Te, v => v + ' ms', go('Te')), chk('Bruit de mesure', S3.bruit, go('bruit')), h('button', { class: 'btn', type: 'button', onclick: () => { S3.g++; draw(); } }, 'Refaire la mesure'), csvBtn(() => lignes('t_s;hall_deg_s;gyro_deg_s', r.t, r.h, r.gy), 'Copier pas.csv')), box, st, msg, h('h3', null, 'Programmer l’intégration en Python'), h('p', { class: 'small' }, 'Complétez les deux lignes manquantes : l’angle, puis l’instant où il est atteint.'), h('pre', { class: 'code' }, PY3)); draw();
+}
+WORKSHOPS.push({ id: 's3', title: 'Angle réel', hint: 'Intégrez les vitesses par la méthode des rectangles et mettez le glissement en évidence.', mount: mount3, reset: () => { Object.assign(S3, { am: 30, N: 6.67, gl: 16, bi: 0.8, Te: 20, bruit: true, g: 1 }); } });
+
+/* ================= Atelier 4 : vitesse du centre de gravité ================= */
+const S4 = { N: 3, am: 10, t0: 0.5, gl: 0, be: 0, vmin: 2 };
+function mount4(root) {
+  root.append(h('h2', null, 'Vitesse du centre de gravité et débattement optimal'),
+    h('p', null, 'Pendant un pas, le corps tourne autour du centre A du patin pivot. La formule de Varignon donne la vitesse de G, puis sa composante utile. En divisant l’avance d’un pas par sa durée, on obtient la vitesse linéaire à comparer aux 2 cm/s exigés.'));
+  const arm = h('div', { class: 'pbox armbox' }), box = h('div'), st = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm4' });
+  const draw = () => {
+    const g = S4.gl / 100, W = S4.N * TR, be = clamp(S4.be, -S4.am, S4.am), v = avance(P, S4.N, S4.am, S4.t0, g), vg = P.L / 20 * W, ao = angleOpt(S4.N, S4.t0), vo = avance(P, S4.N, ao, S4.t0, g); box.innerHTML = ''; st.innerHTML = ''; tab.innerHTML = '';
+    /* A en haut ; le corps tourne de +am vers −am, G avance vers la droite */
+    const S = 0.72, U = p => [190 + p[0] * S, 105 - p[1] * S], u = axe(be * D2R), A = [0, 0], G = [-P.L / 2 * u[0], -P.L / 2 * u[1]], B = [-P.L * u[0], -P.L * u[1]], e = [u[1], -u[0]], k = 9, a = U(A), gg = U(G), b = U(B), arc = r => { let d = ''; for (let i = 0; i <= 20; i++) { const x = axe((-S4.am + i * S4.am / 10) * D2R), q = U([-r * x[0], -r * x[1]]); d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } return d; };
+    arm.innerHTML = `<svg viewBox="0 0 760 292" role="img" aria-label="Vitesses de G et de B pendant un pivot autour de A">${robotFace({ A, B, G, u, piv: 'A' }, S, U)}<path d="${arc(P.L / 2)}" fill="none" style="stroke:var(--ok)" stroke-width="1.6" stroke-dasharray="5 4"/><path d="${arc(P.L)}" fill="none" stroke="${COL.B}" stroke-width="1.6" stroke-dasharray="5 4"/>
+    ${VEC(gg[0], gg[1], gg[0] + vg * k * e[0], gg[1] - vg * k * e[1], 'var(--ok)')}${VEC(b[0], b[1], b[0] + 2 * vg * k * e[0], b[1] - 2 * vg * k * e[1], COL.B)}<circle cx="${gg[0]}" cy="${gg[1]}" r="4" style="fill:var(--ok)"/>${TXT(a[0] + 9, a[1] - 6, 'A', COL.A, 'start', 14)}${TXT(gg[0] - 18, gg[1] + 4, 'G', 'var(--ok)', 'start', 14)}${TXT(b[0] - 24, b[1] + 5, 'B', COL.B, 'start', 14)}
+    ${TXT(410, 50, 'V(A, corps/vitre) = 0', COL.A, 'start', 14)}${TXT(410, 78, 'V(G) = (L/2)·Ω = ' + fm(vg, 2) + ' cm/s', 'var(--ok)', 'start', 14)}${TXT(410, 106, 'V(B) = L·Ω = ' + fm(2 * vg, 2) + ' cm/s', COL.B, 'start', 14)}${TXT(410, 142, 'composante utile de V(G) : (L/2)·Ω·cos θ = ' + fm(vg * Math.cos(be * D2R), 2) + ' cm/s', 'var(--fg)', 'start', 13)}${TXT(410, 166, 'θ = ' + fm(be, 0) + '°, entre −' + S4.am + '° et +' + S4.am + '°')}</svg>`;
+    const x = [], y = [], y0 = []; for (let i = 2; i <= 70; i++) { x.push(i); y.push(avance(P, S4.N, i, S4.t0, g)); y0.push(avance(P, S4.N, i, 0, g)); }
+    box.append(plot({ title: 'Vitesse moyenne d’avance selon le débattement', xn: 'θmax', xl: 'débattement θmax (°)', yl: 'cm/s', yr: [0, Math.max(y0[0], S4.vmin) * 1.15], series: [{ x, y, c: 'var(--c1)', l: 'avec le temps de changement de pivot (cm/s)' }, { x, y: y0, c: 'var(--c5)', l: 'pivot instantané (cm/s)', dash: '5 4' }, { x: [S4.am, S4.am + 0.01], y: [0, v], c: 'var(--c2)', l: 'réglage actuel', dash: '3 3' }], hl: [{ y: S4.vmin, l: 'vitesse exigée' }] }));
+    const X = [], Y = [], Z = []; let gx = 0, t = 0, s = 1; for (let n = 0; n < 4; n++) { for (let i = 0; i <= 40; i++) { const q = -S4.am + S4.am * i / 20; X.push(t + S4.t0 + (q + S4.am) * D2R / W); Y.push((gx + P.L / 2 * (1 - g) * (Math.sin(q * D2R) + Math.sin(S4.am * D2R))) / 10); Z.push(s * P.L / 2 * (Math.cos(S4.am * D2R) - Math.cos(q * D2R)) / 10); } t += S4.t0 + 2 * S4.am * D2R / W; gx += P.L * (1 - g) * Math.sin(S4.am * D2R); s = -s; }
+    box.append(h('div', { class: 'twocol' }, plot({ title: 'Position horizontale de G, quatre pas', xl: 'temps (s)', yl: 'cm', series: [{ x: X, y: Y, c: 'var(--c3)', l: 'x (cm)' }] }), plot({ title: 'Position verticale de G', xl: 'temps (s)', yl: 'cm', yr: [-2.6, 2.6], series: [{ x: X, y: Z, c: 'var(--c4)', l: 'y (cm)' }] })));
+    st.append(stats([['Avance par pas', fm(P.L * (1 - g) * Math.sin(S4.am * D2R), 1) + ' mm'], ['Durée d’un pas', fm(S4.t0 + 2 * S4.am * D2R / W, 2) + ' s'], ['Vitesse moyenne', fm(v, 2) + ' cm/s'], ['Borne L·Ω/2', fm(vg * (1 - g), 2) + ' cm/s'], ['Débattement optimal', fm(ao, 1) + ' °'], ['Vitesse à l’optimum', fm(vo, 2) + ' cm/s']]));
+    const ys = 2 * P.L / 2 * (1 - Math.cos(S4.am * D2R)); tab.append(tableau(['Critère', 'Exigence', 'Jumeau', 'Verdict'], [['Vitesse linéaire', '> ' + fm(S4.vmin, 1) + ' cm/s', fm(v, 2) + ' cm/s', verdictTag(v > S4.vmin)], ['Ondulation de la trajectoire de G', '≤ 30 mm (seuil d’entraînement)', fm(ys, 1) + ' mm', verdictTag(ys <= 30)]]));
+    setMsg('#m4', v > S4.vmin ? 'L’exigence est respectée : ' + fm(v, 2) + ' cm/s.' : vo > S4.vmin ? 'L’exigence n’est pas respectée, mais elle peut l’être en réglant seulement le débattement.' : 'Même au débattement optimal, le robot plafonne à ' + fm(vo, 2) + ' cm/s : il faut augmenter la vitesse du patin pivot ou réduire le temps de changement de pivot.', v > S4.vmin ? 'yes' : vo > S4.vmin ? 'warn' : 'no');
+  };
+  const go = k => v => { S4[k] = v; later('d4', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Vitesse du patin pivot Ω', 1, 15, 0.01, S4.N, v => fm(v, 2) + ' tr/min', go('N')), sld('Débattement θmax', 3, 60, 1, S4.am, v => v + ' °', go('am')), sld('Temps de changement de pivot', 0, 1.5, 0.05, S4.t0, v => fm(v, 2) + ' s', go('t0')), sld('Glissement', 0, 40, 1, S4.gl, v => v + ' %', go('gl')), sld('Position θ dans le pas', -60, 60, 1, S4.be, v => v + ' °', go('be'))), arm, box, st, tab, msg); draw();
+}
+WORKSHOPS.push({ id: 's4', title: 'Vitesse de G', hint: 'Appliquez Varignon, puis cherchez le débattement et la vitesse qui respectent les 2 cm/s.', mount: mount4, reset: () => { Object.assign(S4, { N: 3, am: 10, t0: 0.5, gl: 0, be: 0, vmin: 2 }); } });
+
+/* ================= Atelier 5 : adhérence et sécurité ================= */
+const S5 = { dp: 20, mu: 0.75, Nr: 40, N: 6.67 };
+function mount5(root) {
+  root.append(h('h2', null, 'Adhérence, patin libre et autonomie'),
+    h('p', null, 'La dépression crée l’effort normal, et l’adhérence empêche le robot de glisser sous son poids. Pendant un pas, un seul patin adhère : l’autre frotte. Tourner vite ce patin libre change la direction du frottement en chaque point et réduit la résistance à son déplacement.'));
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm5' });
+  const draw = () => {
+    const Q = Object.assign({}, P, { mu: S5.mu }), Pd = Q.m * G0, N = normale(Q, S5.dp), T = turbine(Q, S5.dp), v = Q.L / 1000 * S5.N * TR, fr = frotte(Q, N, S5.Nr * TR, v), s1 = Pd / (Q.mu * normale(Q, 1)), s2 = s1 / 2, x = [], y = [], a = [], b = [], c = [], d = []; box.innerHTML = ''; st.innerHTML = '';
+    for (let n = 0; n <= 60; n += 1) { x.push(n); y.push(frotte(Q, N, n * TR, v).F); } for (let p = 1; p <= 28; p += 0.5) { a.push(p); b.push(2 * Q.mu * normale(Q, p)); c.push(Q.mu * normale(Q, p)); d.push(turbine(Q, p).t); }
+    box.append(plot({ title: 'Effort tangentiel que l’adhérence peut retenir', xn: 'Δp', xl: 'dépression Δp (hPa)', yl: 'N', yr: [0, Math.max(30, b[b.length - 1])], series: [{ x: a, y: b, c: 'var(--c1)', l: 'deux patins immobiles (N)' }, { x: a, y: c, c: 'var(--c2)', l: 'un seul patin (N)' }, { x: [S5.dp, S5.dp + 0.01], y: [0, 100], c: 'var(--c5)', l: 'dépression choisie', dash: '3 3' }], hl: [{ y: Pd, l: 'poids du robot' }] }),
+      plot({ title: 'Force de frottement qui s’oppose au déplacement du patin libre', xn: 'N', xl: 'vitesse du patin libre (tr/min)', yl: 'N', yr: [0, Q.mu * N * 1.1], series: [{ x, y, c: 'var(--c3)', l: 'force résistante (N)' }, { x: [S5.Nr, S5.Nr + 0.01], y: [0, 100], c: 'var(--c5)', l: 'vitesse choisie', dash: '3 3' }] }),
+      plot({ title: 'Maintien sur batterie, sans déplacement', xn: 'Δp', xl: 'dépression Δp (hPa)', yl: 'min', h: 190, yr: [0, 60], series: [{ x: a, y: d, c: 'var(--c4)', l: 'autonomie (min)' }], hl: [{ y: 20, l: 'cahier des charges' }] }));
+    st.append(stats([['Effort normal par patin', fm(N, 1) + ' N'], ['Poids', fm(Pd, 2) + ' N'], ['Sécurité à l’arrêt', fm(2 * Q.mu * N / Pd, 2)], ['Sécurité sur un seul patin', fm(Q.mu * N / Pd, 2)], ['Dépression limite à l’arrêt', fm(s2, 1) + ' hPa'], ['Dépression limite sur un patin', fm(s1, 1) + ' hPa'], ['Résistance du patin libre', fm(fr.F, 2) + ' N'], ['Turbine', fm(T.u, 1) + ' V, ' + fm(T.i, 2) + ' A'], ['Autonomie', fm(T.t, 1) + ' min']]));
+    setMsg('#m5', S5.dp < s2 ? 'Même à l’arrêt, l’adhérence ne retient pas le poids : le robot tombe et le cordon de sécurité doit le retenir.' : S5.dp < s1 ? 'À l’arrêt le robot tient, mais un seul patin ne porte pas tout le poids : le robot glisse un peu vers le bas à chaque pas.' : 'Un seul patin suffit à porter le poids. L’autonomie sur batterie tombe à ' + fm(T.t, 1) + ' min : en cas de coupure, il faut arrêter le robot et réduire la dépression.', S5.dp < s2 ? 'no' : S5.dp < s1 ? 'warn' : 'yes');
+  };
+  const go = k => v => { S5[k] = v; later('d5', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Dépression', 3, 28, 0.5, S5.dp, v => fm(v, 1) + ' hPa', go('dp')), sld('Coefficient d’adhérence', 0.2, 1, 0.05, S5.mu, v => fm(v, 2), go('mu')), sld('Vitesse du patin libre', 0, 60, 1, S5.Nr, v => v + ' tr/min', go('Nr')), sld('Vitesse du patin pivot', 1, 15, 0.01, S5.N, v => fm(v, 2) + ' tr/min', go('N'))), box, st, msg, h('p', { class: 'small' }, 'Hypothèses : dépression uniforme sur un disque de rayon ' + P.Ri + ' mm, pression de contact uniforme sous la couronne, poids seul, sans l’effet de basculement. Le rayon intérieur est calé.')); draw();
+}
+WORKSHOPS.push({ id: 's5', title: 'Adhérence', hint: 'Trouvez la dépression qui retient le robot et comprenez pourquoi un patin tourne vite.', mount: mount5, reset: () => { Object.assign(S5, { dp: 20, mu: 0.75, Nr: 40, N: 6.67 }); } });
+
+/* ================= Atelier 6 : modèle du moteur ================= */
+const S6 = { al: 17.3, C: 34, dC: 0, T: 40, meas: '' };
+function parseMeas(txt) {
+  const x = [], y = []; txt.split(/\r?\n/).forEach(l => { l = l.trim(); if (!l) return; const p = /[;\t]/.test(l) ? l.replace(/,/g, '.').split(/[;\t]/) : l.split(','); const a = parseFloat(p[0]), b = parseFloat(p[1]); if (isFinite(a) && isFinite(b)) { x.push(a); y.push(b); } });
+  return x.length > 1 ? { x, y } : null;
+}
+function mount6(root) {
+  root.append(h('h2', null, 'Du rapport cyclique à la vitesse : premier ordre avec retard'),
+    h('p', null, 'Le microcontrôleur règle la tension moyenne du moteur par modulation de largeur d’impulsion. Le jumeau résout les équations du moteur et de sa transmission. On cherche ensuite un modèle simple, du premier ordre avec retard, pour régler l’asservissement.'));
+  const box = h('div'), st = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm6' });
+  const draw = () => {
+    const Q = Object.assign({}, P, { T: S6.T / 1000 }), U = S6.al / 100 * Q.E, C = t => (S6.C + (t > 0.6 ? S6.dC : 0)) / 1000, o = simulate(Q, { T: 1.2, u: () => U, C }), o1 = simulate(Q, { T: 0.6, u: () => U, C: () => S6.C / 1000 }), id = broida(o1), vf = vitesse(Q, U, S6.C / 1000), i = (Q.Cf + chargeM(Q, S6.C / 1000)) / Q.K; box.innerHTML = ''; st.innerHTML = ''; tab.innerHTML = '';
+    if (vf < 0.05) { setMsg('#m6', 'Le moteur ne démarre pas : la tension ne suffit pas à vaincre les frottements. Augmentez le rapport cyclique.', 'no'); return; }
+    const se = [{ x: o.t, y: o.n, c: 'var(--c1)', l: 'jumeau (tr/min)' }, { x: o1.t, y: o1.t.map(t => t < id.T ? 0 : id.f * (1 - Math.exp(-(t - id.T) / id.tau))), c: 'var(--c2)', l: 'premier ordre avec retard identifié', dash: '6 4' }], me = parseMeas(S6.meas); if (me) se.push({ x: me.x, y: me.y, c: 'var(--c3)', l: 'mesure importée' });
+    box.append(plot({ title: 'Vitesse du patin pivot après un échelon de tension de ' + fm(U, 2) + ' V', xl: 'temps (s)', yl: 'tr/min', yr: [0, Math.max(...o.n) * 1.15], series: se }), plot({ title: 'Courant du moteur', xl: 'temps (s)', yl: 'mA', h: 180, series: [{ x: o.t, y: o.i.map(v => 1000 * v), c: 'var(--c3)', l: 'i (mA)' }] }));
+    const Cm = Q.Cf + chargeM(Q, S6.C / 1000), Pu = S6.C / 1000 * vf * TR, Pe = U * i;
+    st.append(stats([['Tension moyenne', fm(U, 2) + ' V'], ['Vitesse établie', fm(vf, 2) + ' tr/min'], ['Couple du moteur', fm(Cm * 1000, 2) + ' mN·m'], ['Dont charge ramenée', fm(chargeM(Q, S6.C / 1000) * 1000, 2) + ' mN·m'], ['Courant établi', fm(i * 1000, 0) + ' mA'], ['Puissance électrique', fm(Pe, 3) + ' W'], ['Puissance sur le patin', fm(Pu * 1000, 0) + ' mW'], ['Vitesse linéaire à ± 30°', fm(avance(Q, vf, 30, 0.5, 0), 2) + ' cm/s']]));
+    tab.append(h('h3', null, 'Modèle identifié'), tableau(['Paramètre', 'Identifié à 28 % et 40 %', 'Calculé'], [['Retard T', fm(id.T * 1000, 1) + ' ms', fm(Q.T * 1000, 1) + ' ms'], ['Constante de temps τ', fm(id.tau * 1000, 1) + ' ms', 'R·Jeq/K² = ' + fm(tauM(Q) * 1000, 1) + ' ms'], ['Gain dynamique', '—', '1/(K·N) = ' + fm(Kv(Q), 2) + ' (tr/min)/V'], ['Seuil de démarrage', '—', 'R·Cr/K = ' + fm(Q.R * Cm / Q.K, 2) + ' V']]), h('p', { class: 'small' }, 'Jeq = Jrotor + I/N² = ' + fm(Jeq(Q) * 1e6, 2) + '·10⁻⁶ kg·m², avec I = ' + fm(I0(Q) * 1000, 2) + '·10⁻³ kg·m² autour du patin pivot. Le corps compte pour ' + fm(100 * I0(Q) / rg() ** 2 / Jeq(Q), 0) + ' %.'));
+    const n2 = vitesse(Q, U, (S6.C + S6.dC) / 1000); setMsg('#m6', S6.dC > 0 ? 'Quand le couple résistant augmente de ' + S6.dC + ' mN·m, la vitesse passe de ' + fm(vf, 2) + ' à ' + fm(n2, 2) + ' tr/min. Sans boucle de vitesse, rien ne corrige cet écart.' : 'Le modèle du premier ordre avec retard se superpose au jumeau. Ajoutez une perturbation pour voir la limite de la commande en boucle ouverte.', S6.dC > 0 ? 'warn' : 'yes');
+  };
+  const go = k => v => { S6[k] = v; later('d6', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Rapport cyclique', 4, 60, 0.1, S6.al, v => fm(v, 1) + ' %', go('al')), sld('Couple résistant sur le patin', 0, 300, 2, S6.C, v => v + ' mN·m', go('C')), sld('Couple ajouté à 0,6 s', 0, 300, 5, S6.dC, v => v + ' mN·m', go('dC')), sld('Retard', 0, 120, 5, S6.T, v => v + ' ms', go('T'))), box, st, tab, msg);
+  const ta = h('textarea', { rows: 3, placeholder: 't;vitesse (une ligne par point)', 'aria-label': 'Mesure à importer' }); ta.value = S6.meas; ta.addEventListener('input', () => go('meas')(ta.value));
+  root.append(h('h3', null, 'Comparer avec une mesure réelle'), h('p', { class: 'small' }, 'Collez un relevé du système (temps en s, vitesse du patin en tr/min, séparés par « ; » ou une tabulation) : la courbe s’ajoute au tracé.'), h('label', { class: 'fld' }, h('span', null, 'Mesure importée'), ta)); draw();
+}
+WORKSHOPS.push({ id: 's6', title: 'Moteur et retard', hint: 'Reliez rapport cyclique et vitesse, puis identifiez un premier ordre avec retard.', mount: mount6, reset: () => { Object.assign(S6, { al: 17.3, C: 34, dC: 0, T: 40, meas: '' }); } });
+
+/* ================= Atelier 7 : boucle de vitesse ================= */
+const S7 = { N: 6.67, Kp: 0.35, Ti: 45, pi: true, sat: 24, aw: true, T: 40, dC: 150 };
+const CDC = { D: 5, tr: 0.35, es: 2 };
+function mount7(root) {
+  root.append(h('h2', null, 'Asservir la vitesse : PI et compensation de pôle (PSI*)'),
+    h('p', null, 'La dernière partie du TP étudie la marche à vitesse unique. Un correcteur PI, calculé toutes les 10 ms, règle la tension. Un bloc de saturation représente la tension disponible. En choisissant Ti égal à la constante de temps du moteur, on compense son pôle ; il ne reste que l’intégrateur et le retard.'));
+  const box = h('div'), st = h('div'), tab = h('div'), msg = h('div', { class: 'verdict', id: 'm7' });
+  const draw = () => {
+    const Q = Object.assign({}, P, { T: S7.T / 1000 }), Ti = S7.pi ? S7.Ti / 1000 : 0, m = margins(Q, { Kp: S7.Kp, Ti, ech: true }), o = simulate(Q, { T: 2.4, ref: t => t < 0.1 ? 0 : S7.N, Kp: S7.Kp, Ti, sat: S7.sat, aw: S7.aw, C: t => (34 + (t > 1.3 ? S7.dC : 0)) / 1000 }), p = perf(o, S7.N, 0.1, 1.29); box.innerHTML = ''; st.innerHTML = ''; tab.innerHTML = '';
+    const mn = Math.max(0, (1 - Math.min(...o.n.filter((_, k) => o.t[k] > 1.3)) / S7.N) * 100);
+    box.append(plot({ title: 'Vitesse du patin pivot : couple ajouté à 1,3 s', xl: 'temps (s)', yl: 'tr/min', yr: [0, Math.max(S7.N * 1.3, ...o.n) * 1.05], series: [{ x: o.t, y: o.ref, c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: o.t, y: o.n, c: 'var(--c1)', l: 'jumeau' }] }), plot({ title: 'Tension : demandée par le correcteur et appliquée au moteur', xl: 'temps (s)', yl: 'V', h: 190, yr: [0, Math.max(6, Math.min(30, Math.max(...o.us))) * 1.1], series: [{ x: o.t, y: o.us, c: 'var(--c5)', l: 'demandée (V)', dash: '4 3' }, { x: o.t, y: o.u, c: 'var(--c2)', l: 'appliquée, après saturation et retard (V)' }] }),
+      h('div', { class: 'twocol' }, plot({ title: 'Boucle ouverte : gain', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: 'dB', yr: [-40, 40], series: [{ x: WS, y: m.b.map(b => 20 * Math.log10(b.mag)), c: 'var(--c1)', l: 'gain (dB)' }], hl: [{ y: 0, l: '0 dB' }] }), plot({ title: 'Boucle ouverte : phase', xn: 'ω', logx: true, xl: 'ω (rad/s)', yl: '°', yr: [-300, 0], series: [{ x: WS, y: m.b.map(b => b.ph), c: 'var(--c4)', l: 'phase (°)' }], hl: [{ y: -180, l: '−180°' }] })));
+    st.append(stats([['Pulsation de coupure', m.wc ? fm(m.wc, 1) + ' rad/s' : 'aucune'], ['Marge de phase', m.pm == null ? '—' : fm(m.pm, 0) + ' °'], ['Marge de gain', m.gm == null ? '—' : fm(m.gm, 1) + ' dB'], ['Constante de temps du moteur', fm(tauM(Q) * 1000, 1) + ' ms'], ['Chute de vitesse sous le couple', fm(mn, 0) + ' %'], ['Avance à ± 30°', fm(avance(Q, S7.N * (1 - p.es / 100), 30, 0.5, 0), 2) + ' cm/s']]));
+    const li = [['Dépassement', '≤ ' + CDC.D + ' %', fm(p.D, 1) + ' %', p.D <= CDC.D], ['Temps de réponse à 5 %', '≤ ' + fm(CDC.tr, 2) + ' s', p.tr == null ? 'non stabilisé' : fm(p.tr, 2) + ' s', p.tr != null && p.tr <= CDC.tr], ['Écart en régime permanent', '≤ ' + CDC.es + ' %', fm(Math.abs(p.es), 1) + ' %', Math.abs(p.es) <= CDC.es], ['Marge de phase', '≥ 60 °', m.pm == null ? 'pas de coupure' : fm(m.pm, 0) + ' °', m.pm == null || m.pm >= 60]];
+    tab.append(h('h3', null, 'Cahier des charges'), h('p', { class: 'small' }, 'Seuils choisis pour l’entraînement : ceux de l’épreuve ne sont pas publiés.'), tableau(['Critère', 'Exigence', 'Jumeau', 'Verdict'], li.map(l => [l[0], l[1], l[2], verdictTag(l[3])])));
+    const ko = li.filter(l => !l[3]).map(l => l[0].toLowerCase()), sat = o.us.some(v => v > S7.sat); setMsg('#m7', (m.pm != null && m.pm <= 0 ? 'La marge de phase est négative : la boucle est instable. ' : ko.length ? 'Critère non respecté : ' + ko.join(', ') + '. ' : 'Tous les critères sont respectés. ') + (sat ? 'La tension demandée dépasse la saturation : pendant ce temps, la boucle est ouverte.' : 'La saturation n’intervient pas : le modèle linéaire suffit.'), ko.length ? 'no' : 'yes');
+  };
+  const go = k => v => { S7[k] = v; later('d7', draw); };
+  root.append(h('div', { class: 'opts' }, sld('Consigne', 2, 15, 0.01, S7.N, v => fm(v, 2) + ' tr/min', go('N')), sld('Kp', 0.02, 1.2, 0.01, S7.Kp, v => fm(v, 2) + ' V/(tr/min)', go('Kp')), sld('Ti', 10, 300, 1, S7.Ti, v => v + ' ms', go('Ti')), chk('Action intégrale', S7.pi, go('pi')), sld('Saturation de la tension', 3, 24, 0.5, S7.sat, v => fm(v, 1) + ' V', go('sat')), chk('Anti-emballement', S7.aw, go('aw')), sld('Retard', 0, 120, 5, S7.T, v => v + ' ms', go('T')), sld('Couple ajouté à 1,3 s', 0, 300, 10, S7.dC, v => v + ' mN·m', go('dC'))), box, st, tab, msg); draw();
+}
+WORKSHOPS.push({ id: 's7', title: 'Asservissement (PSI*)', hint: 'Compensez le pôle du moteur, réglez la marge de phase et observez la saturation.', mount: mount7, reset: () => { Object.assign(S7, { N: 6.67, Kp: 0.35, Ti: 45, pi: true, sat: 24, aw: true, T: 40, dC: 150 }); } });
+/* ---------- activités ---------- */
+const ACT = {
+  s1: {
+    title: 'Découvrir le robot', level: 'Niveau 1 · Découvrir', time: '30 min', course: 'presentation',
+    goal: 'Comprendre comment deux patins ronds font avancer le robot, décrire ses chaînes et repérer d’où vient chaque valeur du jumeau.',
+    steps: [
+      'Lancez l’animation vers la droite, puis au ralenti ×5. Autour de quel point le corps tourne-t-il ? Quand ce point change-t-il ?',
+      'Cliquez sur « Regarder à travers la vitre » et suivez les repères rouges. Quel patin est immobile par rapport à la vitre ? Lequel tourne vite ?',
+      'Décrivez la trajectoire rouge du centre de gravité. Pourquoi l’arc est-il tantôt creux, tantôt bombé ?',
+      'Passez au déplacement vers le haut. Comment l’orientation du robot change-t-elle ? Comparez les deux débattements.',
+      'Cliquez sur « Voir la transmission », relancez la lecture au ralenti ×20 et suivez le mouvement depuis la vis jusqu’au patin. Quelles pièces ont un axe parallèle à la vitre ?',
+      'Sur le schéma cinématique, nommez les classes d’équivalence cinématique et les liaisons. Quelle liaison y a-t-il entre le patin pivot et la vitre tant qu’il adhère ?',
+      'Dans le tableau, repérez ce qui est documenté et ce qui est calé. Que mesureriez-vous en premier le jour de l’épreuve ?'
+    ],
+    defi: { q: 'Avec un débattement de ± 30° et un entraxe de 148 mm, de combien le centre de gravité avance-t-il à chaque pas ? Le robot réel a parcouru 228 mm en deux périodes, soit quatre pas. Quel est l’écart ?',
+      a: 'G est à 74 mm du pivot et tourne de 60° : la corde vaut 2 × 74 × sin 30° = <b>74 mm</b> par pas, soit 296 mm en quatre pas parfaits. Le robot réel fait 57 mm par pas, environ <b>23 % de moins</b>. Le modèle du sujet de baccalauréat, qui tient compte des transitoires, prévoit 272 mm : l’écart n’est alors que de 16 %, attribué au glissement.' },
+    qcm: [
+      { q: 'Comment le robot avance-t-il ?', o: ['Avec deux roues motrices qui roulent sur la vitre', 'Avec deux chenilles', 'En pivotant tour à tour autour de chacun de ses deux patins', 'En glissant sous l’effet de la turbine'], a: 2, w: 'Un patin adhère à la vitre et sert de pivot, l’autre balaie. Les rôles s’échangent à chaque pas. Une version à chenilles existe aussi, mais ce n’est pas celle étudiée ici.' },
+      { q: 'Quel est le rôle de la turbine ?', o: ['Refroidir les moteurs', 'Créer une dépression qui plaque le robot contre la vitre', 'Sécher la vitre', 'Entraîner les patins'], a: 1, w: 'La dépression crée l’effort normal, sans lequel aucune adhérence n’est possible.' },
+      { q: 'Pendant un pas, quel est le mouvement du corps par rapport à la vitre ?', o: ['Une translation rectiligne', 'Une rotation autour de l’axe du patin pivot', 'Une rotation autour du centre de gravité', 'Une translation circulaire'], a: 1, w: 'Le patin pivot est fixe sur la vitre et le moteur fait tourner le corps par rapport à lui.' },
+      { q: 'Pourquoi une batterie est-elle embarquée ?', o: ['Pour se passer de câble en fonctionnement normal', 'Pour maintenir la dépression si le secteur est coupé', 'Pour alourdir le robot', 'Pour alimenter la télécommande'], a: 1, w: 'Le robot travaille branché. La batterie est une sécurité : elle maintient l’aspiration environ 20 minutes.' },
+      { q: 'Quel élément appartient à la chaîne d’information ?', o: ['Le hacheur', 'La vis sans fin', 'L’accéléromètre', 'La turbine'], a: 2, w: 'Il acquiert l’inclinaison du corps. Le hacheur module l’énergie, la vis la transmet, la turbine la convertit.' }
+    ]
+  },
+  s2: {
+    title: 'Willis et effet Hall', level: 'Niveau 1 · Découvrir', time: '40 min', course: 'reduction',
+    goal: 'Établir le rapport entre le moteur et le patin, puis choisir une méthode de mesure de vitesse adaptée au capteur.',
+    steps: [
+      'Écrivez le rapport de la vis à 1 filet et de la roue de 32 dents.',
+      'Écrivez la relation de Willis pour le train épicycloïdal, couronne fixe, sortie sur le porte-satellites. Retrouvez 1/4,2.',
+      'Déduisez le rapport global. À quelle vitesse tourne le moteur quand le patin fait 6,67 tr/min ?',
+      'Le sujet annonce des satellites de 10 dents. Calculez le nombre de dents qu’il faudrait sans déport de denture. Ce nombre intervient-il dans le rapport ?',
+      'Avec une impulsion par tour, combien d’impulsions reçoit-on en 50 ms ? Expliquez l’allure du tracé orange.',
+      'Allongez la fenêtre de comptage jusqu’à obtenir une résolution inférieure à 10 %. Quel est l’inconvénient pour un asservissement ?',
+      'Comparez avec la mesure de la durée entre deux fronts. Que devient-elle à très basse vitesse ?'
+    ],
+    defi: { q: 'Combien d’impulsions par tour faudrait-il pour mesurer 6,67 tr/min à 5 % près par comptage, avec une fenêtre de 50 ms ?',
+      a: 'La résolution vaut 60/(n·N·Tc) avec N = 134,4 et Tc = 0,05 s, soit 8,93/n tr/min. On veut 8,93/n ≤ 0,05 × 6,67 = 0,333, donc <b>n ≥ 27 impulsions par tour</b>. Un capteur à effet Hall en offre rarement autant : on mesure plutôt la durée entre deux fronts.' },
+    qcm: [
+      { q: 'Quel est le rapport de réduction total ?', o: ['1/32', '1/42', '1/134,4', '1/320'], a: 2, w: '(1/32) × (10/42) = 1/134,4.' },
+      { q: 'Dans le train épicycloïdal, la couronne est fixe par rapport au corps. Que vaut ω porte-satellites / ω planétaire ?', o: ['za/zc = 0,31', 'za/(za + zc) = 0,24', 'zc/za = 3,2', '1 + zc/za = 4,2'], a: 1, w: 'Willis : (ωa − ωp)/(0 − ωp) = −zc/za, d’où ωp/ωa = za/(za + zc) = 10/42.' },
+      { q: 'Le patin pivot est immobile sur la vitre. Que mesure alors le capteur du moteur, une fois divisé par le rapport ?', o: ['La vitesse du corps par rapport au patin', 'La vitesse du corps par rapport à la vitre, dans tous les cas', 'La vitesse de la turbine', 'Rien'], a: 0, w: 'Il mesure la rotation entre le corps et le patin. Elle n’est égale à la vitesse par rapport à la vitre que si le patin ne glisse pas.' },
+      { q: 'Avec 1 impulsion par tour, combien d’impulsions reçoit-on par seconde à 6,67 tr/min au patin ?', o: ['Environ 0,1', 'Environ 7', 'Environ 15', 'Environ 134'], a: 2, w: '6,67 × 134,4 / 60 = 14,9 impulsions par seconde.' },
+      { q: 'Quel est le principe du capteur à effet Hall ?', o: ['Il mesure une variation de résistance avec la température', 'Il délivre une tension liée au champ magnétique d’un aimant qui passe devant lui', 'Il compte des fentes avec une diode', 'Il mesure une accélération'], a: 1, w: 'Un aimant tourne avec l’arbre du moteur. À chaque passage, le capteur produit une impulsion.' }
+    ]
+  },
+  s3: {
+    title: 'Angle prévu, angle réel', level: 'Niveau 2 · Comprendre', time: '50 min', course: 'angle',
+    goal: 'Calculer un angle et un instant par la méthode des rectangles, puis expliquer l’écart entre deux capteurs.',
+    steps: [
+      'Que mesure le capteur du moteur ? Que mesure le gyromètre ? Dans quel cas les deux vitesses sont-elles égales ?',
+      'Relevez le plateau de chaque courbe. Déduisez le taux de glissement.',
+      'Copiez les mesures et complétez le script Python. Retrouvez les deux angles affichés.',
+      'À quel instant l’angle prévu atteint-il 60° ? Quel angle réel le robot a-t-il parcouru à cet instant ?',
+      'Mettez le glissement à 0. L’angle dépasse encore la consigne : d’où vient ce dépassement ? Doublez la vitesse et observez.',
+      'Augmentez le biais du gyromètre. Quel effet a-t-il sur la vitesse ? sur l’angle ? L’erreur dépend-elle de la durée du pas ?',
+      'Passez la période d’échantillonnage à 200 ms. Où l’erreur de la méthode des rectangles se crée-t-elle ?',
+      'Proposez une stratégie de mesure de l’angle qui combine le gyromètre et l’accéléromètre.'
+    ],
+    defi: { q: 'L’accéléromètre code 1 g sur 16 384. Dans une position extrême, le mot lu selon l’axe transversal vaut 8 192. Quelle est l’inclinaison ? Et que lirait-on à 26° ?',
+      a: 'sin θ = 8 192/16 384 = 0,5, donc <b>θ = 30°</b>. À 26°, on lirait 16 384 × sin 26° ≈ <b>7 182</b>. Cette mesure ne dérive pas dans le temps, mais elle est perturbée par les accélérations du robot : on l’exploite à l’arrêt, entre deux pas.' },
+    qcm: [
+      { q: 'Pourquoi le capteur du moteur surestime-t-il l’angle parcouru ?', o: ['Il est mal étalonné', 'Le patin pivot glisse sur la vitre', 'Le rapport de réduction varie', 'Le moteur chauffe'], a: 1, w: 'Il mesure la rotation du corps par rapport au patin. Si le patin glisse, une partie de cette rotation ne fait pas tourner le corps.' },
+      { q: 'Avec la méthode des rectangles à gauche, comment calcule-t-on l’angle au pas k ?', o: ['a[k] = w[k]·Te', 'a[k] = a[k−1] + w[k−1]·Te', 'a[k] = (w[k] − w[k−1])/Te', 'a[k] = a[k−1]·w[k]'], a: 1, w: 'On ajoute à chaque pas l’aire d’un rectangle de largeur Te et de hauteur w[k−1].' },
+      { q: 'Un gyromètre a un biais de 0,8 °/s. Quelle erreur d’angle produit-il sur 2 s ?', o: ['0,4°', '0,8°', '1,6°', '3,2°'], a: 2, w: 'Le biais s’intègre : 0,8 × 2 = 1,6°. L’erreur grandit avec la durée.' },
+      { q: 'Quel est l’avantage de l’accéléromètre pour mesurer l’inclinaison ?', o: ['Il est insensible aux vibrations', 'Il ne dérive pas, car il se réfère à la pesanteur', 'Il mesure une vitesse', 'Il fonctionne à plat sur une table'], a: 1, w: 'Il donne directement un angle par rapport à la verticale. Sur une surface horizontale, en revanche, il ne dit plus rien de l’orientation.' }
+    ]
+  },
+  s4: {
+    title: 'Tenir les 2 cm/s', level: 'Niveau 2 · Comprendre', time: '50 min', course: 'varignon',
+    goal: 'Exprimer la vitesse du centre de gravité, puis choisir le débattement et la vitesse qui respectent l’exigence.',
+    steps: [
+      'Écrivez le torseur cinématique du corps par rapport à la vitre, au point A. Déduisez-en V(G) et V(B) par la formule de Varignon.',
+      'Déplacez la position θ. Dans quelle position la composante utile de V(G) est-elle maximale ?',
+      'Exprimez l’avance d’un pas en fonction de L et θmax, puis sa durée en fonction de Ω et du temps de changement de pivot t0.',
+      'Avec les réglages de départ, l’exigence est-elle respectée ? Quel terme pénalise le plus la vitesse ?',
+      'Faites varier θmax seul. Existe-t-il un réglage suffisant ? Pourquoi la courbe redescend-elle aux grands angles ?',
+      'Mettez t0 à 0. Quel serait alors le meilleur débattement ? Pourquoi ce réglage serait-il mauvais en pratique ?',
+      'Trouvez la plus petite vitesse Ω qui respecte 2 cm/s avec ± 30° et t0 = 0,5 s. Vérifiez par le calcul.',
+      'Ajoutez 16 % de glissement. Quelle marge faut-il prévoir ? Concluez en trois phrases.'
+    ],
+    defi: { q: 'Montrez que le débattement optimal vérifie tan θ − θ = Ω·t0/2. Que vaut-il pour 3 tr/min et t0 = 0,5 s ?',
+      a: 'V = L·sin θ/(2θ/Ω + t0). La dérivée s’annule quand cos θ·(2θ/Ω + t0) = 2·sin θ/Ω, soit tan θ − θ = Ω·t0/2. Avec Ω = 0,314 rad/s : tan θ − θ = 0,0785, d’où <b>θ ≈ 0,588 rad ≈ 34°</b>. Pour de petits angles, tan θ − θ ≈ θ³/3 donne 35° : l’approximation suffit pour un premier réglage.' },
+    qcm: [
+      { q: 'Le corps pivote autour de A. Quelle est la vitesse de G, milieu de [AB] ?', o: ['Nulle', 'L·Ω', '(L/2)·Ω, perpendiculaire à (AG)', '(L/2)·Ω, le long de (AG)'], a: 2, w: 'V(G) = V(A) + GA ∧ Ω avec V(A) = 0 : la norme vaut AG·Ω et la direction est perpendiculaire à (AG).' },
+      { q: 'Quelle est la vitesse de G à 6,67 tr/min, avec L = 148 mm ?', o: ['1,0 cm/s', '2,6 cm/s', '5,2 cm/s', '10,3 cm/s'], a: 2, w: '0,074 × 0,698 = 0,0517 m/s.' },
+      { q: 'Si le changement de pivot était instantané, quel débattement donnerait la plus grande vitesse moyenne ?', o: ['Le plus petit possible', '30°', '45°', '90°'], a: 0, w: 'sin θ/θ décroît avec θ : de petits angles restent proches de la ligne droite. C’est le temps de changement de pivot qui impose un compromis.' },
+      { q: 'Quelle condition est nécessaire pour dépasser 2 cm/s, quel que soit le débattement ?', o: ['Ω > 1,3 tr/min', 'Ω > 2,6 tr/min', 'Ω > 5,2 tr/min', 'Aucune'], a: 1, w: 'La vitesse moyenne reste inférieure à L·Ω/2. Il faut donc Ω > 2 × 0,02/0,148 = 0,27 rad/s, soit 2,6 tr/min.' },
+      { q: 'Quel est l’inconvénient d’un très petit débattement ?', o: ['Le robot tombe', 'Le nombre de changements de pivot, donc de temps morts, augmente', 'La vitesse de G s’annule', 'La trajectoire ondule davantage'], a: 1, w: 'Chaque pas avance peu, mais coûte toujours le même temps de changement de pivot.' }
+    ]
+  },
+  s5: {
+    title: 'Tenir sur la vitre', level: 'Niveau 2 · Comprendre', time: '40 min', course: 'adherence',
+    goal: 'Relier la dépression à l’adhérence, expliquer l’intérêt d’un patin rapide et vérifier l’autonomie de sécurité.',
+    steps: [
+      'Isolez le robot immobile sur une vitre verticale. Écrivez le PFS et la condition d’adhérence avec deux patins.',
+      'Calculez l’effort normal créé par 20 hPa sur un disque de 50 mm de rayon. Comparez avec la valeur affichée.',
+      'Cherchez la dépression limite à l’arrêt. Comparez avec les 8,5 hPa du sujet de baccalauréat. Quel coefficient de sécurité obtient-on ?',
+      'Pendant un pas, un seul patin adhère. Que devient la dépression limite ? Reliez ce résultat aux 4 mm de descente par période observés sur le robot réel.',
+      'Mettez la vitesse du patin libre à 0, puis à 40 tr/min. De combien la force résistante diminue-t-elle ? Expliquez avec la direction de la vitesse de glissement en chaque point.',
+      'Diminuez le coefficient d’adhérence à 0,4 (vitre mouillée). Que faut-il changer ?',
+      'Comparez l’autonomie à 8,5 et à 20 hPa. Que doit faire le programme en cas de coupure de courant ?'
+    ],
+    defi: { q: 'La turbine demande 1,4 A à 8,5 hPa. La batterie peut fournir 480 mAh avant que sa tension ne devienne trop faible. Quelle est l’autonomie ? Pourquoi est-elle divisée par plus de 2 à 20 hPa ?',
+      a: 't = 0,480/1,4 = 0,343 h ≈ <b>20,6 min</b>, ce qui respecte les 20 min demandées. Pour un ventilateur, la dépression et le couple varient comme le carré de la vitesse. Le courant est donc proportionnel à la dépression : à 20 hPa, on consomme 3,3 A et l’autonomie tombe à <b>8,7 min</b>.' },
+    qcm: [
+      { q: 'Quelle est la condition de non-glissement du robot immobile sur une vitre verticale ?', o: ['N ≥ m·g', '2·μ·N ≥ m·g', 'μ ≥ m·g', 'N ≥ μ·m·g'], a: 1, w: 'Chaque patin peut retenir au plus μ·N le long de la vitre. Les deux ensemble doivent compenser le poids.' },
+      { q: 'Pourquoi fait-on tourner vite le patin libre ?', o: ['Pour créer la dépression', 'Pour que le frottement s’oppose surtout à sa rotation et peu à son déplacement', 'Pour augmenter l’effort normal', 'Pour que le robot soit plus léger'], a: 1, w: 'En chaque point, le frottement est opposé à la vitesse de glissement. Si la rotation domine, les forces se compensent presque et leur résultante devient faible. En plus, le patin nettoie.' },
+      { q: 'Quel effort normal obtient-on avec 20 hPa sur un disque de 50 mm de rayon ?', o: ['1,6 N', '15,7 N', '157 N', '1570 N'], a: 1, w: 'N = 2000 × π × 0,05² = 15,7 N. Attention à la conversion : 1 hPa = 100 Pa.' },
+      { q: 'La dépression est de 12 hPa. Que se passe-t-il ?', o: ['Le robot tombe', 'Il tient à l’arrêt, mais glisse un peu à chaque pas', 'Il ne glisse jamais', 'Il ne peut plus tourner'], a: 1, w: 'Le seuil est de 7,8 hPa avec deux patins adhérents, et de 15,5 hPa si un seul doit porter tout le poids.' }
+    ]
+  },
+  s6: {
+    title: 'Modéliser l’entraînement', level: 'Niveau 2 · Comprendre', time: '45 min', course: 'moteur',
+    goal: 'Relier la tension à la vitesse, calculer l’inertie équivalente et justifier un premier ordre avec retard.',
+    steps: [
+      'Écrivez les équations électrique et mécanique du moteur. L’inductance est négligée : quelle est la conséquence ?',
+      'Calculez le moment d’inertie du corps autour du patin pivot (Huygens), puis Jeq sur l’arbre du moteur. Quel terme domine ?',
+      'Calculez le couple moteur pour un couple résistant de 34 mN·m sur le patin, avec des rendements de 0,5 et 0,8. N’oubliez pas le frottement propre du moteur.',
+      'Déduisez-en la tension et le rapport cyclique pour 6,67 tr/min. Comparez avec les 4,15 V du corrigé.',
+      'Sur la réponse, mesurez le retard, puis la constante de temps. Justifiez la forme K·e^(−Tp)/(1 + τp).',
+      'Diminuez le rapport cyclique jusqu’à l’arrêt du moteur. Quel seuil trouvez-vous ? Le modèle linéaire le prévoit-il ?',
+      'Ajoutez un couple de 150 mN·m. De combien la vitesse baisse-t-elle ? Faut-il un asservissement ?'
+    ],
+    defi: { q: 'Le sujet indique que la vitesse lente est atteinte en 0,13 s. Avec R = 15 Ω et K = 0,0347, quelle inertie équivalente en déduit-on ? Quelle est la part du corps, dont l’inertie autour du pivot vaut 9,51·10⁻³ kg·m² ?',
+      a: 'Si 0,13 s ≈ 3τ, alors τ ≈ 45 ms et Jeq = τ·K²/R ≈ <b>3,6·10⁻⁶ kg·m²</b>. Le corps ramené au moteur vaut 9,51·10⁻³/134,4² = 5,3·10⁻⁷ kg·m², soit <b>15 %</b> environ. Le reste est attribué au rotor et à la vis.' },
+    qcm: [
+      { q: 'Pourquoi la tension utile est-elle réglée par MLI et non par une résistance ?', o: ['Pour obtenir un courant alternatif', 'Pour limiter les pertes dans l’électronique', 'Pour augmenter la tension au-dessus de 24 V', 'Pour supprimer le frottement'], a: 1, w: 'Le transistor est soit passant, soit bloqué : il dissipe peu. Le moteur, qui filtre, ne voit que la valeur moyenne.' },
+      { q: 'Quel rapport cyclique donne 4,15 V avec une alimentation de 24 V ?', o: ['4 %', '17 %', '42 %', '83 %'], a: 1, w: '4,15/24 = 0,173.' },
+      { q: 'Comment ramène-t-on l’inertie I du corps sur l’arbre du moteur, avec un rapport 1/N ?', o: ['I·N²', 'I/N', 'I/N²', 'I·N'], a: 2, w: 'On écrit l’égalité des énergies cinétiques : ½·Jéq·ωm² = ½·I·(ωm/N)².' },
+      { q: 'D’où peut venir le retard pur observé ?', o: ['De l’inertie du rotor', 'Du temps de calcul, de la mesure et du rattrapage des jeux', 'De la résistance du moteur', 'De la tension d’alimentation'], a: 1, w: 'Pendant ces durées, la sortie ne réagit pas du tout. L’inertie, elle, donne une réponse progressive.' },
+      { q: 'La vis sans fin a un rendement de 0,5. Quel avantage y trouve-t-on ici ?', o: ['Elle économise l’énergie', 'Elle est pratiquement irréversible : le poids ne peut pas entraîner le moteur', 'Elle augmente la vitesse', 'Elle supprime le jeu'], a: 1, w: 'Un rendement direct inférieur ou égal à 0,5 correspond à une transmission irréversible. Le robot garde sa position moteur coupé.' }
+    ]
+  },
+  s7: {
+    title: 'Compenser le pôle, gérer le retard', level: 'Niveau 3 · Approfondir (PSI*)', time: '50 min', course: 'asservissement',
+    goal: 'Établir les fonctions de transfert, régler un PI par compensation de pôle et expliquer le rôle de la saturation.',
+    steps: [
+      'Écrivez la FTBO avec un correcteur proportionnel, puis la FTBF par la formule de Black, sans le retard.',
+      'Décochez l’action intégrale. Mesurez l’écart statique et comparez avec 1/(1 + Kp·Kv). Pourquoi l’écart réel est-il plus grand ?',
+      'Recochez l’action intégrale. Quelle valeur de Ti compense le pôle dominant ? Que devient la FTBO ?',
+      'Avec Kp = 0,35, quels critères ne sont pas respectés ? Cherchez Kp pour obtenir 60° de marge de phase. Vérifiez les quatre critères.',
+      'Portez le retard à 80 ms, puis à 120 ms. Expliquez l’effet avec T·ωc.',
+      'Baissez la saturation à 5 V avec Kp = 0,35, puis décochez l’anti-emballement. Comparez les dépassements et la tension demandée après la perturbation.',
+      'Observez la chute de vitesse sous le couple ajouté. Kp la réduit-elle beaucoup ? Pourquoi le retard l’en empêche-t-il ?',
+      'Comparez précision, rapidité et stabilité avant et après réglage, puis répondez à la question : la vitesse linéaire dépasse-t-elle 2 cm/s ?'
+    ],
+    defi: { q: 'Avec Ti = τ = 45 ms, la boucle ouverte vaut Kp·Kv·e^(−Tp)/(Ti·p), avec Kv = 2,05 (tr/min)/V. Le retard total est de 45 ms (40 ms, plus 5 ms pour l’échantillonnage). Quel Kp donne une marge de phase de 60° ?',
+      a: 'Mφ = 90° − T·ωc = 60°, donc T·ωc = π/6 et ωc = 0,524/0,045 = 11,6 rad/s. Le gain vaut 1 à ωc : Kp = Ti·ωc/Kv = 0,045 × 11,6/2,05 ≈ <b>0,25 V/(tr/min)</b>.' },
+    qcm: [
+      { q: 'Quel paramètre du PI compense le pôle dominant ?', o: ['Kp, choisi égal à τ', 'Ti, choisi égal à τ', 'La saturation', 'La période d’échantillonnage'], a: 1, w: 'Le numérateur 1 + Ti·p se simplifie avec le dénominateur 1 + τ·p.' },
+      { q: 'Quelle est la FTBF d’une boucle à retour unitaire de FTBO H ?', o: ['1/(1 + H)', 'H/(1 + H)', 'H/(1 − H)', 'H·(1 + H)'], a: 1, w: 'C’est la formule de Black. L’écart, lui, vaut 1/(1 + H) fois la consigne.' },
+      { q: 'Que retire un retard T à la phase, à la pulsation de coupure ?', o: ['T·ωc (en radians)', '90°', 'T/ωc', 'Rien, il change le gain'], a: 0, w: '|e^(−jωT)| = 1 et son argument vaut −ωT : seul l’argument change.' },
+      { q: 'Avec Kp = 0,35 et Ti = 45 ms, la marge de phase est d’environ :', o: ['10°', '49°', '75°', '120°'], a: 1, w: 'ωc = 15,9 rad/s et 90° − 0,045 × 15,9 × 180/π ≈ 49°.' },
+      { q: 'À quoi sert le bloc de saturation dans le modèle Simulink ?', o: ['À supprimer le bruit', 'À représenter la tension maximale que l’alimentation peut fournir', 'À compenser le retard', 'À augmenter le gain'], a: 1, w: 'Un modèle linéaire peut demander n’importe quelle tension. La saturation rend la simulation réaliste, surtout pour de grands échelons.' }
+    ]
+  }
+};
+
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d/.test(o)) || /^Aucun|^Ils/.test(q.o[3])) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
+
+/* ---------- cours ---------- */
+const COURSE = [];
+COURSE.push({ id: 'presentation', t: 'Le robot nettoyeur de vitres', h: `
+<p>Le robot nettoyeur de vitres figure parmi les supports de l’oral de TP de Centrale-Supélec, session 2025. Un candidat décrit un robot Hobot instrumenté par DMS, à deux patins rotatifs. Le même type de robot a servi de support au baccalauréat S-SI 2020 : ce sujet fournit la plupart des valeurs du jumeau.</p>
+<p>Attention, DMS propose aussi un robot laveur à deux chenilles. Ses activités sont différentes. Cette page ne traite que du robot à deux patins ronds.</p>
+<table class="ctable"><tr><th>Élément</th><th>Donnée publiée</th></tr>
+<tr><td>Dimensions, masse</td><td>295 × 148 × 120 mm ; 0,93 kg</td></tr><tr><td>Alimentation</td><td>24 V par câble, batterie de secours 14,8 V</td></tr><tr><td>Transmission d’un patin</td><td>vis à 1 filet, roue de 32 dents, train épicycloïdal 10 / 32 dents</td></tr><tr><td>Entraxe des patins</td><td>148 mm, centre de gravité au milieu</td></tr><tr><td>Pas</td><td>60° à l’horizontale, 30° à la verticale</td></tr></table>
+<h3>Principe de la marche</h3>
+<ul><li>La <b>turbine</b> crée une dépression dans les deux patins et plaque le robot contre la vitre.</li><li>Le <b>patin pivot</b> tourne lentement par rapport au corps. Comme il adhère à la vitre, c’est le corps qui tourne autour de lui.</li><li>Le <b>patin libre</b> tourne vite : il nettoie et se laisse déplacer facilement.</li><li>Quand l’angle maximal est atteint, les rôles s’échangent.</li></ul>
+<div class="retain"><b>À retenir.</b> Le centre de gravité décrit des arcs de cercle successifs, de rayon L/2, tantôt sous un patin, tantôt au-dessus de l’autre.</div>` });
+COURSE.push({ id: 'reduction', t: 'Rapport de réduction et capteur', h: `
+<h3>Roue et vis sans fin</h3>
+<div class="formula">|ω2/ω1| = z1/z2 = 1/32</div>
+<h3>Train épicycloïdal</h3>
+<p>Le planétaire a est l’entrée, la couronne c est liée au corps, le porte-satellites p entraîne le patin. Vu du porte-satellites, le train est ordinaire ; un contact extérieur et un contact intérieur donnent un rapport négatif :</p>
+<div class="formula">(ωa − ωp) / (ωc − ωp) = −zc/za     avec ωc = 0<br>ωp/ωa = za / (za + zc) = 10/42 ≈ 0,238</div>
+<div class="formula">ω patin / ω moteur = 1/32 × 10/42 = 1/134,4</div>
+<p>Le nombre de dents des satellites n’intervient pas dans le rapport. Les conditions de montage imposent zc = za + 2·zs, soit 11 dents ; le sujet en annonce 10, ce qui suppose une denture corrigée.</p>
+<h3>Capteur à effet Hall</h3>
+<p>Un aimant lié à l’arbre du moteur passe devant le capteur. Avec n impulsions par tour et une fenêtre Tc, le comptage a pour résolution :</p>
+<div class="formula">q = 60 / (n·N·Tc)     (tr/min au patin, N = 134,4)</div>
+<p>Pour une seule impulsion par tour et 50 ms, q ≈ 8,9 tr/min : c’est plus que la vitesse à mesurer. On chronomètre donc la durée Δt entre deux fronts, et la vitesse vaut 60/(n·N·Δt).</p>
+<div class="retain"><b>À retenir.</b> Comptage à haute vitesse, chronométrage à basse vitesse.</div>` });
+COURSE.push({ id: 'angle', t: 'Angle, glissement et intégration', h: `
+<p>Le capteur du moteur donne la vitesse du corps par rapport au patin. La centrale inertielle donne la vitesse du corps par rapport à la vitre. La composition des vitesses de rotation relie les deux :</p>
+<div class="formula">Ω(corps/vitre) = Ω(corps/patin) + Ω(patin/vitre)</div>
+<p>Le dernier terme est nul si le patin adhère. Sinon, c’est le glissement.</p>
+<h3>Méthode des rectangles</h3>
+<div class="formula">θ(tk) = θ(tk−1) + Ω(tk−1)·Te</div>
+<p>L’erreur vient surtout des phases où la vitesse varie. Un biais b du capteur produit une erreur b·t qui augmente avec le temps.</p>
+<h3>Accéléromètre</h3>
+<p>À l’arrêt, il mesure la projection de la pesanteur sur les axes du robot :</p>
+<div class="formula">ax = g·sin θ     ⇒     mot lu = 16 384·sin θ</div>
+<p>Le gyromètre est précis à court terme, l’accéléromètre à long terme. Un filtre complémentaire combine les deux.</p>
+<div class="retain"><b>À retenir.</b> Un codeur côté moteur ne voit pas ce qui se passe au contact. Pour connaître l’angle réel, il faut un capteur lié au corps.</div>` });
+COURSE.push({ id: 'varignon', t: 'Vitesse du centre de gravité', h: `
+<p>Le corps S est en rotation autour de (A, z). Son torseur cinématique au point A a pour résultante Ω·z et pour moment V(A) = 0. La formule de Varignon donne :</p>
+<div class="formula"><b>V</b>(G, S/0) = <b>V</b>(A, S/0) + <b>GA</b> ∧ <b>Ω</b>(S/0)     ⇒     V(G) = (L/2)·Ω     et     V(B) = L·Ω</div>
+<h3>Vitesse moyenne</h3>
+<p>Pendant un pas, θ varie de −θmax à +θmax. L’avance vaut L·sin θmax et la durée 2·θmax/Ω + t0 :</p>
+<div class="formula">V = L·sin θmax / (2·θmax/Ω + t0)</div>
+<ul><li>Si t0 = 0, V = (L·Ω/2)·(sin θmax/θmax) : la borne L·Ω/2 n’est approchée qu’aux petits angles.</li><li>Si t0 > 0, un angle optimal existe : tan θ − θ = Ω·t0/2.</li></ul>
+<p>Avec 6,67 tr/min, ± 30° et t0 = 0,5 s, on trouve 3,7 cm/s. À 3 tr/min, le robot plafonne à 1,9 cm/s et l’exigence n’est pas tenue.</p>
+<h3>Conditions sur l’angle</h3>
+<p>Un grand débattement augmente l’ondulation de la trajectoire, de hauteur L·(1 − cos θmax) entre extrêmes, soit 20 mm à 30°. Le corrigé du baccalauréat donne aussi 20 mm.</p>
+<div class="retain"><b>À retenir.</b> On agit d’abord sur Ω, ensuite sur t0, enfin sur θmax.</div>` });
+COURSE.push({ id: 'adherence', t: 'Adhérence et patin libre', h: `
+<div class="formula">N = Δp·π·Ri²     T ≤ μ·N</div>
+<p>À l’arrêt, les deux patins adhèrent : 2·μ·N ≥ m·g. Avec μ = 0,75 et Ri = 50 mm, il faut Δp ≥ 7,8 hPa. Le sujet de baccalauréat exige 8,5 hPa. En marche, si un seul patin portait tout le poids, il faudrait 15,5 hPa.</p>
+<h3>Pourquoi le patin libre tourne-t-il vite ?</h3>
+<p>En un point P du patin, le frottement est opposé à la vitesse de glissement, somme de la vitesse v du centre et de la vitesse due à la rotation ω1. Quand la rotation domine, les contributions se compensent presque. Pour une couronne sous pression uniforme, de rayons Ri et Re, et si v est petite devant ω1·Ri :</p>
+<div class="formula">F ≈ μ·N·v / (ω1·(Ri + Re))</div>
+<p>La résistance devient proportionnelle à v, comme un frottement visqueux. À 20 hPa et 40 tr/min, elle passe de 11,8 N à 2,4 N. Le corrigé du baccalauréat retient aussi une action tangentielle de 2,4 N.</p>
+<h3>Turbine et batterie</h3>
+<p>Dépression et couple varient comme le carré de la vitesse de la turbine. Le courant est donc proportionnel à Δp et la tension à √Δp, si l’on néglige la résistance du moteur.</p>
+<div class="retain"><b>À retenir.</b> Le frottement de glissement s’oppose à la vitesse de glissement locale. En ajoutant une rotation, on change sa direction, pas sa norme.</div>` });
+COURSE.push({ id: 'moteur', t: 'Modèle de l’entraînement', h: `
+<div class="formula">u = R·i + K·ω     Cm = K·i     Jeq·dω/dt = K·i − Cf − C/(N·η)</div>
+<p>avec N = 134,4, η = 0,5 × 0,8 = 0,4 et C le couple résistant sur le patin.</p>
+<h3>Inertie équivalente</h3>
+<div class="formula">I = IG + m·(L/2)² = 4,4·10⁻³ + 0,933 × 0,074² = 9,5·10⁻³ kg·m²<br>Jeq = Jrotor + I/N²</div>
+<h3>Point de fonctionnement</h3>
+<div class="formula">Cm = 1,434 + 34/(134,4 × 0,4) = 2,07 mN·m     i = 60 mA<br>u = 15 × 0,060 + 0,0347 × 93,9 = 4,15 V     α = 17,3 %</div>
+<h3>Fonction de transfert</h3>
+<div class="formula">H(p) = Kv·e^(−T·p) / (1 + τ·p)     Kv = 1/(K·N)     τ = R·Jeq/K² = 45 ms</div>
+<p>Le retard regroupe le calcul, la mesure et le rattrapage des jeux. L’inductance n’est pas publiée ; on la néglige, car sa constante de temps est en général très courte.</p>
+<h3>Irréversibilité</h3>
+<p>Le rendement de la vis ne dépasse pas 0,5 : le patin ne peut pas entraîner le moteur. Le jumeau suppose donc qu’une charge motrice n’aide pas le moteur.</p>
+<div class="retain"><b>À retenir.</b> L’inertie se divise par N², le couple résistant par N·η.</div>` });
+COURSE.push({ id: 'asservissement', t: 'Correcteur PI et retard (PSI*)', h: `
+<h3>Formule de Black</h3>
+<div class="formula">FTBF = Kp·H / (1 + Kp·H)     écart statique = 1/(1 + Kp·Kv) avec un correcteur proportionnel</div>
+<p>Les frottements ajoutent un écart, car ils agissent comme une perturbation constante.</p>
+<h3>Compensation de pôle</h3>
+<div class="formula">C(p) = Kp·(1 + Ti·p)/(Ti·p)     et     Ti = τ     ⇒     FTBO = Kp·Kv·e^(−T·p) / (Ti·p)</div>
+<p>Il reste un intégrateur et un retard. La marge de phase s’écrit :</p>
+<div class="formula">ωc = Kp·Kv/Ti     Mφ = 90° − T·ωc·180/π</div>
+<p>Imposer 60° donne ωc = π/(6·T). Le retard limite donc directement la rapidité de la boucle.</p>
+<h3>Saturation</h3>
+<p>La tension reste entre 0 et la tension d’alimentation. Quand le correcteur demande davantage, la boucle est ouverte et l’intégrale s’accumule. L’anti-emballement suspend l’intégration pendant ce temps.</p>
+<h3>Marche à vitesse unique</h3>
+<p>Une vitesse constante, tenue malgré les couples résistants, rend la durée des pas prévisible. On peut alors régler θmax et t0 en connaissance de cause.</p>
+<div class="retain"><b>À retenir.</b> Précision : l’intégrateur. Rapidité : la pulsation de coupure. Stabilité : la marge, rognée par T·ωc.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures et s’évalue uniquement à l’oral, avec une synthèse finale. Voici le déroulé rapporté par un candidat et les ateliers correspondants.</p>
+<table class="ctable"><tr><th>Partie</th><th>Travail demandé</th><th>Atelier</th></tr>
+<tr><td>1. Prise en main (40 min)</td><td>déplacement vertical du centre de gravité, chaîne d’énergie, utilisation des deux moteurs, intérêt du débattement maximal</td><td>1 et 5</td></tr>
+<tr><td>2. Angle maximal (1 h)</td><td>capteur angulaire et centrale inertielle, rapport de réduction, capteur à effet Hall et précision sur la vitesse</td><td>2 et 3</td></tr>
+<tr><td>3. Vitesse du centre de gravité (1 h 20)</td><td>Varignon, méthode des rectangles en Python pour un angle puis un temps, vitesse maximale et condition sur l’angle, premier ordre avec retard, simulation avec couples résistants et Jeq</td><td>3, 4 et 6</td></tr>
+<tr><td>4. Vitesse unique (30 min)</td><td>rôle du bloc de saturation, formule de Black, comparaison précision, rapidité, stabilité, compensation du pôle dominant</td><td>7</td></tr></table>
+<h3>À savoir refaire sans notes</h3>
+<ul><li>Changer un torseur cinématique de point.</li><li>Écrire Willis et annuler la bonne vitesse.</li><li>Coder une intégration par rectangles, puis chercher l’instant où un seuil est franchi. Le candidat a jugé cette question difficile.</li><li>Régler un PI par compensation de pôle.</li></ul>
+<h3>Trame de synthèse</h3>
+<ol><li>Problématique : tenir plus de 2 cm/s.</li><li>Modèle : V = L·sin θmax/(2·θmax/Ω + t0).</li><li>Mesure : le capteur du moteur surestime l’angle, la centrale inertielle révèle le glissement.</li><li>Réglage : vitesse asservie, débattement voisin de l’optimum.</li><li>Conclusion chiffrée, avec l’écart entre modèle et système réel.</li></ol>
+<h3>Conseils du candidat</h3>
+<ul><li>Préparez, avant chaque passage de l’examinateur, ce que vous allez lui présenter.</li><li>Écrivez au fil du TP de petites phrases qui serviront à la synthèse.</li></ul>
+<div class="retain"><b>À retenir.</b> Le jury attend une démarche : problème, modèle, essai, comparaison, conclusion.</div>` });
+COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
+<dl class="gloss"><dt>Patin pivot</dt><dd>patin qui adhère à la vitre et autour duquel le corps tourne</dd><dt>Patin libre</dt><dd>patin qui tourne vite, nettoie et se déplace</dd><dt>Débattement θmax</dt><dd>angle maximal entre l’axe du robot et sa direction moyenne</dd><dt>Dépression</dt><dd>écart entre la pression atmosphérique et la pression sous le patin</dd><dt>MLI</dt><dd>modulation de largeur d’impulsion, réglée par le rapport cyclique</dd><dt>Centrale inertielle</dt><dd>ensemble de gyromètres et d’accéléromètres</dd></dl>
+<h3>Sources consultées</h3>
+<ul>
+<li><a href="https://sti.eduscol.education.fr/sites/eduscol.education.fr.sti/files/concours-examens/10853/10853-20siscmlr1.pdf" target="_blank" rel="noopener">Sujet de baccalauréat S-SI 2020</a> et <a href="https://sti.eduscol.education.fr/sites/eduscol.education.fr.sti/files/concours-examens/10853/10853-20siscmlr1c.pdf" target="_blank" rel="noopener">son corrigé</a> : architecture, dentures, moteur, inerties, pas, dépression, écarts mesurés. Consultés sous forme de texte, sans les figures.</li>
+<li><a href="https://gzhls.at/blob/ldb/5/d/0/8/1dc7288add2eadace98cd77fc3d2ab4f03e4.pdf" target="_blank" rel="noopener">Notice HOBOT-188</a> et <a href="https://www.nettoyeurdevitre.fr/wp-content/uploads/2017/10/notice-Eziclean-Hobot-V2-1.pdf" target="_blank" rel="noopener">notice e.ziclean Hobot</a> : dimensions, masse, alimentation, principe.</li>
+<li><a href="https://mysku.club/blog/diy/79490.html" target="_blank" rel="noopener">Réparation d’un HOBOT-188</a> : un moteur par patin, vis emmanchée sur l’arbre.</li>
+<li><a href="https://patents.google.com/patent/CN104905728B/en" target="_blank" rel="noopener">Brevet CN104905728B</a>, sur un robot à marche pendulaire voisin : deux ventouses reliées à une même pompe, mesure d’inclinaison.</li>
+<li><a href="https://ericecmorlaix.github.io/TSI_2024-2025/SU/hobot-statique.pdf" target="_blank" rel="noopener">Exercice de statique sur le Hobot 388</a> : coefficient d’adhérence.</li>
+<li><a href="https://www.dmseducation.com/wp-content/uploads/2024/09/Z720141-C1-ROBOT-LAVEUR-DE-VITRE-CPGE.pdf" target="_blank" rel="noopener">Fiche DMS du robot laveur à chenilles</a>, consultée pour distinguer les deux versions.</li>
+<li>Témoignage d’un candidat sur ce TP.</li></ul>
+<h3>Ce qui n’est pas publié</h3>
+<p>L’agencement intérieur coté, le nombre d’impulsions du capteur à effet Hall, la vitesse rapide et les sens de rotation des patins, l’inertie du rotor, le retard, le temps de changement de pivot, les réglages de l’asservissement et le reste du cahier des charges. Le jumeau utilise des valeurs calées, signalées dans l’atelier 1.</p>` });
+/* ---------- interface ---------- */
+const UI = { cur: 's1' };
+const AS = { key: 's1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'presentation' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : le robot nettoyeur de vitres'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Sept ateliers autour du robot nettoyeur de vitres : présentation du système, réduction et capteur à effet Hall, angle réel et centrale inertielle, vitesse du centre de gravité, adhérence, moteur et retard, asservissement. Le dernier vise le niveau PSI*.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
+    '<h3>Limites du jumeau</h3><p>La géométrie, les dentures et le moteur viennent d’un sujet de baccalauréat sur ce type de robot. L’agencement intérieur, le capteur à effet Hall, le retard et les vitesses non publiées sont estimés. Vous pouvez remplacer les principales valeurs dans l’atelier 1.</p>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
+});
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const b = $('#bTheme'); b.setAttribute('aria-pressed', dark ? 'true' : 'false'); b.textContent = dark ? 'Mode clair' : 'Mode sombre';
+}
+$('#bTheme').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') !== 'dark'; applyTheme(d); lsSet('vitres-theme', d ? 'dark' : 'light'); mountWs(); });
+(function init() { applyTheme(lsGet('vitres-theme', 'light') === 'dark'); AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); })();
+</script>
+
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>
