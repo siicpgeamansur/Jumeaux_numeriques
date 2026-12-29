@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jumeau numérique attelle CPM — SII · PCSI / PSI*</title>
-<meta name="description" content="Six ateliers autour de l’attelle CPM de genou : présentation du système, loi entrée-sortie du mécanisme, trapèze et dimensionnement du moteur, asservissement en cascade, analyse fréquentielle et…">
+<meta name="description" content="Neuf ateliers autour de l’attelle CPM de genou, avec les questions d’un oral de TP Centrale-Supélec : mécanisme, moteur, asservissement en cascade, boucle de courant, identification de Jeq et effort du patient.">
 <script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -228,7 +228,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
-const KEYS = { act: 'cpm-twin-v1' };
+const KEYS = { act: 'cpm-twin-v2' };
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
 let toastT = null;
@@ -383,6 +383,7 @@ function plot(o) {
   (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
   let paths = '';
   o.series.forEach(s => {
+    if (s.pts) { s.x.forEach((x, k) => { paths += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(s.y[k]).toFixed(1)}" r="4" style="fill:${s.c}"/>`; }); return; }
     const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
     for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
     paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
@@ -680,7 +681,7 @@ function mount1(root) {
   <text x="10" y="232" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="190" y="232" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie</text>
   <text x="380" y="232" font-size="11.5" style="fill:var(--muted)">Le courant et la vitesse du moteur sont aussi mesurés pour les deux boucles internes.</text></svg>`;
   root.append(dg);
-  root.append(h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = relevé dans une source publique ; catalogue = valeur d’un appareil voisin ; calé = choisi par l’auteur de cette page faute de donnée publiée. Les ateliers 2 à 6 utilisent les valeurs ci-dessous.'));
+  root.append(h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = relevé dans une source publique ; catalogue = valeur d’un appareil voisin ; calé = choisi par l’auteur de cette page faute de donnée publiée. Les ateliers 2 à 9 utilisent les valeurs ci-dessous.'));
   const rows = PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, p[2] === 'doc' ? 'documenté' : p[2] === 'cat' ? 'catalogue' : 'calé')), h('td', { class: 'small' }, p[3])));
   root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, rows))));
   root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Si vous disposez du dossier technique du CPM-130, saisissez ici les valeurs réelles : tous les ateliers se recalculent.'));
@@ -853,25 +854,145 @@ function mount6(root) {
   draw();
 }
 WORKSHOPS.push({ id: 's6', title: 'Correcteurs (PSI*)', hint: 'Comparez trois réglages de la boucle de position face à la rampe de consigne et à un spasme.', mount: mount6, reset: () => { Object.assign(S6, { th0: 10, th1: 40, v: 4, m: 4, k: 0.4, spasm: true, C: [{ nm: 'P seul', Kp: 5, Ki: 0, Kd: 0, ff: false }, { nm: 'P + anticipation', Kp: 5, Ki: 0, Kd: 0, ff: true }, { nm: 'PID + anticipation', Kp: 5, Ki: 2, Kd: 0.05, ff: true }] }); } });
+/* données d'un essai à copier dans un tableur ou dans Python */
+function donnees(entete, lignes) {
+  const txt = entete + '\n' + lignes.map(l => l.join(';')).join('\n'), ta = h('textarea', { rows: 6, readonly: true, class: 'mono', 'aria-label': 'Données de l’essai' }); ta.value = txt;
+  const b = h('button', { class: 'btn sm', type: 'button', onclick: () => { const ok = () => toast('Données copiées'); ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, () => toast('Copie refusée : sélectionnez le texte puis Ctrl+C')); else if (document.execCommand('copy')) ok(); } }, 'Copier');
+  return h('details', { style: 'margin:8px 0' }, h('summary', { style: 'cursor:pointer' }, 'Données de l’essai, pour un tableur ou Python'), h('p', { class: 'small', style: 'margin:6px 0' }, 'Séparateur « ; », point décimal. ', b), ta);
+}
+/* ---------- essais simulés pour les ateliers 7 à 9 (oral) ---------- */
+/* tirage pseudo-aléatoire reproductible : u() uniforme sur [0 ; 1[, g() gaussien centré réduit */
+function alea(seed) { let s = (seed * 2654435761 + 12345) >>> 0; const u = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; for (let k = 0; k < 5; k++) u(); return { u, g: () => { let a = 0; for (let k = 0; k < 12; k++) a += u(); return a - 6; } }; }
+function droite(x, y) { const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; for (let k = 0; k < n; k++) { sxy += (x[k] - mx) * (y[k] - my); sxx += (x[k] - mx) ** 2; } return { a: my - sxy / sxx * mx, b: sxy / sxx }; }
+/* rotor bloqué, courant imposé : tension lue, avec une chute de tension aux balais de 0,15 V */
+function essaiR(Q, seed, nb) { const r = alea(seed), R = Q.R * (0.94 + 0.12 * r.u()), i = [], u = []; for (let k = 1; k <= nb; k++) { const a = 2.5 * k / nb; i.push(+a.toFixed(2)); u.push(+(R * a + 0.15 + 0.03 * r.g()).toFixed(3)); } return { i, u, R }; }
+/* boucle de courant, rotor bloqué : échelon de 1 A, correcteur Kp·(1 + 1/(Ti·p)), hacheur ±Umax */
+function boucleI(Q, Kp, Ti, tend) { const dt = 2e-6, t = [], i = []; let a = 0, I = 0, k = 0; for (let s = 0; s <= tend; s += dt, k++) { const e = 1 - a, u0 = Kp * (e + (Ti ? I / Ti : 0)), u = clamp(u0, -Q.Umax, Q.Umax); if (u === u0) I += e * dt; if (k % 10 === 0) { t.push(s * 1000); i.push(a); } a += dt * (u - Q.R * a) / Q.L; } return { t, i }; }
+/* échelon de courant moteur libre : la vitesse mesurée passe par un filtre numérique de constante T */
+const ESS = { I0: 0.6, t0: 0.05, Te: 1e-3, wlim: 260, qc: 2000 };
+function essaiJ(Q, seed, sec) {
+  const r = alea(seed + 40), J = Q.J * (0.9 + 0.8 * r.u()), T = 0.004 + 0.010 * r.u(), dt = 1e-4, t = [], i = [], wm = []; let w = 0, phi = 0, c0 = 0, wf = 0, fin = false, k = 0;
+  for (let s = 0; s <= 0.45 + 1e-9; s += dt, k++) {
+    const Cs = sec ? Q.cs : 0; if (w >= ESS.wlim) fin = true;
+    const ii = s < ESS.t0 ? 0 : fin ? Cs / Q.kt : ESS.I0;
+    if (k % 10 === 0) { const c = Math.floor(phi / (2 * Math.PI) * ESS.qc); wf += ESS.Te / (T + ESS.Te) * ((c - c0) * 2 * Math.PI / ESS.qc / ESS.Te - wf); c0 = c; t.push(+s.toFixed(4)); i.push(ii + 0.008 * r.g()); wm.push(wf); }
+    w += dt * (Q.kt * ii - (w > 0 || ii * Q.kt > Cs ? Cs : Q.kt * ii)) / J; phi += w * dt;
+  }
+  /* dérivée centrée sur ± 2 points */
+  const a = wm.map((v, n) => n < 2 || n > wm.length - 3 ? 0 : (wm[n + 2] - wm[n - 2]) / (4 * ESS.Te));
+  return { t, i, w: wm, a, J, T };
+}
+const accTh = (Q, J, T, t) => t < ESS.t0 ? 0 : Q.kt * ESS.I0 / J * (1 - Math.exp(-(t - ESS.t0) / T));
+/* écart quadratique moyen entre l'accélération dérivée et l'accélération théorique, dans la fenêtre [t1 ; t2] */
+function critJ(Q, d, J, T, t1, t2) { let s = 0, n = 0; d.t.forEach((t, k) => { if (t >= t1 - 1e-9 && t <= t2 + 1e-9) { s += (d.a[k] - accTh(Q, J, T, t)) ** 2; n++; } }); return n ? Math.sqrt(s / n) : NaN; }
+function balayage(Q, d, t1, t2) { let b = { c: Infinity }; const Js = [], Ts = []; for (let J = 0.5e-5; J <= 2.5e-5 + 1e-9; J += 0.02e-5) Js.push(J); for (let T = 0.001; T <= 0.020 + 1e-9; T += 0.0005) Ts.push(T); Js.forEach(J => Ts.forEach(T => { const c = critJ(Q, d, J, T, t1, t2); if (c < b.c) b = { c, J, T }; })); return Object.assign(b, { Js, Ts, n: Js.length * Ts.length }); }
+/* le patient pousse : F = k·(recul demandé − recul du chariot) ; l'axe cède à la vitesse Kf·(F − seuil). Efforts en N, longueurs en mm */
+function essaiEffort(Q, o) {
+  const dt = 1e-3, vmax = Q.wmax * Q.p * 1000 / (2 * Math.PI * Q.N), Fs = 5 * G0, out = { t: [], F: [], x: [] }; let x = 0, v = 0, Fm = 0, tsup = 0, Fmax = 0;
+  for (let t = 0; t <= 6; t += dt) {
+    const d = o.F * G0 / o.k * clamp((t - 0.5) / o.tm, 0, 1), F = Math.max(0, o.k * (d - x)); Fm += dt / 0.02 * (F - Fm);
+    const vc = o.on ? clamp(o.Kf * (Fm - Fs), -vmax, vmax) : 0; v += dt * Q.wv * (vc - v); x = Math.max(0, x + v * dt); if (x === 0 && v < 0) v = 0;
+    if (F > 1.05 * Fs) tsup += dt; Fmax = Math.max(Fmax, F); out.t.push(t); out.F.push(F / G0); out.x.push(x);
+  }
+  return Object.assign(out, { tsup, Fmax: Fmax / G0, Ffin: out.F[out.F.length - 1], xfin: x, vmax });
+}
+/* ================= Atelier 7 : boucle de courant (oral) ================= */
+const S7 = { seed: 1, nb: 8, Kp: 0.3, Ti: 0, vu: false };
+function mount7(root) {
+  root.append(h('h2', null, 'Mesurer R et régler la boucle de courant'),
+    h('p', null, 'Le moteur est asservi en courant : on impose i, donc le couple. Pour régler ce correcteur, il faut R et L. L se lit dans la documentation ; R se mesure, rotor bloqué, à partir de la tension et du courant.'));
+  const box = h('div'), st = h('div'), box2 = h('div'), st2 = h('div'), msg = h('div', { class: 'verdict', id: 'm7' });
+  const bV = h('button', { class: 'btn', type: 'button', onclick: () => { S7.vu = !S7.vu; draw(); } });
+  const draw = () => {
+    const e = essaiR(P, S7.seed, S7.nb), d = droite(e.i, e.u); box.innerHTML = ''; st.innerHTML = ''; box2.innerHTML = ''; st2.innerHTML = '';
+    const ser = [{ x: e.i, y: e.u, c: 'var(--c1)', l: 'mesures', pts: true }]; if (S7.vu) ser.push({ x: [0, 2.6], y: [d.a, d.a + 2.6 * d.b], c: 'var(--c2)', l: 'droite de régression', w: 1.6 });
+    box.append(plot({ title: 'Rotor bloqué : tension selon le courant imposé', xn: 'i', xl: 'courant (A)', yl: 'V', xr: [0, 2.6], yr: [0, 3.2], h: 210, series: ser }), donnees('i(A);u(V)', e.i.map((x, k) => [x, e.u[k]])));
+    bV.textContent = S7.vu ? 'Masquer la régression' : 'Vérifier avec la régression';
+    st.append(stats([['Premier point : u/i', fm(e.u[0] / e.i[0], 2) + ' Ω'], ['Dernier point : u/i', fm(e.u[S7.nb - 1] / e.i[S7.nb - 1], 2) + ' Ω'], ['Pente de la droite', S7.vu ? fm(d.b, 2) + ' Ω' : 'à calculer'], ['Tension à courant nul', S7.vu ? fm(d.a, 2) + ' V' : 'à calculer']]));
+    const b = boucleI(P, S7.Kp, S7.Ti / 1000, 0.006), mx = Math.max(...b.i), fin = b.i[b.i.length - 1], k63 = b.i.findIndex(v => v >= 0.632);
+    box2.append(plot({ title: 'Échelon de courant de 1 A, rotor bloqué', xl: 'temps (ms)', yl: 'A', yr: [0, 1.5], h: 210, series: [{ x: [0, 6], y: [1, 1], c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: b.t, y: b.i, c: 'var(--c1)', l: 'courant' }] }));
+    st2.append(stats([['Courant après 6 ms', fm(fin, 2) + ' A'], ['Erreur', fm((1 - fin) * 100, 0) + ' %'], ['Dépassement', fm(Math.max(0, mx - 1) * 100, 0) + ' %'], ['Temps à 63 % de la consigne', k63 < 0 ? 'jamais atteint' : fm(b.t[k63], 2) + ' ms'], ['Constante électrique L/R', fm(P.L / P.R * 1000, 2) + ' ms']]));
+    setMsg('#m7', !S7.Ti ? 'Correcteur P : le courant s’arrête à ' + fm(fin, 2) + ' A pour 1 A demandé. La boucle ouverte est de classe 0, il reste une erreur.' : mx > 1.05 ? 'Correcteur PI : l’erreur disparaît, mais le courant dépasse la consigne de ' + fm((mx - 1) * 100, 0) + ' %. Rapprochez Ti de L/R.' : 1 - fin > 0.02 ? 'Correcteur PI : l’erreur diminue, mais lentement.' : 'Correcteur PI : erreur nulle et pas de dépassement notable.', !S7.Ti || mx > 1.05 || 1 - fin > 0.02 ? 'warn' : 'yes');
+  };
+  root.append(h('h3', null, 'Identifier R'), h('div', { class: 'opts' }, sld('Nombre de points', 3, 15, 1, S7.nb, v => '' + v, v => { S7.nb = v; draw(); }), sld('Moteur étudié', 1, 10, 1, S7.seed, v => 'n° ' + v, v => { S7.seed = v; S7.vu = false; draw(); }), bV), box, st,
+    h('p', { class: 'small' }, 'Essai simulé. La résistance change un peu d’un moteur à l’autre, et la mesure comprend une petite chute de tension aux balais.'),
+    h('h3', null, 'Régler le correcteur de courant'), h('p', { class: 'small' }, 'C(p) = Kp·(1 + 1/(Ti·p)). Ti = 0 supprime l’action intégrale. Le calcul utilise R et L du tableau de l’atelier 1.'),
+    h('div', { class: 'opts' }, sld('Gain Kp', 0.05, 5, 0.05, S7.Kp, v => fm(v, 2) + ' V/A', v => { S7.Kp = v; later('d7', draw); }), sld('Constante Ti', 0, 1, 0.02, S7.Ti, v => v ? fm(v, 2) + ' ms' : 'sans', v => { S7.Ti = v; later('d7', draw); })), box2, st2, msg);
+  draw();
+}
+WORKSHOPS.push({ id: 's7', title: 'Courant et R (oral)', hint: 'Mesurez la résistance rotor bloqué, puis réglez le correcteur PI de courant.', mount: mount7, reset: () => { Object.assign(S7, { seed: 1, nb: 8, Kp: 0.3, Ti: 0, vu: false }); } });
+
+/* ================= Atelier 8 : Jeq et filtre (oral) ================= */
+const S8 = { seed: 1, sec: false, J: 1.0, T: 2, t1: 0, t2: 0.45, bal: null };
+function mount8(root) {
+  root.append(h('h2', null, 'Identifier Jeq et le filtre de vitesse'),
+    h('p', null, 'On impose un échelon de courant de 0,6 A, moteur et vis libres, sans patient. La carte renvoie une vitesse filtrée par un filtre numérique de constante T. Deux inconnues restent : l’inertie équivalente Jeq et T. On les cherche en superposant l’accélération calculée et l’accélération tirée de la mesure.'));
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm8' }), res = h('div');
+  const cJ = sld('Jeq', 0.5, 2.5, 0.02, S8.J, v => fm(v, 2) + '·10⁻⁵ kg·m²', v => { S8.J = v; later('d8', draw); }), cT = sld('T', 1, 20, 0.5, S8.T, v => fm(v, 1) + ' ms', v => { S8.T = v; later('d8', draw); });
+  const draw = () => {
+    const d = essaiJ(P, S8.seed, S8.sec), J = S8.J * 1e-5, T = S8.T / 1000, c = critJ(P, d, J, T, S8.t1, S8.t2), amax = P.kt * ESS.I0 / 0.9e-5, ath = d.t.map(t => accTh(P, J, T, t)); box.innerHTML = ''; st.innerHTML = '';
+    const dans = k => d.t[k] >= S8.t1 - 1e-9 && d.t[k] <= S8.t2 + 1e-9, sel = d.t.map((t, k) => k).filter(dans);
+    box.append(plot({ title: 'Courant du moteur', xl: 'temps (s)', yl: 'A', h: 140, yr: [-0.1, 0.8], series: [{ x: d.t, y: d.i, c: 'var(--c3)', l: 'i' }] }),
+      plot({ title: 'Vitesse mesurée, après le filtre numérique', xl: 'temps (s)', yl: 'rad/s', h: 180, series: [{ x: d.t, y: d.w, c: 'var(--c1)', l: 'ωm' }] }),
+      plot({ title: 'Accélération : mesure dérivée et modèle', xl: 'temps (s)', yl: 'rad/s²', yr: [-200, amax], series: [{ x: d.t, y: d.a, c: 'var(--c5)', l: 'mesure dérivée', w: 1.2 }].concat(sel.length > 1 ? [{ x: sel.map(k => d.t[k]), y: sel.map(k => ath[k]), c: 'var(--c2)', l: 'modèle, dans la fenêtre' }] : []) }), donnees('t(s);i(A);w(rad/s)', d.t.map((t, k) => [t, d.i[k].toFixed(3), d.w[k].toFixed(2)])));
+    st.append(stats([['Écart quadratique moyen', isFinite(c) ? fm(c, 0) + ' rad/s²' : 'fenêtre vide'], ['Accélération finale du modèle', fm(P.kt * ESS.I0 / J, 0) + ' rad/s²'], ['Points dans la fenêtre', '' + sel.length], ['Courant imposé', fm(ESS.I0, 1) + ' A à t = ' + fm(ESS.t0, 2) + ' s']]));
+    res.innerHTML = '';
+    if (S8.bal) {
+      const b = S8.bal; res.append(plot({ title: 'Écart selon Jeq, pour trois valeurs de T', xn: 'Jeq', xl: 'Jeq (10⁻⁵ kg·m²)', yl: 'rad/s²', h: 190, series: [[b.T, 'var(--c1)'], [Math.max(0.001, b.T / 3), 'var(--c4)'], [Math.min(0.03, b.T * 2.5), 'var(--c2)']].map(q => ({ x: b.Js.map(v => v * 1e5), y: b.Js.map(v => critJ(P, d, v, q[0], b.t1, b.t2)), c: q[1], l: 'T = ' + fm(q[0] * 1000, 1) + ' ms' })) }),
+        stats([['Couples essayés', '' + b.n], ['Jeq retenue', fm(b.J * 1e5, 2) + '·10⁻⁵ kg·m²'], ['T retenue', fm(b.T * 1000, 1) + ' ms'], ['Écart minimal', fm(b.c, 0) + ' rad/s²'], ['Valeurs cachées dans l’essai', fm(d.J * 1e5, 2) + '·10⁻⁵ ; ' + fm(d.T * 1000, 1) + ' ms']]));
+    }
+    setMsg('#m8', !isFinite(c) ? 'La fenêtre ne contient aucun point : écartez ses bornes.' : S8.bal && Math.abs(S8.bal.J / d.J - 1) > 0.08 ? 'Le balayage donne une inertie fausse. ' + (S8.sec ? 'Le frottement sec, négligé par le modèle, est compté comme de l’inertie.' : 'La fenêtre contient des points où le courant n’est plus de 0,6 A : le modèle n’y est pas valable.') : c < 80 ? 'Les deux courbes se superposent dans la fenêtre choisie.' : 'Les deux courbes ne se superposent pas encore. Réglez Jeq sur le palier, puis T sur la montée, et vérifiez la fenêtre.', isFinite(c) && c < 80 && !(S8.bal && Math.abs(S8.bal.J / d.J - 1) > 0.08) ? 'yes' : 'warn');
+  };
+  const raz = () => { S8.bal = null; later('d8', draw); };
+  root.append(h('div', { class: 'opts' }, cJ, cT, sld('Début de la fenêtre', 0, 0.4, 0.005, S8.t1, v => fm(v, 3) + ' s', v => { S8.t1 = v; raz(); }), sld('Fin de la fenêtre', 0.02, 0.45, 0.005, S8.t2, v => fm(v, 3) + ' s', v => { S8.t2 = v; raz(); }), sld('Essai', 1, 10, 1, S8.seed, v => 'n° ' + v, v => { S8.seed = v; raz(); }), chk('Frottement sec présent dans l’essai', S8.sec, v => { S8.sec = v; raz(); })), box, st, msg,
+    h('div', { class: 'opts' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { const b = balayage(P, essaiJ(P, S8.seed, S8.sec), S8.t1, S8.t2); if (!isFinite(b.c)) { toast('La fenêtre est vide'); return; } S8.bal = Object.assign(b, { t1: S8.t1, t2: S8.t2 }); S8.J = +(b.J * 1e5).toFixed(2); S8.T = +(b.T * 1000).toFixed(1); setSld(cJ, S8.J, fm(S8.J, 2) + '·10⁻⁵ kg·m²'); setSld(cT, S8.T, fm(S8.T, 1) + ' ms'); draw(); } }, 'Lancer le balayage (Jeq ; T)')), res,
+    h('p', { class: 'small' }, 'Essai simulé : l’inertie et la constante du filtre sont tirées au hasard à chaque numéro d’essai. À l’approche de 260 rad/s, le régulateur coupe l’accélération.'));
+  draw();
+}
+WORKSHOPS.push({ id: 's8', title: 'Jeq et filtre (oral)', hint: 'Superposez l’accélération calculée à la mesure, puis comparez avec un balayage automatique.', mount: mount8, reset: () => { Object.assign(S8, { seed: 1, sec: false, J: 1.0, T: 2, t1: 0, t2: 0.45, bal: null }); } });
+
+/* ================= Atelier 9 : effort du patient (oral) ================= */
+const S9 = { on: false, F: 8, tm: 1, k: 2, Kf: 0.5 };
+function mount9(root) {
+  root.append(h('h2', null, 'Effort du patient : tenir les 5 kg'),
+    h('p', null, 'Le cahier des charges limite l’effort du patient à 5 kg, soit 49 N, et demande que l’attelle accompagne cet effort. Le patient pousse sur l’attelle : sans asservissement, le chariot reste bloqué ; avec asservissement, il recule à une vitesse proportionnelle à l’effort qui dépasse 5 kg.'));
+  const box = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm9' });
+  const draw = () => {
+    const e = essaiEffort(P, S9), dth = e.xfin / 1000 / dxdth(45) / D2R; box.innerHTML = ''; st.innerHTML = '';
+    box.append(plot({ title: 'Effort mesuré par le capteur', xl: 'temps (s)', yl: 'kg', yr: [0, Math.max(9, S9.F * 1.1)], series: [{ x: e.t, y: e.F, c: 'var(--c1)', l: 'effort' }], hl: [{ y: 5, l: 'limite 5 kg' }] }),
+      plot({ title: 'Recul du chariot', xl: 'temps (s)', yl: 'mm', yr: [0, Math.max(10, e.xfin * 1.2)], h: 180, series: [{ x: e.t, y: e.x, c: 'var(--c2)', l: 'recul' }] }));
+    st.append(stats([['Effort maximal', fm(e.Fmax, 1) + ' kg'], ['Effort final', fm(e.Ffin, 2) + ' kg'], ['Temps passé au-dessus de 5,25 kg', fm(e.tsup, 2) + ' s'], ['Recul du chariot', fm(e.xfin, 1) + ' mm'], ['Angle cédé, vers 45°', fm(dth, 1) + ' °'], ['Vitesse maximale du chariot', fm(e.vmax, 0) + ' mm/s']]));
+    const fin = e.Ffin <= 5.25, ok = fin && e.tsup <= 1;
+    setMsg('#m9', S9.F <= 5 ? 'Le patient pousse avec moins de 5 kg : l’attelle n’a pas à céder.' : !S9.on ? 'Sans asservissement d’effort, le patient subit ' + fm(e.Ffin, 1) + ' kg : l’exigence des 5 kg n’est pas tenue.' : ok ? 'L’effort revient à ' + fm(e.Ffin, 2) + ' kg et ne reste que ' + fm(e.tsup, 2) + ' s au-dessus de 5,25 kg : l’attelle accompagne le patient.' : fin ? 'L’effort final convient, mais il reste ' + fm(e.tsup, 2) + ' s au-dessus de 5,25 kg : l’accompagnement est trop lent.' : 'Après 6 s, l’effort vaut encore ' + fm(e.Ffin, 1) + ' kg : l’accompagnement est trop lent.', ok || S9.F <= 5 ? 'yes' : S9.on && fin ? 'warn' : 'no');
+  };
+  root.append(h('div', { class: 'opts' }, chk('Activer l’asservissement d’effort', S9.on, v => { S9.on = v; draw(); }), sld('Effort appliqué, axe bloqué', 2, 14, 0.5, S9.F, v => fm(v, 1) + ' kg', v => { S9.F = v; later('d9', draw); }), sld('Durée de la poussée', 0.1, 3, 0.1, S9.tm, v => fm(v, 1) + ' s', v => { S9.tm = v; later('d9', draw); }), sld('Gain Kf', 0.05, 40, 0.05, S9.Kf, v => fm(v, 2) + ' mm/s par N', v => { S9.Kf = v; later('d9', draw); }), sld('Raideur du contact avec la jambe', 1, 10, 0.5, S9.k, v => fm(v, 1) + ' N/mm', v => { S9.k = v; later('d9', draw); })), box, st, msg,
+    h('p', { class: 'small' }, 'Modèle de principe : contact élastique, capteur filtré à 20 ms, boucle de vitesse du premier ordre. La limite de 5 kg vient du retour d’oral. La tolérance de 5 % et la durée admise de 1 s sont choisies pour cette page.'));
+  draw();
+}
+WORKSHOPS.push({ id: 's9', title: 'Effort de 5 kg (oral)', hint: 'Poussez sur l’attelle, sans puis avec asservissement d’effort, et concluez sur le cahier des charges.', mount: mount9, reset: () => { Object.assign(S9, { on: false, F: 8, tm: 1, k: 2, Kf: 0.5 }); } });
+
 /* ---------- activités ---------- */
+/* ORAL : question issue d'un retour d'oral de TP Centrale-Supélec */
+const ORAL = '<span class="tag doc">oral</span> ';
 const ACT = {
   s1: {
     title: 'Découvrir l’attelle CPM', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
     goal: 'Repérer les chaînes du CPM-130, comprendre le rôle de la cascade de régulation et distinguer les paramètres documentés des paramètres calés.',
     steps: [
-      'Lancez la maquette 3D et suivez le mouvement du moteur jusqu’au genou ; masquez le patient pour voir le mécanisme. Quelles pièces restent fixes ? Laquelle est en rotation, laquelle en translation rectiligne ? Quelles liaisons reconnaissez-vous entre le chariot, le berceau jambier, le bras et la biellette ?',
-      'Sur le schéma-blocs, suivez la chaîne d’énergie du hacheur jusqu’au genou. Quels blocs la composent ? Quelle information revient vers la commande ?',
-      'Faites varier l’angle du genou de −10° à 120° et relevez la position du chariot et le nombre de tours moteur : quelle est la course totale ?',
-      'Ajoutez de la masse à la jambe : quelle grandeur change (couple de pesanteur) et pourquoi pas la position du chariot ?',
-      'Dans le tableau, comptez les paramètres documentés et les paramètres calés. Quelle conséquence pour un calcul chiffré ?',
-      'Saisissez une valeur différente pour le pas de la vis : quelles grandeurs du jumeau sont modifiées ?'
+      'Lancez la maquette 3D et suivez le mouvement du moteur jusqu’au genou ; masquez le patient pour voir le mécanisme. Quelles pièces restent fixes ? Laquelle tourne, laquelle se translate ? Quelles liaisons reconnaissez-vous entre le chariot, le berceau jambier, le bras et la biellette ?',
+      'Cachez le schéma-blocs, puis tracez de mémoire les chaînes d’information et d’énergie. Comparez.',
+      ORAL + 'Faites varier l’angle du genou de −10° à 120° et relevez la course du chariot. L’amplitude annoncée est-elle atteinte ?',
+      ORAL + 'Ajoutez de la masse à la jambe : le couple de pesanteur change avec la masse et avec l’angle. Que ferait la vitesse du genou si l’on appliquait simplement une tension constante au moteur ?',
+      ORAL + 'Concluez en une phrase : pourquoi faut-il un asservissement ? Citez deux perturbations.',
+      ORAL + 'Le cahier des charges limite l’effort du patient à 5 kg et demande d’accompagner cet effort. Quel capteur permet de le vérifier ? Rédigez une problématique en une phrase.',
+      'Dans le tableau, comptez les paramètres documentés et les paramètres calés. Quelle conséquence pour un calcul chiffré ?'
     ],
     defi: { q: 'Avec un pas de vis de 5 mm/tr et une réduction de 1:16, combien de tours du moteur faut-il pour 1 mm de déplacement du chariot ? Et pour toute la course de 470 mm ?',
       a: 'Un tour de vis avance de 5 mm et demande 16 tours du moteur : 16 / 5 = <b>3,2 tr/mm</b>. Pour 470 mm : 3,2 × 470 ≈ <b>1 500 tours</b> du moteur.' },
     qcm: [
       { q: 'Quelle est l’amplitude angulaire du genou indiquée par la fiche du CPM-130 ?', o: ['0° à 90°', '−10° à 120°', '−45° à 45°', '0° à 180°'], a: 1, w: 'Le CPM-130 reprend le mécanisme réel d’une attelle de mobilisation du genou : amplitude de −10° à 120°.' },
       { q: 'Quelle est la structure de régulation de la carte EPOS ?', o: ['Un seul PID de position', 'PI courant, PI vitesse et PID position', 'Un correcteur tout ou rien', 'Un correcteur flou'], a: 1, w: 'La fiche cite les boucles PI courant, PI vitesse et PID position, réglables depuis l’interface PC.' },
-      { q: 'Lequel de ces éléments appartient à la chaîne d’énergie ?', o: ['Le capteur d’angle sans contact', 'La vis à billes', 'Le profil de consigne', 'Le calcul du PID'], a: 1, w: 'La vis à billes transmet de la puissance mécanique. Le capteur, la consigne et le PID traitent de l’information.' },
+      { q: 'Pourquoi une commande en boucle ouverte ne convient-elle pas à l’attelle ?', o: ['Le moteur est trop puissant', 'Le poids de la jambe et la résistance du patient varient, donc la vitesse aussi', 'La vis à billes n’est pas réversible', 'Le capteur d’angle est inutile'], a: 1, w: 'Sans mesure en retour, rien ne corrige l’effet des perturbations sur le mouvement.' },
       { q: 'Que signifie « calé » dans le tableau des paramètres ?', o: ['Relevé dans la fiche du constructeur', 'Choisi par l’auteur de la page, faute de donnée publiée', 'Mesuré sur le banc', 'Sans effet sur le modèle'], a: 1, w: 'Les constantes du moteur et les longueurs des barres ne sont pas publiées : ce sont des ordres de grandeur à recaler.' },
       { q: 'Quel est le rôle du capteur d’effort de type S de 50 kg ?', o: ['Mesurer l’angle du genou', 'Mesurer l’effort de traction exercé par le genou', 'Mesurer le courant du moteur', 'Mesurer la vitesse de la vis'], a: 1, w: 'Il mesure l’effort de traction du genou et sert en mode patient actif, où l’axe est asservi en couple.' }
     ]
@@ -880,6 +1001,7 @@ const ACT = {
     title: 'Loi entrée-sortie du mécanisme', level: 'Niveau 1 · Découvrir', time: '30 min', course: 'cinematique',
     goal: 'Interpréter la loi entrée-sortie du mécanisme, calculer le gain cinématique et en déduire la vitesse moteur et l’effort selon l’angle.',
     steps: [
+      ORAL + 'Sans regarder la page, établissez le gain de transmission entre la vitesse du moteur et celle du chariot : réducteur 1/16, puis vis de pas 5 mm. Donnez sa valeur et son unité.',
       'Relevez x(−10°) et x(120°). Quelle est la course du chariot ? Entre 35° et 85°, la loi est-elle proche de la droite du sujet Centrale ?',
       'Réglez la vitesse à 145 °/min. À quel angle la vitesse moteur requise est-elle maximale ? Quelle fraction de la vitesse à vide cela représente-t-il ?',
       'À quel angle la poussée sur le chariot est-elle la plus élevée ? Pourquoi, alors que le couple de pesanteur varie peu au voisinage de l’extension ?',
@@ -889,7 +1011,7 @@ const ACT = {
     defi: { q: 'À θ = 45°, avec L2 = 460 mm et L3 = 315 mm, la distance entre l’axe du chariot et le pivot du bras vaut 661 mm. Calculez dx/dθ puis le gain dθ/dφm (pas 5 mm/tr, réduction 16), puis la vitesse moteur pour 145 °/min.',
       a: 'dx/dθ = L2·L3·sin(θ + 19,15°)/AO = 0,1449 × sin 64,15° / 0,661 ≈ <b>0,197 m/rad</b>. Le chariot avance de p/(2π·16) = 4,97·10⁻⁵ m par radian moteur : dθ/dφm ≈ 4,97·10⁻⁵ / 0,197 ≈ <b>2,5·10⁻⁴</b>. 145 °/min = 0,0422 rad/s, d’où ωm ≈ 0,0422 / 2,52·10⁻⁴ ≈ 167 rad/s, soit <b>environ 1 600 tr/min</b>.' },
     qcm: [
-      { q: 'Que vaut la course du chariot entre −10° et 120° avec la géométrie du jumeau ?', o: ['Environ 47 mm', 'Environ 470 mm', 'Environ 4,7 m', 'Environ 5 mm'], a: 1, w: 'x passe de 142 mm à 612 mm : la course est d’environ 470 mm.' },
+      { q: 'Quel est le gain de transmission entre la vitesse du moteur ωm et celle du chariot V ?', o: ['V = 16·p·ωm', 'V = p·ωm/(2π·16)', 'V = 2π·p·ωm/16', 'V = 16·ωm/(2π·p)'], a: 1, w: 'La vis tourne à ωm/16 et avance de p par tour, soit p/2π par radian : 4,97·10⁻⁵ m par radian moteur.' },
       { q: 'À vitesse angulaire du genou fixée, quand la vitesse moteur requise est-elle la plus grande ?', o: ['Là où dx/dθ est le plus petit', 'Là où dx/dθ est le plus grand', 'À θ = 0 toujours', 'Elle ne dépend pas de θ'], a: 1, w: 'ωm = θ̇ · (dx/dθ) / (p/(2π·N)) : la vitesse requise est proportionnelle à dx/dθ.' },
       { q: 'Pourquoi la poussée sur le chariot est-elle la plus forte près de l’extension ?', o: ['La pesanteur y est beaucoup plus grande', 'dx/dθ y est petit, car le bras et le berceau jambier sont presque alignés : F = C / (dx/dθ)', 'Le moteur est saturé', 'La vis a du jeu'], a: 1, w: 'À −10°, dx/dθ ≈ 30 mm/rad contre 197 mm/rad à 45° : un couple de 11 N·m demande environ 380 N.' },
       { q: 'À 145 °/min, quelle fraction de sa vitesse à vide le moteur utilise-t-il environ ?', o: ['Environ 28 %', 'Environ 3 %', 'Environ 95 %', 'Plus de 100 %'], a: 0, w: 'La vitesse requise atteint environ 2 550 tr/min au maximum, contre environ 9 200 tr/min à vide (24 V / Ke).' },
@@ -920,6 +1042,7 @@ const ACT = {
     title: 'Asservir le genou', level: 'Niveau 2 · Comprendre', time: '40 min', course: 'cascade',
     goal: 'Comprendre la cascade courant, vitesse, position, expliquer l’erreur de traînage sur une rampe et l’effet de l’anticipation.',
     steps: [
+      ORAL + 'Dessinez les trois boucles imbriquées. Pourquoi dit-on qu’asservir le courant revient à asservir le couple ?',
       'Choisissez « Cycle réel (2,4 °/s) ». Relevez l’erreur de traînage maximale avec puis sans anticipation.',
       'Passez en « Trop rapide (10 °/s) ». Comment évolue l’erreur, avec puis sans anticipation ? Quelle limite est atteinte ?',
       'Augmentez Kp de 5 à 20 s⁻¹ sans anticipation : comparez l’erreur de traînage à v/Kp.',
@@ -932,7 +1055,7 @@ const ACT = {
       { q: 'Dans la cascade, quelle boucle est la plus rapide ?', o: ['La boucle de position', 'La boucle de vitesse', 'La boucle de courant', 'Elles ont la même vitesse'], a: 2, w: 'Chaque boucle externe suppose que la boucle interne est quasi instantanée : le courant est la plus rapide, la position la plus lente.' },
       { q: 'Pourquoi un P seul laisse-t-il une erreur de traînage sur une rampe ?', o: ['À cause de la saturation', 'Il faut un écart non nul pour produire la vitesse demandée : ε = v/Kp', 'À cause du capteur', 'À cause de la pesanteur'], a: 1, w: 'La FTBO est de classe 1 : l’erreur à une rampe de pente v vaut v divisé par le gain de vitesse Kp.' },
       { q: 'Que fait l’anticipation de vitesse ?', o: ['Elle augmente Kp', 'Elle ajoute la vitesse de consigne à la sortie du correcteur de position', 'Elle supprime la boucle de courant', 'Elle filtre le capteur'], a: 1, w: 'La consigne de vitesse est connue : on l’envoie directement à la boucle de vitesse, et le correcteur ne corrige plus que l’écart résiduel.' },
-      { q: 'Pourquoi un spasme de 40 N·m perturbe-t-il peu le suivi du jumeau ?', o: ['Le moteur est saturé', 'La réduction et la vis ramènent seulement quelques mN·m côté moteur, que la boucle de courant compense', 'Le capteur est insensible', 'La perturbation est filtrée par la consigne'], a: 1, w: '40 N·m × 2,5·10⁻⁴ ≈ 10 mN·m côté moteur à 45°, soit environ 0,4 A : bien en dessous de la limite de 3 A.' },
+      { q: 'Pourquoi asservir le courant revient-il à asservir le couple ?', o: ['Le courant est proportionnel à la vitesse', 'Le couple moteur vaut Kt·i', 'La tension est constante', 'Le frottement s’annule'], a: 1, w: 'La relation Cm = Kt·i ne dépend ni de la vitesse, ni de la température du bobinage.' },
       { q: 'À 10 °/s jusqu’à 60°, que constate-t-on ?', o: ['L’erreur grandit, car la vitesse du moteur plafonne', 'L’erreur disparaît', 'Le moteur s’arrête', 'La tension devient nulle'], a: 0, w: 'Il faudrait près de 7 900 tr/min à 60°, alors que la vitesse est limitée à environ 6 000 tr/min : même l’anticipation ne peut plus suivre la consigne.' }
     ]
   },
@@ -975,8 +1098,79 @@ const ACT = {
       { q: 'Pourquoi la dérivée est-elle peu utile sur ce système ?', o: ['La boucle de vitesse apporte déjà l’amortissement', 'La dérivée est interdite', 'Le capteur est parfait', 'Le moteur est trop lent'], a: 0, w: 'La cascade comporte déjà une boucle de vitesse qui joue le rôle de l’action dérivée de la boucle de position.' },
       { q: 'Le capteur d’effort de 50 kg mesure au maximum environ…', o: ['5 N', '49 N', '490 N', '4 900 N'], a: 2, w: '50 kg × 9,81 m/s² ≈ 490 N.' }
     ]
+  },
+  s7: {
+    title: 'Mesurer R, régler le PI de courant', level: 'Oral, partie 2 · Autonomie', time: '45 min', course: 'courant',
+    goal: 'Proposer un protocole pour R, puis justifier et calculer un correcteur PI de courant.',
+    steps: [
+      ORAL + 'Avant de manipuler, écrivez votre protocole pour mesurer R à partir de u et i. Pourquoi bloquer le rotor ? Que deviendrait l’équation électrique s’il tournait ?',
+      ORAL + 'Comparez u/i pour le premier et pour le dernier point. Lequel croire ? Tracez une droite plutôt que de faire un quotient.',
+      ORAL + 'Copiez les données dans un tableur ou dans Python, calculez la pente, puis vérifiez avec la régression.',
+      ORAL + 'Où trouver L et Kt ? Citez le document, et une mesure qui permettrait de vérifier Kt.',
+      ORAL + 'Correcteur P : augmentez Kp de 0,3 à 3 V/A. L’erreur s’annule-t-elle ? Montrez qu’elle vaut R/(R + Kp).',
+      ORAL + 'Ajoutez l’action intégrale. Pourquoi un PI suffit-il à annuler l’erreur ?',
+      ORAL + 'Comment trouver ses constantes ? Choisissez Ti pour compenser le pôle du moteur, puis Kp pour obtenir un temps à 63 % de 1 ms.',
+      'Diminuez Ti à 0,04 ms. Que se passe-t-il, et pourquoi ?'
+    ],
+    defi: { q: 'Rotor bloqué, R = 1 Ω et L = 0,3 mH. On prend C(p) = Kp·(1 + 1/(Ti·p)) avec Ti = L/R. Écrivez la fonction de transfert en boucle fermée et calculez Kp pour une constante de temps de 1 ms.',
+      a: 'FTBO = Kp·(1 + Ti·p)/(Ti·p) × (1/R)/(1 + (L/R)·p) = Kp/(R·Ti·p) = Kp/(L·p). La boucle fermée est un premier ordre de gain 1 et de constante L/Kp. Il faut <b>Kp = L/τ = 0,3 V/A</b> et <b>Ti = 0,3 ms</b>.' },
+    qcm: [
+      { q: 'Pourquoi mesure-t-on R rotor bloqué ?', o: ['Pour protéger la vis', 'La force contre-électromotrice est nulle, donc u = R·i en régime établi', 'Pour augmenter la vitesse', 'Pour supprimer l’inductance du bobinage'], a: 1, w: 'Si le moteur tournait, il faudrait retrancher Ke·ωm. L’inductance n’intervient plus quand le courant est constant.' },
+      { q: 'La droite u(i) ne passe pas par l’origine. Que prendre pour R ?', o: ['Le quotient u/i du premier point', 'La pente de la droite', 'L’ordonnée à l’origine', 'La moyenne des tensions'], a: 1, w: 'La chute de tension aux balais ajoute une constante, qui fausse les quotients, surtout à faible courant.' },
+      { q: 'Avec un correcteur P et Kp = 3 V/A, R = 1 Ω, quel courant obtient-on pour 1 A demandé ?', o: ['0,25 A', '0,75 A', '1 A', '3 A'], a: 1, w: 'i = Kp/(R + Kp) = 3/4. La boucle ouverte n’a pas d’intégrateur.' },
+      { q: 'Quel est l’intérêt de choisir Ti = L/R ?', o: ['Annuler la résistance', 'Compenser le pôle électrique du moteur', 'Supprimer la saturation', 'Mesurer L'], a: 1, w: 'Le zéro du correcteur simplifie le pôle : la boucle ouverte se réduit à un intégrateur.' },
+      { q: 'Si la bande passante de courant double, que devient Kp ?', o: ['Il est divisé par 2', 'Il ne change pas', 'Il double', 'Il est multiplié par 4'], a: 2, w: 'Kp = L·ωi, avec ωi la pulsation de coupure de la boucle de courant.' }
+    ]
+  },
+  s8: {
+    title: 'Identifier Jeq et le filtre', level: 'Oral, partie 3 · Partie guidée', time: '60 min', course: 'jeq',
+    goal: 'Établir le modèle courant → accélération, choisir une fenêtre d’étude et trouver Jeq et T par balayage.',
+    steps: [
+      ORAL + 'Complétez le schéma-bloc : du courant au couple, à l’accélération, à la vitesse, puis à la vitesse filtrée. Placez les deux inconnues, Jeq et T.',
+      ORAL + 'En négligeant le frottement sec, montrez que la fonction de transfert du courant vers l’accélération mesurée est un premier ordre. Donnez son gain et sa constante de temps.',
+      ORAL + 'Résolvez l’équation différentielle pour un échelon de courant I0. Quelle est la valeur finale de l’accélération ?',
+      ORAL + 'La carte donne la vitesse. Comment obtenir l’accélération en Python ? Pourquoi la courbe dérivée est-elle bruitée ?',
+      ORAL + 'Réglez Jeq et T à la main pour superposer les courbes. Lequel agit sur le palier ? Lequel agit sur la montée ?',
+      ORAL + 'Lancez le balayage avec la fenêtre 0 – 0,45 s. Le résultat est-il plausible ? Regardez le courant, choisissez une meilleure fenêtre, puis recommencez.',
+      ORAL + 'Écrivez en Python les deux boucles imbriquées et le critère des moindres carrés. Testez-les avec les données de l’essai, puis comparez à la correction du cours.',
+      'Cochez le frottement sec. Dans quel sens Jeq se trompe-t-elle ? Proposez une correction du modèle.'
+    ],
+    defi: { q: 'Pour I0 = 0,6 A et Kt = 0,025 N·m/A, l’accélération se stabilise à 930 rad/s². Calculez Jeq. Le frottement sec vaut en fait 5 mN·m : que vaut alors la vraie inertie ?',
+      a: 'Sans frottement : Jeq = Kt·I0/a = 0,015/930 = <b>1,61·10⁻⁵ kg·m²</b>. Avec le frottement : Jeq = (0,015 − 0,005)/930 = <b>1,08·10⁻⁵ kg·m²</b>. Négliger le frottement surestime l’inertie de moitié.' },
+    qcm: [
+      { q: 'Quelle est la fonction de transfert du courant vers l’accélération mesurée, sans frottement ?', o: ['(Kt/Jeq)/(1 + T·p)', 'Kt/(Jeq·p)', 'Jeq/(Kt·(1 + T·p))', 'Kt·T/(Jeq + p)'], a: 0, w: 'L’accélération vaut Kt·i/Jeq, puis le filtre numérique du premier ordre s’applique.' },
+      { q: 'Que se passe-t-il si la fenêtre d’étude déborde après la coupure du courant ?', o: ['Rien, le calcul s’adapte', 'Jeq est surestimée, car l’accélération nulle tire la moyenne vers le bas', 'T devient infini', 'Kt change'], a: 1, w: 'Le modèle suppose I0 constant. En dehors de cette période, il ne décrit plus l’essai.' },
+      { q: 'Combien de calculs demande un balayage de 100 valeurs de Jeq et 40 valeurs de T ?', o: ['140', '400', '4 000', '10 000'], a: 2, w: 'Deux boucles imbriquées : 100 × 40 couples.' },
+      { q: 'Quel critère minimise-t-on ?', o: ['L’écart maximal entre deux points de mesure', 'La somme des carrés des écarts entre mesure et modèle', 'La somme des écarts signés', 'La durée du calcul'], a: 1, w: 'Avec des écarts signés, les erreurs positives et négatives se compenseraient.' },
+      { q: 'La fenêtre commence bien après l’échelon de courant. Quelle grandeur devient mal connue ?', o: ['L’inertie Jeq', 'La constante de temps T', 'Le courant I0', 'Le pas de la vis'], a: 1, w: 'T ne se voit que pendant la montée. Sur le palier, l’accélération ne dépend plus que de Jeq.' }
+    ]
+  },
+  s9: {
+    title: 'Conclure sur les 5 kg', level: 'Oral, partie 4 · Retour au cahier des charges', time: '30 min', course: 'effort',
+    goal: 'Activer l’asservissement, dépasser 5 kg et répondre à la problématique.',
+    steps: [
+      ORAL + 'Asservissement désactivé, appliquez 8 kg. Quel effort le patient subit-il ? L’exigence est-elle tenue ?',
+      ORAL + 'Activez l’asservissement. Relevez l’effort maximal, l’effort final et le temps passé au-dessus de la limite.',
+      ORAL + 'Augmentez Kf jusqu’à respecter les critères de la page. Rédigez la conclusion en une phrase, avec des valeurs.',
+      ORAL + 'Que veut dire « accompagner l’effort » ? Appuyez-vous sur la courbe du recul.',
+      'L’effort final est nul en écart avec un simple gain. Où se trouve l’intégrateur dans cette boucle ?',
+      'Passez la raideur à 10 N/mm et Kf à 40. Que se passe-t-il ? Pourquoi une jambe raide est-elle un cas difficile ?',
+      'Raccourcissez la poussée à 0,1 s. Pourquoi aucun gain ne supprime-t-il le pic d’effort ?',
+      'Préparez la synthèse : une phrase par partie, puis trois minutes chronométrées à voix haute.'
+    ],
+    defi: { q: 'Le contact a une raideur de 2 N/mm et l’axe recule à la vitesse Kf·(F − 49 N). Avec Kf = 0,5 mm/s par N, donnez la constante de temps du retour à 5 kg et le recul final pour une poussée de 8 kg.',
+      a: 'dF/dt = −k·V = −k·Kf·(F − 49), donc τ = 1/(k·Kf) = 1/(2 × 0,5) = <b>1 s</b>. Le contact doit perdre 3 kg, soit 29,4 N : recul = 29,4/2 = <b>14,7 mm</b>.' },
+    qcm: [
+      { q: 'Combien vaut la limite de 5 kg en newtons ?', o: ['5 N', '49 N', '98 N', '490 N'], a: 1, w: '5 × 9,81 = 49 N. C’est un dixième de la capacité du capteur de 50 kg.' },
+      { q: 'Que fait l’attelle quand l’effort mesuré dépasse la limite ?', o: ['Elle bloque le chariot', 'Elle recule dans le sens de la poussée', 'Elle coupe l’alimentation', 'Elle augmente la vitesse de flexion'], a: 1, w: 'En cédant, elle réduit la compression du contact, donc l’effort.' },
+      { q: 'Pourquoi un simple gain suffit-il à ramener l’effort final à 5 kg ?', o: ['Le frottement est nul', 'La position du chariot intègre la vitesse commandée', 'Le gain est très grand', 'Le capteur est filtré'], a: 1, w: 'Le chariot recule tant qu’il reste un écart : la boucle contient déjà un intégrateur.' },
+      { q: 'La raideur du contact double. Que devient le gain de la boucle d’effort ?', o: ['Il est divisé par 2', 'Il ne change pas', 'Il double', 'Il s’annule'], a: 2, w: 'Le gain vaut k·Kf. Une jambe raide rapproche donc la boucle de l’instabilité.' },
+      { q: 'Quelle phrase conclut le mieux la partie 4 ?', o: ['L’asservissement fonctionne bien', 'Avec le réglage retenu, l’effort revient sous 5 kg en moins d’une seconde après une poussée de 8 kg', 'Le système est rapide et stable', 'Le correcteur est un gain'], a: 1, w: 'Une conclusion cite l’essai, la valeur mesurée et l’exigence.' }
+    ]
   }
 };
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d|[=Σθ]/.test(o))) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
 
 /* ---------- cours ---------- */
 const COURSE = [];
@@ -1032,6 +1226,77 @@ COURSE.push({ id: 'perturbation', t: 'Perturbations et sécurité (PSI*)', h: `
 <p>Conséquence : le moteur suit sans difficulté, mais l’<b>effort sur le chariot</b> peut atteindre plusieurs centaines de newtons. Le capteur d’effort de 50 kg (environ 490 N) permet de limiter l’effort et d’arrêter ou d’inverser le mouvement au-delà d’un seuil, pour ne pas blesser le patient.</p>
 <ul><li><b>Intégrale</b> : annule l’erreur due à une perturbation lente, au prix d’une marge de phase réduite.</li><li><b>Dérivée</b> : peu utile ici, la boucle de vitesse amortit déjà.</li><li><b>Saturation et anti-windup</b> : on gèle l’intégrale quand la sortie est saturée.</li></ul>
 <div class="retain"><b>À retenir.</b> La précision de suivi n’est pas le critère de sécurité : surveiller l’effort, pas seulement l’erreur de position.</div>` });
+COURSE.push({ id: 'courant', t: 'Mesure de R et boucle de courant (oral)', h: `
+<h3>Protocole pour R</h3>
+<ol><li>Bloquer le rotor : ωm = 0, donc pas de force contre-électromotrice.</li><li>Imposer plusieurs courants constants, jusqu’au courant nominal, et attendre l’établissement.</li><li>Relever u et i, puis tracer u selon i.</li><li>R est la pente de la droite.</li></ol>
+<div class="formula">u = R·i + L·di/dt + Ke·ωm + Ubalais     rotor bloqué, i constant : u = R·i + Ubalais</div>
+<p>Les essais doivent être courts : le bobinage chauffe et R augmente d’environ 0,4 % par degré. L et Kt se lisent dans la documentation du moteur.</p>
+<h3>Pourquoi un PI ?</h3>
+<p>Rotor bloqué, le moteur est un premier ordre de gain 1/R et de constante L/R. Avec un gain seul, la boucle ouverte est de classe 0 :</p>
+<div class="formula">erreur = R/(R + Kp)</div>
+<p>L’action intégrale annule cette erreur.</p>
+<h3>Trouver ses constantes</h3>
+<div class="formula">C(p) = Kp·(1 + 1/(Ti·p))     Ti = L/R     FTBO = Kp/(L·p)     Kp = L·ωi</div>
+<p>Avec ωi = 1 000 rad/s : Ti = 0,3 ms et Kp = 0,3 V/A.</p>
+<div class="retain"><b>À retenir.</b> Le couple vaut Kt·i : asservir le courant, c’est asservir le couple.</div>` });
+COURSE.push({ id: 'jeq', t: 'Jeq et filtre numérique (oral)', h: `
+<h3>Modèle</h3>
+<p>Le moteur est asservi en courant. Sans frottement sec, le théorème du moment dynamique donne Jeq·dωm/dt = Kt·i. La vitesse passe ensuite par un filtre numérique 1/(1 + T·p) :</p>
+<div class="formula">Ames(p)/I(p) = (Kt/Jeq)/(1 + T·p)</div>
+<h3>Réponse à un échelon I0</h3>
+<div class="formula">T·da/dt + a = Kt·I0/Jeq     a(t) = (Kt·I0/Jeq)·(1 − e^(−t/T))</div>
+<h3>Programme</h3>
+<p>Copiez les données de l’atelier 8 dans un fichier <span class="mono">essai.csv</span>. L’échelon a lieu à t0 = 0,05 s.</p>
+<pre class="code">import numpy as np
+
+t, i, w = np.loadtxt('essai.csv', delimiter=';', skiprows=1, unpack=True)
+Kt, I0, t0 = 0.025, 0.6, 0.05
+
+# dérivée centrée de la vitesse, sur 2 points de chaque côté
+Te = t[1] - t[0]
+a = np.zeros(len(w))
+for k in range(2, len(w) - 2):
+    a[k] = (w[k+2] - w[k-2]) / (4 * Te)
+
+def a_theo(t, Jeq, T):
+    return Kt * I0 / Jeq * (1 - np.exp(-(t - t0) / T))
+
+# fenêtre d'étude : après l'échelon, avant la coupure du courant
+f = (t &gt;= 0.05) &amp; (t &lt;= 0.20)
+
+mini = float('inf')
+for Jeq in np.arange(0.5e-5, 2.5e-5, 0.02e-5):
+    for T in np.arange(0.001, 0.020, 0.0005):
+        S = np.sum((a[f] - a_theo(t[f], Jeq, T))**2)
+        if S &lt; mini:
+            mini, Jopt, Topt = S, Jeq, T
+
+print(Jopt, Topt)</pre>
+<h3>Choisir la fenêtre</h3>
+<p>Elle commence à l’échelon, pour voir la montée qui dépend de T. Elle s’arrête avant que le courant ne quitte I0. Trop longue, elle surestime Jeq ; commencée trop tard, elle ne renseigne plus sur T.</p>
+<div class="retain"><b>À retenir.</b> Un balayage trouve toujours un minimum. Il faut encore vérifier que les courbes se superposent et que le modèle est valable dans la fenêtre.</div>` });
+COURSE.push({ id: 'effort', t: 'Effort du patient (oral)', h: `
+<h3>Sans asservissement</h3>
+<p>Le chariot reste en place : le patient subit tout l’effort qu’il exerce. L’exigence de 5 kg, soit 49 N, dépend alors de lui seul.</p>
+<h3>Avec asservissement d’effort</h3>
+<div class="formula">V = Kf·(F − Fs)     dF/dt = −k·V     τ = 1/(k·Kf)</div>
+<p>k est la raideur du contact et Fs = 49 N. La position intègre la vitesse : l’écart final est nul avec un simple gain. Le retard du capteur et de la boucle de vitesse limite le produit k·Kf.</p>
+<div class="retain"><b>À retenir.</b> « Accompagner » signifie céder à une vitesse qui dépend de l’excès d’effort, au lieu de bloquer.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures : prise en main, recherche en autonomie, partie guidée, puis retour au cahier des charges et synthèse de trois minutes. Un élève a raconté en détail son oral sur l’attelle CPM-130. Les questions qui en viennent portent l’étiquette <span class="tag doc">oral</span> dans les activités. Les autres complètent l’entraînement, comme dans les autres jumeaux.</p>
+<div class="retain"><b>Problématique.</b> L’attelle satisfait-elle le cahier des charges : effort maximal du patient de 5 kg et accompagnement de l’effort ?</div>
+<table class="ctable"><tr><th>Partie</th><th>Question du retour d’oral</th><th>Atelier</th></tr>
+<tr><td rowspan="2">1. Prise en main</td><td>vérifier le cahier des charges</td><td>1</td></tr><tr><td>montrer la nécessité d’un asservissement</td><td>1</td></tr>
+<tr><td rowspan="3">2. Autonomie</td><td>moteur asservi en courant</td><td>4 et 7</td></tr><tr><td>protocole pour R ; L et K dans la documentation</td><td>7</td></tr><tr><td>pourquoi un PI, comment trouver ses constantes</td><td>7</td></tr>
+<tr><td rowspan="4">3. Partie guidée</td><td>gain de transmission : réducteur et vis</td><td>2</td></tr><tr><td>schéma-bloc à deux inconnues, Jeq et T</td><td>8</td></tr><tr><td>fonction de transfert et équation différentielle</td><td>8</td></tr><tr><td>Python : dériver, choisir la fenêtre, balayer</td><td>8</td></tr>
+<tr><td>4. Retour au cahier des charges</td><td>activer l’asservissement, dépasser 5 kg, conclure</td><td>9</td></tr></table>
+<h3>À savoir refaire sans notes</h3>
+<ul><li>V = p·ωm/(2π·N) pour un réducteur suivi d’une vis.</li><li>Le calcul du PI de courant par compensation du pôle.</li><li>La résolution d’une équation différentielle du premier ordre.</li><li>Deux boucles Python imbriquées avec un critère des moindres carrés.</li></ul>
+<h3>À observer d’abord sur le vrai système</h3>
+<ol><li>Le logiciel affiche-t-il l’effort en kg ou en N ?</li><li>Où est placé le capteur d’effort ?</li><li>La vitesse affichée est-elle filtrée ? À quelle période ?</li><li>Quelle grandeur active-t-on avec l’asservissement : effort, courant ou position ?</li></ol>
+<h3>Trame de synthèse</h3>
+<ol><li>Contexte : rééduquer un genou opéré sans le blesser.</li><li>Problématique : 5 kg au plus, en accompagnant l’effort.</li><li>Constat : sans asservissement, l’exigence n’est pas tenue.</li><li>Modèle : R mesurée, Jeq et T identifiés, courbes superposées.</li><li>Essai final : poussée supérieure à 5 kg, valeurs relevées.</li><li>Réponse chiffrée, puis une limite du modèle.</li></ol>
+<div class="retain"><b>À retenir.</b> Si une question vous bloque, demandez la valeur et continuez : le sujet prévoit de la donner.</div>` });
 COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
 <dl class="gloss">
 <dt>CPM</dt><dd>mobilisation passive continue</dd>
@@ -1043,6 +1308,7 @@ COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
 </dl>
 <h3>Sources consultées</h3>
 <ul>
+<li>Retour d’oral de TP Centrale-Supélec, filière PSI : problématique, limite de 5 kg et questions des ateliers 7 à 9.</li>
 <li>Fiche « CPM-130, attelle de mobilisation du genou » (Didastel) : actionneur, motoréducteur, capteurs, modes, amplitude, boucles EPOS.</li>
 <li>Fiche produit de l’attelle de mobilisation du genou (ATV Systèmes) : mêmes données.</li>
 <li>Schéma cinématique du CPM-130 (Didastel) : bâti, vis, écrou, berceau jambier, bras, biellette, berceau crural.</li>
@@ -1158,7 +1424,7 @@ function openDlg(title, body) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
-  openDlg('Aide', h('div', { html: '<p>Six ateliers autour de l’attelle CPM de genou : présentation du système, loi entrée-sortie du mécanisme, trapèze et dimensionnement du moteur, asservissement en cascade, analyse fréquentielle et correcteurs. Les deux derniers visent le niveau PSI*.</p>' +
+  openDlg('Aide', h('div', { html: '<p>Neuf ateliers autour de l’attelle CPM de genou : présentation du système, loi entrée-sortie du mécanisme, trapèze et dimensionnement du moteur, asservissement en cascade, analyse fréquentielle, correcteurs, puis boucle de courant, identification de Jeq et effort du patient. Les ateliers 5 et 6 visent le niveau PSI*. Les ateliers 7 à 9 reprennent un oral de TP Centrale-Supélec.</p>' +
     '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
     '<h3>Limites du jumeau</h3><p>La fiche publique du CPM-130 ne donne ni les constantes du moteur, ni les longueurs des barres : ces valeurs sont calées. Vous pouvez les remplacer dans l’atelier 1.</p>' +
     '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
@@ -1184,7 +1450,7 @@ $('#bTheme').addEventListener('click', () => { const d = document.documentElemen
   const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
   const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
   try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
-  const KEY = 'sii-quiz-' + location.pathname;
+  const KEY = 'sii-quiz-v2-' + location.pathname;
   let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
   if (!st || !st.a) st = { a: {}, checked: false, shown: false };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };

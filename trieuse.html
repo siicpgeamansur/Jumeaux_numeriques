@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jumeau numérique trieuse de pièces — SII · PCSI / PSI*</title>
-<meta name="description" content="Six ateliers autour de la trieuse de pièces : présentation et cadence, transmission et seuil du plateau, identification temporelle, asservissement en vitesse du plateau, asservissement en position…">
+<meta name="description" content="Huit ateliers autour de la trieuse de pièces, avec les questions de deux oraux de TP Centrale-Supélec : transmission, identification, asservissements, frottements, moyenne glissante et cadence de tri.">
 <script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -228,7 +228,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
-const KEYS = { act: 'trieuse-twin-v1' };
+const KEYS = { act: 'trieuse-twin-v2' };
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
 let toastT = null;
@@ -348,6 +348,7 @@ function plot(o) {
   (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
   let paths = '';
   o.series.forEach(s => {
+    if (s.pts) { s.x.forEach((x, k) => { paths += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(s.y[k]).toFixed(1)}" r="4" style="fill:${s.c}"/>`; }); return; }
     const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
     for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
     paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
@@ -782,25 +783,109 @@ function mount6(root) {
 }
 WORKSHOPS.push({ id: 's6', title: 'Fréquentiel (PSI*)', hint: 'Lisez ω_c et les marges des deux boucles, avec le retard de l’échantillonnage.', mount: mount6, reset: () => { Object.assign(S6, { ax: 't', Kp: 20, Ki: 0, Kd: 0, Ts: 5, M: 1, delay: true }); } });
 
+/* données d'un essai à copier dans un tableur ou dans Python */
+function donnees(entete, lignes) {
+  const txt = entete + '\n' + lignes.map(l => l.join(';')).join('\n'), ta = h('textarea', { rows: 6, readonly: true, class: 'mono', 'aria-label': 'Données de l’essai' }); ta.value = txt;
+  const b = h('button', { class: 'btn sm', type: 'button', onclick: () => { const ok = () => toast('Données copiées'); ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, () => toast('Copie refusée : sélectionnez le texte puis Ctrl+C')); else if (document.execCommand('copy')) ok(); } }, 'Copier');
+  return h('details', { style: 'margin:8px 0' }, h('summary', { style: 'cursor:pointer' }, 'Données de l’essai, pour un tableur ou Python'), h('p', { class: 'small', style: 'margin:6px 0' }, 'Séparateur « ; », point décimal. ', b), ta);
+}
+/* ---------- essais simulés pour les ateliers 7 et 8 (oral) ---------- */
+function alea(seed) { let s = (seed * 2654435761 + 12345) >>> 0; const u = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; for (let k = 0; k < 5; k++) u(); return { u, g: () => { let a = 0; for (let k = 0; k < 12; k++) a += u(); return a - 6; } }; }
+function droite(x, y) { const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; for (let k = 0; k < n; k++) { sxy += (x[k] - mx) * (y[k] - my); sxx += (x[k] - mx) ** 2; } return { a: my - sxy / sxx * mx, b: sxy / sxx }; }
+/* régime permanent : vitesse du plateau pour une tension U et un couple de pièces Cl (N·m côté moteur) */
+const wPerm = (A, U, Cl) => Math.max(0, kV(A) * (U - A.R * (A.Cr + (Cl || 0)) / A.kc)) / A.N;
+/* essais à vitesse stabilisée : tension, courant moyen, vitesse du moteur ; dispersion de 2 % environ */
+function essaisCr(A, Us, seed, Cl) { const r = alea(seed); return Us.map(U => { const w = wPerm(A, U, Cl) * A.N; if (w <= 0) return null; return { U, w: w * (1 + 0.004 * r.g()), i: (A.Cr + (Cl || 0) + A.f * w) / A.kc + 0.012 * r.g() }; }).filter(Boolean); }
+/* vitesse calculée par différence de comptage à la période Te, puis moyenne glissante sur N points */
+function glisse(A, Te, N) {
+  const w1 = 12.3 * RPM, w2 = 20.2 * RPM, t = [], v = [], br = [], tau = 0.15, dt = 1e-4, sub = Math.round(Te / dt); let w = w1, phi = 0.0031, c0 = 0, k = 0;
+  for (let s = 0; s <= 4 + 1e-9; s += dt, k++) { if (k % sub === 0) { const c = Math.floor(phi / TWO_PI * A.qc); if (k) { t.push(s); br.push((c - c0) * TWO_PI / A.qc / Te / RPM); v.push(w / RPM); } c0 = c; } w += dt / tau * ((s < 2 ? w1 : w2) - w); phi += w * dt * (1 + 0.04 * Math.sin(TWO_PI * 6.3 * s)); }
+  const f = br.map((x, n) => { const d = Math.max(0, n - N + 1); let a = 0; for (let j = d; j <= n; j++) a += br[j]; return a / (n - d + 1); });
+  const p = f.filter((x, n) => t[n] > 1 && t[n] < 2), pb = br.filter((x, n) => t[n] > 1 && t[n] < 2), et = a => Math.max(...a) - Math.min(...a);
+  return { t, v, br, f, eb: et(pb), ef: et(p), ret: (N - 1) / 2 * Te };
+}
+/* comptage : chaque trou qui passe à la trappe prend une pièce avec la probabilité p, qui baisse quand il reste moins de 40 pièces */
+function comptage(A, rpm, nb, p, seed) {
+  const r = alea(seed + 9), T = 60 / (A.holes * rpm), t = [0], n = [0]; let reste = nb, s = 0, k = 0;
+  while (reste > 0 && k++ < 5000) { s += T; if (r.u() < p * Math.min(1, 0.25 + reste / 40)) { reste--; } t.push(s); n.push(nb - reste); }
+  const i1 = n.findIndex(x => x >= nb * 0.2), i2 = n.findIndex(x => x >= nb * 0.8);
+  return { t, n, T: s, moy: nb / s * 60, stab: (n[i2] - n[i1]) / (t[i2] - t[i1]) * 60 };
+}
+/* ================= Atelier 7 : boucle ouverte, Cr, fv et Jeq (oral) ================= */
+const S7 = { Cl: 20, U1: 14, U2: 22, nb: 5, seed: 1, vu: false, Ut: 15 };
+function mount7(root) {
+  root.append(h('h2', null, 'Boucle ouverte, frottements et Jeq'),
+    h('p', null, 'En boucle ouverte, on impose la tension du moteur et on observe la vitesse du plateau, à vide puis chargé de pièces. On identifie ensuite le frottement sec Cr et le frottement visqueux fv par des essais à vitesse stabilisée, puis l’inertie équivalente par la constante de temps.'));
+  const b1 = h('div'), s1 = h('div'), b2 = h('div'), s2 = h('div'), msg = h('div', { class: 'verdict', id: 'm7' });
+  const bV = h('button', { class: 'btn', type: 'button', onclick: () => { S7.vu = !S7.vu; draw2(); } });
+  const draw1 = () => {
+    const A = P.g, Cl = S7.Cl / 1000, col = ['var(--c1)', 'var(--c2)', 'var(--c4)'], ser = [], v = []; b1.innerHTML = ''; s1.innerHTML = '';
+    [12, 15, 20].forEach((U, j) => [0, Cl].forEach((C, q) => { const o = sim(A, { mode: 'volt', ref: t => t < 0.05 ? 0 : U, tend: 0.3, Cl: t => t < 0.05 ? 0 : Math.min(C, 1) }), y = o.y.map(x => Math.max(0, x) / RPM); ser.push({ x: o.t, y: y, c: col[j], l: U + ' V ' + (q ? 'chargé' : 'à vide'), dash: q ? '5 4' : null }); v.push(wPerm(A, U, C) / RPM); }));
+    b1.append(plot({ title: 'Échelons de tension en boucle ouverte', xl: 'temps (s)', yl: 'tr/min', yr: [0, 45], series: ser }));
+    s1.append(stats([12, 15, 20].map((U, j) => [U + ' V : à vide, puis chargé', fm(v[2 * j], 1) + ' puis ' + fm(v[2 * j + 1], 1) + ' tr/min'])));
+  };
+  const draw2 = () => {
+    const A = P.g, Us = []; for (let k = 0; k < S7.nb; k++) Us.push(+(S7.nb > 1 ? S7.U1 + (Math.max(S7.U2, S7.U1 + 1) - S7.U1) * k / (S7.nb - 1) : S7.U1).toFixed(1)); const e = essaisCr(A, Us, S7.seed), d = e.length > 1 ? droite(e.map(p => p.w), e.map(p => A.kc * p.i)) : null; b2.innerHTML = ''; s2.innerHTML = '';
+    b2.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['U (V)', 'Courant moyen (A)', 'Vitesse du moteur (rad/s)', 'Vitesse du plateau (tr/min)'].map(x => h('th', null, x)))), h('tbody', null, e.map(p => h('tr', null, [fm(p.U, 1), fm(p.i, 3), fm(p.w, 1), fm(p.w / A.N / RPM, 1)].map(x => h('td', { class: 'm' }, x))))))), donnees('U(V);i(A);w(rad/s)', e.map(p => [p.U, p.i.toFixed(3), p.w.toFixed(1)])));
+    if (d) { const ser = [{ x: e.map(p => p.w), y: e.map(p => A.kc * p.i * 1000), c: 'var(--c1)', l: 'Kc·i', pts: true }]; if (S7.vu) ser.push({ x: [0, 260], y: [d.a * 1000, (d.a + 260 * d.b) * 1000], c: 'var(--c2)', l: 'droite de régression', w: 1.6 }); b2.append(plot({ title: 'Couple moteur à vitesse stabilisée', xn: 'ωm', xl: 'vitesse du moteur (rad/s)', yl: 'mN·m', xr: [0, 260], yr: [0, 70], h: 210, series: ser })); }
+    bV.textContent = S7.vu ? 'Masquer les résultats' : 'Vérifier Cr et fv';
+    if (S7.vu && d) s2.append(stats([['Cr identifié', fm(d.a * 1000, 1) + ' mN·m (jumeau : ' + fm(A.Cr * 1000, 1) + ')'], ['fv identifié', fm(d.b * 1e5, 1) + '·10⁻⁵ N·m·s/rad (jumeau : ' + fm(A.f * 1e5, 1) + ')']]));
+    const et = e.length > 1 ? e[e.length - 1].w - e[0].w : 0;
+    setMsg('#m7', !d ? 'Il faut au moins deux vitesses différentes : augmentez la tension ou le nombre d’essais.' : !S7.vu ? 'Tracez la droite Kc·i = Cr + fv·ωm, lisez ses deux coefficients, puis vérifiez.' : et < 80 ? 'Les vitesses sont trop proches : la pente de la droite, donc fv, est mal connue.' : 'Les vitesses sont bien réparties : l’ordonnée à l’origine donne Cr et la pente donne fv.', !d || (S7.vu && et < 80) ? 'warn' : S7.vu ? 'yes' : '');
+  };
+  root.append(h('h3', null, 'À vide puis chargé'), h('div', { class: 'opts' }, sld('Couple dû aux pièces, côté moteur', 5, 40, 1, S7.Cl, v => v + ' mN·m', v => { S7.Cl = v; later('d7', draw1); })), b1, s1,
+    h('h3', null, 'Protocole : Cr et fv'), h('div', { class: 'opts' }, sld('Tension la plus faible', 9, 21, 0.5, S7.U1, v => fm(v, 1) + ' V', v => { S7.U1 = v; later('d7b', draw2); }), sld('Tension la plus forte', 10, 22, 0.5, S7.U2, v => fm(v, 1) + ' V', v => { S7.U2 = v; later('d7b', draw2); }), sld('Nombre d’essais', 2, 9, 1, S7.nb, v => '' + v, v => { S7.nb = v; later('d7b', draw2); }), sld('Série', 1, 10, 1, S7.seed, v => 'n° ' + v, v => { S7.seed = v; later('d7b', draw2); }), bV), b2, s2, msg,
+    h('p', { class: 'small' }, 'Essais simulés avec un bruit de mesure. Le couple dû aux pièces est calé : il n’est pas publié. L’inertie se déduit de la constante de temps lue dans l’atelier 3.'));
+  draw1(); draw2();
+}
+WORKSHOPS.push({ id: 's7', title: 'Cr, fv et Jeq (oral)', hint: 'Comparez la vitesse à vide et chargée, puis choisissez vos essais pour identifier les frottements.', mount: mount7, reset: () => { Object.assign(S7, { Cl: 20, U1: 14, U2: 22, nb: 5, seed: 1, vu: false }); } });
+
+/* ================= Atelier 8 : moyenne glissante et cadence (oral) ================= */
+const S8 = { Te: 10, N: 1, rpm: 9, nb: 350, p: 83, seed: 1 };
+function mount8(root) {
+  root.append(h('h2', null, 'Moyenne glissante et cadence'),
+    h('p', null, 'La vitesse calculée à partir du codeur est faite de paliers. Une moyenne glissante la lisse, avec un retard. Une fois la vitesse propre et asservie, il reste à répondre à la problématique : trie-t-on 220 pièces par minute, avec 300 à 400 pièces chargées ?'));
+  const b1 = h('div'), s1 = h('div'), b2 = h('div'), s2 = h('div'), m1 = h('div', { class: 'verdict', id: 'm8a' }), m2 = h('div', { class: 'verdict', id: 'm8b' });
+  const draw1 = () => {
+    const g = glisse(P.g, S8.Te / 1000, S8.N); b1.innerHTML = ''; s1.innerHTML = '';
+    b1.append(plot({ title: 'Vitesse du plateau : consigne de 12 puis 20 tr/min', xl: 'temps (s)', yl: 'tr/min', xr: [1, 3.5], yr: [0, 45], series: [{ x: g.t, y: g.br, c: 'var(--c5)', l: 'codeur brut', w: 1 }, { x: g.t, y: g.v, c: 'var(--c3)', l: 'vitesse réelle', dash: '5 4' }, { x: g.t, y: g.f, c: 'var(--c1)', l: 'moyenne glissante' }] }), donnees('t(s);vitesse brute(tr/min)', g.t.map((t, k) => [t.toFixed(3), g.br[k].toFixed(2)])));
+    s1.append(stats([['Palier du codeur', fm(60 / P.g.qc / (S8.Te / 1000), 1) + ' tr/min'], ['Variation du signal brut', fm(g.eb, 1) + ' tr/min'], ['Variation après moyenne', fm(g.ef, 1) + ' tr/min'], ['Retard de la moyenne', fm(g.ret * 1000, 0) + ' ms']]));
+    setMsg('#m8a', g.ef > 2 ? 'Le signal varie encore de ' + fm(g.ef, 1) + ' tr/min : prenez plus de points.' : g.ret > 0.12 ? 'Le signal est lisse, mais il arrive avec ' + fm(g.ret * 1000, 0) + ' ms de retard : c’est de la marge de phase perdue.' : 'Bon compromis : ' + fm(g.ef, 1) + ' tr/min de variation pour ' + fm(g.ret * 1000, 0) + ' ms de retard.', g.ef > 2 || g.ret > 0.12 ? 'warn' : 'yes');
+  };
+  const draw2 = () => {
+    const c = comptage(P.g, S8.rpm, S8.nb, S8.p / 100, S8.seed); b2.innerHTML = ''; s2.innerHTML = '';
+    b2.append(plot({ title: 'Pièces comptées', xl: 'temps (s)', yl: 'pièces', series: [{ x: c.t, y: c.n, c: 'var(--c1)', l: 'comptées' }, { x: [0, S8.nb / 220 * 60], y: [0, S8.nb], c: 'var(--c5)', l: 'objectif de 220 pièces/min', dash: '5 4' }] }));
+    s2.append(stats([['Durée du tri', fm(c.T, 0) + ' s'], ['Cadence sur tout l’essai', fm(c.moy, 0) + ' pièces/min'], ['Cadence entre 20 % et 80 %', fm(c.stab, 0) + ' pièces/min'], ['Trous par minute', fm(P.g.holes * S8.rpm, 0)]]));
+    setMsg('#m8b', c.moy >= 220 ? 'La cadence de 220 pièces/min est tenue sur tout l’essai.' : c.stab >= 220 ? 'La cadence est tenue en régime établi, mais pas sur tout l’essai : les dernières pièces remplissent mal les trous.' : 'La cadence de 220 pièces/min n’est pas tenue.', c.moy >= 220 ? 'yes' : c.stab >= 220 ? 'warn' : 'no');
+  };
+  root.append(h('h3', null, 'Filtrer la vitesse'), h('div', { class: 'opts' }, sld('Période de calcul Te', 5, 50, 5, S8.Te, v => v + ' ms', v => { S8.Te = v; later('d8', draw1); }), sld('Nombre de points N', 1, 50, 1, S8.N, v => '' + v, v => { S8.N = v; later('d8', draw1); })), b1, s1, m1,
+    h('h3', null, 'Vérifier la cadence'), h('div', { class: 'opts' }, sld('Vitesse du plateau', 5, 25, 0.5, S8.rpm, v => fm(v, 1) + ' tr/min', v => { S8.rpm = v; later('d8b', draw2); }), sld('Pièces chargées', 300, 400, 10, S8.nb, v => '' + v, v => { S8.nb = v; later('d8b', draw2); }), sld('Taux de remplissage des trous', 50, 100, 1, S8.p, v => v + ' %', v => { S8.p = v; later('d8b', draw2); }), sld('Essai', 1, 10, 1, S8.seed, v => 'n° ' + v, v => { S8.seed = v; later('d8b', draw2); })), b2, s2, m2,
+    h('p', { class: 'small' }, 'Essais simulés. Le taux de 83 % se déduit des 220 pièces/min annoncées à 12 tr/min ; il est supposé indépendant de la vitesse, ce qui reste à vérifier sur la vraie trieuse. La baisse de remplissage en fin de tri est calée.'));
+  draw1(); draw2();
+}
+WORKSHOPS.push({ id: 's8', title: 'Filtrage et cadence (oral)', hint: 'Réglez la moyenne glissante, puis vérifiez la cadence de 220 pièces par minute.', mount: mount8, reset: () => { Object.assign(S8, { Te: 10, N: 1, rpm: 9, nb: 350, p: 83, seed: 1 }); } });
+
 /* ---------- activités ---------- */
+/* ORAL : question issue d'un retour d'oral de TP Centrale-Supélec */
+const ORAL = '<span class="tag doc">oral</span> ';
 const ACT = {
   s1: {
     title: 'Découvrir la trieuse', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
     goal: 'Repérer les deux axes motorisés, calculer la cadence de tri et distinguer les paramètres documentés des paramètres calés.',
     steps: [
       'Lancez la maquette 3D et suivez une pièce de 1 c, puis une pièce de 2 €, de la trappe jusqu’au tube. Pourquoi les fentes doivent-elles être rangées par diamètre croissant ?',
-      'Sur le schéma-blocs, suivez la chaîne d’énergie jusqu’à la charge. Quelles informations reviennent vers le microcontrôleur ?',
-      'Réglez le plateau à 12 tr/min : quelle est la cadence théorique en trous par minute ? Comparez-la aux 220 pièces/min annoncées.',
+      ORAL + 'Cachez le schéma-blocs, puis tracez de mémoire les chaînes d’information et d’énergie de l’axe du plateau. Nommez chaque constituant et la grandeur qui sort de chacun.',
+      ORAL + 'Réglez le plateau à 12 tr/min : quelle est la cadence théorique en trous par minute ? Comparez-la aux 220 pièces/min du cahier des charges.',
       'Relevez la vitesse du moteur et la tension nécessaire à 12 tr/min. Quelle fraction de l’alimentation de 22 V est utilisée ?',
-      'Dans le tableau, repérez les paramètres calés. Lesquels influencent le plus l’asservissement de la trappe ?',
-      'Modifiez le rapport du réducteur de la trappe : quelles grandeurs du jumeau changent ?'
+      ORAL + 'Rédigez la problématique en une phrase, avec la cadence et le nombre de pièces chargées.',
+      'Dans le tableau, repérez les paramètres calés. Lesquels influencent le plus l’asservissement de la trappe ?'
     ],
     defi: { q: 'Le plateau compte 22 trous et tourne à 12 tr/min. Quelle cadence maximale en trous par minute ? Quel taux de remplissage correspond à 220 pièces/min ?', a: '22 × 12 = <b>264 trous/min</b>, soit un trou toutes les 227 ms. 220 / 264 ≈ <b>83 %</b> : environ un trou sur six reste vide.' },
     qcm: [
       { q: 'Quelle grandeur règle-t-on en vitesse ?', o: ['La trappe', 'Le plateau (gabarit)', 'Les deux axes', 'Aucune'], a: 1, w: 'Le plateau est asservi en vitesse ; la trappe est asservie en position (ouverte ou fermée).' },
       { q: 'Quel est le rapport du réducteur du plateau ?', o: ['Environ 4,6', 'Environ 45,6', 'Environ 456', 'Environ 12'], a: 1, w: '(56/12) × (46/18) × (65/17) ≈ 4,67 × 2,56 × 3,82 ≈ 45,6.' },
       { q: 'À 12 tr/min, quelle est environ la vitesse du moteur du plateau ?', o: ['55 tr/min', '547 tr/min', '5 470 tr/min', '12 tr/min'], a: 1, w: '12 × 45,6 ≈ 547 tr/min, soit 57 rad/s.' },
-      { q: 'Quelle valeur est calée dans le jumeau ?', o: ['Le frottement sec du plateau', 'La résistance du moteur de la trappe', 'Le rapport du réducteur de la trappe', 'Le nombre de trous'], a: 2, w: 'Les six engrenages de la trappe sont décrits, mais leur rapport n’est pas publié : le jumeau retient 30.' },
+      { q: 'Quel constituant module l’énergie envoyée au moteur du plateau ?', o: ['Le codeur', 'Le hacheur, commandé en MLI', 'Le réducteur', 'Le détecteur optique'], a: 1, w: 'Le rapport cyclique règle la tension moyenne aux bornes du moteur.' },
       { q: 'Que mesurent les codeurs Hall ?', o: ['Une tension', 'Une position angulaire par comptage d’impulsions', 'Un courant', 'Une force'], a: 1, w: '400 points par tour ; la vitesse est ensuite calculée par différence de comptage.' }
     ]
   },
@@ -808,18 +893,19 @@ const ACT = {
     title: 'Transmission et seuil', level: 'Niveau 1 · Découvrir', time: '30 min', course: 'transmission',
     goal: 'Calculer vitesse du moteur, courant et tension en régime permanent et expliquer l’origine du seuil de démarrage.',
     steps: [
+      ORAL + 'Écrivez l’équation du mouvement du plateau, ramenée au moteur, avec Cm, Cr et fv. Quel théorème appliquez-vous, à quel solide, autour de quel axe ?',
+      ORAL + 'Passez-la dans le domaine de Laplace. Quelle hypothèse faites-vous sur les conditions initiales ? Tracez le schéma-bloc de la tension à la vitesse.',
       'À 12 tr/min, relevez le courant, la tension et la puissance mécanique. Quelle part de la tension compense la force contre-électromotrice ?',
       'Repérez le seuil de démarrage. Quelle grandeur physique le fixe ? Vérifiez avec Cr·R/Kc.',
       'Ajoutez un couple résistant dû aux pièces (30 mN·m) : comment évoluent le seuil et la tension ?',
-      'Quelle est la vitesse maximale du plateau avec 22 V ? Est-ce compatible avec le réglage de 12 tr/min ?',
-      'Quel est le pas de tension du hacheur ? Que provoque-t-il sur la commande ?'
+      'Quelle est la vitesse maximale du plateau avec 22 V ? Est-ce compatible avec le réglage de 12 tr/min ?'
     ],
     defi: { q: 'Calculez la tension nécessaire à 12 tr/min (ω<sub>m</sub> = 57,3 rad/s) avec R = 8,9 Ω, K = 0,044, Cr = 0,041 N·m, f = 8·10⁻⁵.', a: 'I = (0,041 + 8·10⁻⁵ × 57,3) / 0,044 ≈ <b>1,04 A</b>. U = 8,9 × 1,04 + 0,044 × 57,3 ≈ 9,2 + 2,5 ≈ <b>11,7 V</b>, soit environ 53 % de 22 V.' },
     qcm: [
       { q: 'Quelle est l’origine du seuil de démarrage ?', o: ['L’inertie', 'Le frottement sec', 'La résolution du codeur', 'L’inductance'], a: 1, w: 'Il faut un courant Cr/Kc ≈ 0,93 A avant de vaincre le frottement sec, donc U = R·Cr/Kc ≈ 8,3 V.' },
       { q: 'Quelle part du courant sert à vaincre le frottement sec à 12 tr/min ?', o: ['Environ 10 %', 'Environ 50 %', 'Environ 90 %', '100 %'], a: 2, w: '0,041 sur 0,0456 N·m : le frottement visqueux ne pèse que 10 %.' },
       { q: 'Si l’on ajoute un couple résistant, le seuil…', o: ['baisse', 'augmente', 'ne change pas', 'devient nul'], a: 1, w: 'Le couple total à vaincre augmente, donc le courant et la tension de seuil aussi.' },
-      { q: 'Quel est le pas de tension du hacheur (22 V, 11 bits signés) ?', o: ['2 mV', '21,5 mV', '215 mV', '2,2 V'], a: 1, w: '22 V / 1024 ≈ 21,5 mV.' },
+      { q: 'Quelle équation décrit le mouvement ramené au moteur ?', o: ['Jeq·dωm/dt = Cm + Cr + fv·ωm', 'Jeq·dωm/dt = Cm − Cr − fv·ωm', 'Jeq·ωm = Cm − Cr', 'Cm = Cr/(fv·ωm)'], a: 1, w: 'Théorème du moment dynamique autour de l’axe fixe : le frottement sec et le frottement visqueux s’opposent au mouvement.' },
       { q: 'Quelle est la vitesse maximale du plateau à 22 V (frottement compris) ?', o: ['Environ 12 tr/min', 'Environ 48 tr/min', 'Environ 200 tr/min', 'Environ 500 tr/min'], a: 1, w: 'ω<sub>m</sub> = (22 − 8,3) × 16,6 ≈ 228 rad/s, soit 5 rad/s ou 48 tr/min au plateau.' }
     ]
   },
@@ -827,18 +913,19 @@ const ACT = {
     title: 'Identifier le moteur', level: 'Niveau 2 · Modéliser', time: '35 min', course: 'identification',
     goal: 'Relever gain et constante de temps d’une réponse indicielle, repérer l’effet du seuil et comparer à une mesure.',
     steps: [
-      'Plateau, échelon de 15 V : relevez la vitesse finale et le temps à 63 %. Comparez à K·(U − seuil) et à τ.',
+      ORAL + 'Plateau, échelon de 15 V : relevez la vitesse finale et le temps à 63 %. La réponse est-elle bien celle d’un premier ordre ? Citez deux critères visuels.',
+      ORAL + 'Relevez aussi le temps de réponse à 5 %. Vérifiez qu’il vaut environ 3τ.',
+      ORAL + 'Déduisez Jeq de la constante de temps, avec R, fv et Kc connus. Comparez à la valeur du tableau de l’atelier 1.',
+      ORAL + 'Relevez la vitesse finale pour 12, 15, 18 et 22 V, puis tracez ω(u) dans un tableur. Quel est le gain ? Pourquoi la droite ne passe-t-elle pas par l’origine ?',
       'Passez à 6 V : que se passe-t-il ? Expliquez.',
-      'Tracez mentalement le gain apparent ω/U pour 12 V, 15 V, 20 V : est-il constant ? Pourquoi ?',
-      'Sur la trappe (6 V), comparez la constante de temps à celle du plateau. Quel axe est le plus rapide ?',
-      'Collez une mesure de votre trieuse : la constante de temps et la vitesse finale sont-elles cohérentes avec le jumeau ?'
+      'Sur la trappe (6 V), comparez la constante de temps à celle du plateau. Quel axe est le plus rapide ?'
     ],
     defi: { q: 'Gain statique du moteur du plateau : K = Kc / (R·f + Kc·Ke) et constante de temps τ = R·J / (R·f + Kc·Ke). Calculez-les.', a: 'R·f + Kc·Ke = 8,9 × 8·10⁻⁵ + 0,044² ≈ 7,1·10⁻⁴ + 1,94·10⁻³ = 2,65·10⁻³. K ≈ <b>16,6 rad/s/V</b> et τ = 8,9 × 5,8·10⁻⁶ / 2,65·10⁻³ ≈ <b>19,5 ms</b>.' },
     qcm: [
       { q: 'Pour un échelon de 15 V sur le plateau, quelle est environ la vitesse finale ?', o: ['3 tr/min', '23 tr/min', '60 tr/min', '150 tr/min'], a: 1, w: '(15 − 8,3) × 16,6 / 45,6 ≈ 2,4 rad/s ≈ 23 tr/min.' },
       { q: 'Quelle est la constante de temps du moteur du plateau ?', o: ['2 ms', '20 ms', '200 ms', '2 s'], a: 1, w: 'τ = R·J/(R·f + Kc·Ke) ≈ 19,5 ms.' },
       { q: 'Pourquoi le gain apparent ω/U varie-t-il avec U ?', o: ['Le moteur est non linéaire en R', 'Le seuil retranche une tension fixe', 'Le codeur sature', 'Le hacheur filtre'], a: 1, w: 'ω = K(U − seuil) : le rapport ω/U tend vers K seulement pour U grand.' },
-      { q: 'L’inductance du moteur du plateau (1 mH, calée) influence-t-elle τ ?', o: ['Beaucoup', 'Très peu : τ<sub>e</sub> = L/R ≈ 0,1 ms', 'Pas du tout, c’est exactement 0', 'Elle double τ'], a: 1, w: 'La constante électrique est environ 0,11 ms, bien inférieure à 19,5 ms.' },
+      { q: 'Comment déduire Jeq de la constante de temps mesurée ?', o: ['Jeq = τ·R/(Kc·Ke)', 'Jeq = τ·(R·fv + Kc·Ke)/R', 'Jeq = R/(τ·Kc)', 'Jeq = τ·Cr'], a: 1, w: 'On inverse τ = R·Jeq/(R·fv + Kc·Ke). Avec 19,5 ms, on retrouve 5,8·10⁻⁶ kg·m².' },
       { q: 'Quel axe est le plus lent (constante de temps) ?', o: ['Le plateau (19,5 ms)', 'La trappe (37 ms)', 'Les deux pareil', 'Impossible à dire'], a: 1, w: 'Le moteur de la trappe a un rotor plus petit mais un couple moins fort (Kc = 0,012) : τ ≈ 37 ms.' }
     ]
   },
@@ -846,11 +933,13 @@ const ACT = {
     title: 'Asservir la vitesse du plateau', level: 'Niveau 3 · Concevoir', time: '45 min', course: 'vitesse',
     goal: 'Régler un correcteur PI, expliquer l’échec d’un correcteur P à cause du seuil et évaluer l’effet de la quantification.',
     steps: [
+      ORAL + 'Dessinez le schéma-bloc de l’asservissement de vitesse. Écrivez sous chaque flèche la grandeur et son unité : tr/min, V, A, N·m, rad/s, impulsions.',
       'Choisissez « P seul » avec Kp = 1 : que fait le plateau ? Calculez la tension fournie par le correcteur à l’erreur de 12 tr/min.',
-      'Passez à « PI conseillé » : relevez erreur statique, dépassement, temps de réponse et tension maximale.',
+      ORAL + 'Passez à « PI conseillé » : relevez erreur statique, dépassement, temps de réponse et tension maximale. Pourquoi choisir un PI ?',
       'Augmentez Ki jusqu’à 20 : décrivez l’effet sur le dépassement.',
       'Passez la période de commande à 200 ms : que devient la réponse ?',
-      'Activez les pièces à t = 6 s : le correcteur rejette-t-il cette perturbation ? Quel élément l’assure ?'
+      ORAL + 'Activez les pièces à t = 6 s. Le correcteur rejette-t-il cette perturbation ? Comparez à la boucle ouverte de l’atelier 7.',
+      ORAL + 'Proposez vous-même le cahier des charges de l’asservissement : précision, rapidité, dépassement, avec des niveaux que vous savez justifier.'
     ],
     defi: { q: 'Avec Kp = 1 V/(rad/s), quelle erreur de vitesse (en tr/min) faut-il pour dépasser le seuil de 8,3 V ? Est-elle atteignable avec une consigne de 12 tr/min ?', a: 'Le seuil est franchi si Kp × e ≥ 8,3 V, soit e ≥ 8,3 rad/s ≈ <b>79 tr/min</b> au plateau. La consigne n’est que de 12 tr/min : le plateau reste bloqué. L’action intégrale accumule l’erreur et finit par franchir le seuil.' },
     qcm: [
@@ -898,8 +987,56 @@ const ACT = {
       { q: 'Le retard d’échantillonnage vaut approximativement…', o: ['M·Ts/2', '2·Ts', 'Ts²', '0'], a: 0, w: 'Le bloqueur d’ordre zéro apporte Ts/2 ; la fenêtre de M périodes ajoute M·Ts/2 pour la vitesse.' },
       { q: 'Avec Kp = 100 et Kd = 0,5 (trappe), la marge de phase est…', o: ['Négative', 'Environ 29°', 'Environ 90°', 'Impossible à lire'], a: 1, w: 'Le terme dérivé redresse la phase (29° au lieu de 10°) avec une marge de gain de 25 dB.' }
     ]
+  },
+  s7: {
+    title: 'Frottements et inertie', level: 'Oral, parties 1 à 3', time: '60 min', course: 'frottements',
+    goal: 'Montrer la nécessité d’un asservissement, puis établir et réaliser un protocole pour Cr et fv.',
+    steps: [
+      ORAL + 'Comparez les échelons à vide et chargés. De combien la vitesse chute-t-elle à 15 V ? À 12 V ?',
+      ORAL + 'Concluez : pourquoi un asservissement de vitesse est-il nécessaire pour tenir la cadence ?',
+      ORAL + 'Avant de regarder la suite, écrivez un protocole pour déterminer Cr et fv. Quelle grandeur imposez-vous ? Lesquelles relevez-vous ? Dans quel régime ?',
+      ORAL + 'Montrez qu’à vitesse constante Kc·i = Cr + fv·ωm. Que lit-on sur la droite ?',
+      ORAL + 'Réalisez le protocole avec les données simulées, dans un tableur, puis vérifiez vos valeurs.',
+      'Resserrez les tensions entre 14 et 15 V, puis changez de série. Quelle grandeur devient incertaine ? Vaut-il mieux répéter un essai ou varier la vitesse ?',
+      ORAL + 'Calculez Jeq par l’énergie cinétique, puis par la constante de temps de l’atelier 3. Comparez les deux méthodes.',
+      'Rédigez la phrase que vous diriez à l’examinateur pour justifier le nombre d’essais.'
+    ],
+    defi: { q: 'On suppose que le plateau est un disque de 0,6 kg et de 12 cm de rayon, et que le rotor a une inertie de 3,7·10⁻⁶ kg·m². Calculez Jeq ramenée au moteur, avec un rapport de 45,6.',
+      a: 'Plateau : ½·m·r² = 0,5 × 0,6 × 0,12² = 4,32·10⁻³ kg·m². Ramenée au moteur : 4,32·10⁻³/45,6² = 2,1·10⁻⁶. <b>Jeq = 5,8·10⁻⁶ kg·m²</b>. La masse, le rayon et l’inertie du rotor sont des valeurs d’exercice.' },
+    qcm: [
+      { q: 'Pourquoi mesurer à vitesse stabilisée pour trouver Cr et fv ?', o: ['Le courant est alors nul', 'Le terme Jeq·dωm/dt est nul', 'Le codeur est plus précis', 'Le frottement disparaît'], a: 1, w: 'Il reste Kc·i = Cr + fv·ωm, sans l’inertie.' },
+      { q: 'Sur la droite Kc·i selon ωm, que représente l’ordonnée à l’origine ?', o: ['Le frottement visqueux', 'Le frottement sec Cr', 'L’inertie', 'La résistance'], a: 1, w: 'La pente donne fv.' },
+      { q: 'On dispose de cinq essais. Quel est le meilleur choix pour identifier Cr et fv ?', o: ['Cinq fois la même tension', 'Cinq tensions bien réparties', 'Cinq essais sous le seuil', 'Cinq essais pendant le démarrage'], a: 1, w: 'Un candidat s’est vu reprocher de répéter cinq fois la même mesure. Il vaut mieux varier la vitesse et bien exploiter chaque essai.' },
+      { q: 'À 15 V, 20 mN·m de pièces font passer le plateau de 23 à environ 9 tr/min. Que faut-il en conclure ?', o: ['Le moteur est défectueux', 'La boucle ouverte ne tient pas la vitesse face à la charge', 'Le codeur glisse', 'Il faut réduire la tension'], a: 1, w: 'La charge varie avec le nombre de pièces : il faut mesurer la vitesse et corriger la tension.' },
+      { q: 'Comment ramener l’inertie du plateau à l’arbre du moteur, avec un rapport N = 45,6 ?', o: ['On la divise par N', 'On la divise par N²', 'On la multiplie par N²', 'On ne la modifie pas'], a: 1, w: '½·Jp·ω² = ½·Jp·(ωm/N)².' }
+    ]
+  },
+  s8: {
+    title: 'Filtrer la vitesse, vérifier la cadence', level: 'Oral, parties 3 et 4', time: '45 min', course: 'cadence',
+    goal: 'Programmer une moyenne glissante, calculer la vitesse de plateau nécessaire et vérifier la cadence.',
+    steps: [
+      ORAL + 'Expliquez les paliers du signal brut. Calculez la hauteur d’un palier pour 400 points par tour et Te = 10 ms.',
+      ORAL + 'Écrivez en Python une fonction qui calcule la moyenne glissante sur N points. Testez-la avec les données, puis comparez à la correction du cours.',
+      ORAL + 'Augmentez N. Que gagne-t-on ? Que perd-on au moment du changement de vitesse ?',
+      ORAL + 'Calculez la vitesse de plateau nécessaire pour 220 pièces/min, avec 22 trous et 83 % de remplissage. Réglez-la.',
+      ORAL + 'Proposez un protocole pour vérifier la cadence sur la vraie trieuse : nombre de pièces, instants relevés, contrôle des erreurs de tri.',
+      'Comparez la cadence sur tout l’essai et entre 20 % et 80 %. Laquelle annoncer au jury ?',
+      ORAL + 'Augmentez la vitesse jusqu’à tenir 220 pièces/min sur tout l’essai. Quel risque prend-on pour la qualité du tri ?',
+      ORAL + 'Répondez à la problématique en trois minutes, avec une valeur mesurée et une limite.'
+    ],
+    defi: { q: 'La vitesse est moyennée sur 20 points à la période de 10 ms. Calculez le retard moyen de la mesure, puis la phase perdue à la pulsation de coupure de 3,2 rad/s du PI conseillé.',
+      a: 'Le retard vaut (N − 1)/2·Te = 9,5 × 10 = <b>95 ms</b>. La phase perdue vaut 3,2 × 0,095 = 0,30 rad, soit <b>17°</b>. C’est acceptable ici, mais pas pour une boucle dix fois plus rapide.' },
+    qcm: [
+      { q: 'Quelle est la hauteur d’un palier de vitesse, avec 400 points par tour et Te = 10 ms ?', o: ['0,15 tr/min', '1,5 tr/min', '15 tr/min', '150 tr/min'], a: 2, w: '1/400 tour en 10 ms, soit 0,25 tr/s ou 15 tr/min : plus que la consigne de 12 tr/min.' },
+      { q: 'Quel est l’inconvénient d’une moyenne sur un grand nombre de points ?', o: ['Elle augmente le bruit', 'Elle retarde la mesure', 'Elle change la valeur moyenne', 'Elle use le codeur'], a: 1, w: 'Le retard vaut (N − 1)/2·Te. Il réduit la marge de phase.' },
+      { q: 'Quelle vitesse de plateau faut-il pour 220 pièces/min avec 22 trous tous remplis ?', o: ['5 tr/min', '10 tr/min', '12 tr/min', '22 tr/min'], a: 1, w: '220/22 = 10 tr/min. Avec 83 % de remplissage, il en faut environ 12.' },
+      { q: 'Pourquoi la cadence baisse-t-elle en fin de tri ?', o: ['Le moteur chauffe', 'Il reste peu de pièces, donc des trous passent à vide', 'Le plateau ralentit', 'Le détecteur sature'], a: 1, w: 'Il faut préciser au jury la période sur laquelle la cadence est calculée.' },
+      { q: 'Quel essai vérifie le mieux « sans erreur à la cadence demandée » ?', o: ['Dix pièces triées à la main', '300 à 400 pièces comptées à l’avance, chronométrées, puis contrôle de chaque tube', 'Un essai à vide', 'Une simulation seule'], a: 1, w: 'Il faut contrôler à la fois la durée et le contenu des tubes, dans les conditions du cahier des charges.' }
+    ]
   }
 };
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d|[=Σθ]/.test(o))) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
 
 /* ---------- cours ---------- */
 const COURSE = [];
@@ -915,7 +1052,7 @@ COURSE.push({ id: 'presentation', t: 'La trieuse de pièces', h: `
 <h3>Cadence</h3>
 <div class="formula">22 trous × 12 tr/min = 264 trous/min     220 / 264 ≈ 83 %</div>
 <h3>Sources</h3>
-<p class="small">Dossier DMS Formation « Trieur de pièces » ; dossier technique de cpge-grasshopper.fr ; scénari du lycée Turgot (Limoges), TP1 « trieuse asservissements ».</p>` });
+<p class="small">Dossier DMS Formation « Trieur de pièces » ; dossier technique de cpge-grasshopper.fr ; scénari du lycée Turgot (Limoges), TP1 « trieuse asservissements » ; retours d’oraux de TP Centrale-Supélec, filière PSI, pour la problématique et les questions des ateliers 7 et 8.</p>` });
 COURSE.push({ id: 'transmission', t: 'Transmission et seuil', h: `
 <p>Pour une vitesse ω du plateau, le moteur tourne à ω<sub>m</sub> = N·ω avec N = (56/12)(46/18)(65/17) = 45,6.</p>
 <div class="formula">I = (Cr + f·ω<sub>m</sub> + C<sub>l</sub>) / Kc     U = R·I + Ke·ω<sub>m</sub></div>
@@ -951,6 +1088,59 @@ COURSE.push({ id: 'frequentiel', t: 'Analyse fréquentielle', h: `
 <div class="formula">retard : e<sup>−jω·M·Ts/2</sup> → phase supplémentaire −ω·M·Ts/2 (rad)</div>
 <ul><li>Marge de phase ≥ 45° : réponse peu oscillante.</li><li>Marge de phase ≈ 30° : dépassement de l’ordre de 25 à 35 %.</li><li>Un retard retire une phase proportionnelle à ω : il limite ω<sub>c</sub>.</li></ul>
 <div class="retain"><b>À retenir.</b> Pour la trappe, Kp = 100 sans terme dérivé donne 10° de marge ; avec Kd = 0,5, 29° et 25 dB de marge de gain.</div>` });
+
+COURSE.push({ id: 'frottements', t: 'Cr, fv et Jeq (oral)', h: `
+<h3>Équation du mouvement</h3>
+<p>Théorème du moment dynamique appliqué à l’ensemble tournant autour de l’axe fixe du moteur :</p>
+<div class="formula">Jeq·dωm/dt = Cm − Cr − fv·ωm     Cm = Kc·i     u = R·i + Ke·ωm</div>
+<p>Conditions initiales nulles, dans le domaine de Laplace : (Jeq·p + fv)·Ωm = Kc·I − Cr/p pour un couple Cr constant.</p>
+<h3>Boucle ouverte, à vide puis chargé</h3>
+<div class="formula">ωm = K·(u − R·(Cr + Cpièces)/Kc)     K = 16,6 rad/s/V</div>
+<p>Avec 20 mN·m de pièces, le seuil passe de 8,3 à 12,3 V. À 15 V, le plateau tombe de 23 à 9 tr/min ; à 12 V, il s’arrête. Il faut asservir la vitesse.</p>
+<h3>Protocole pour Cr et fv</h3>
+<ol><li>Imposer une tension au-dessus du seuil et attendre la vitesse stabilisée.</li><li>Relever le courant moyen et la vitesse.</li><li>Recommencer pour des tensions bien réparties, jusqu’à 22 V.</li><li>Tracer Kc·i selon ωm : l’ordonnée à l’origine est Cr, la pente est fv.</li></ol>
+<h3>Jeq, deux méthodes</h3>
+<table class="ctable"><tr><th>Énergie cinétique</th><th>Constante de temps</th></tr><tr><td>Jeq = Jm + Jplateau/N²</td><td>Jeq = τ·(R·fv + Kc·Ke)/R</td></tr><tr><td>demande les masses et les dimensions</td><td>demande R, fv, Kc et une mesure de τ</td></tr></table>
+<p>Avec τ = 19,5 ms : Jeq = 0,0195 × 2,65·10⁻³/8,9 = 5,8·10⁻⁶ kg·m².</p>
+<div class="retain"><b>Piège classique.</b> L’examinateur a jugé inutile de répéter cinq fois la même mesure. Une mesure propre, à des vitesses différentes, vaut mieux.</div>` });
+COURSE.push({ id: 'cadence', t: 'Moyenne glissante et cadence (oral)', h: `
+<h3>Vitesse tirée du codeur</h3>
+<p>On compte les impulsions pendant Te. Un point de plus ou de moins change la vitesse d’un palier :</p>
+<div class="formula">Δω = 60/(400·Te) tr/min = 15 tr/min pour Te = 10 ms</div>
+<h3>Moyenne glissante</h3>
+<p>Chaque valeur est remplacée par la moyenne des N dernières. Les paliers sont divisés par N, et la mesure est retardée de (N − 1)/2·Te.</p>
+<pre class="code">import numpy as np
+
+t, v = np.loadtxt('vitesse.csv', delimiter=';', skiprows=1, unpack=True)
+
+def moyenne_glissante(v, N):
+    f = []
+    for k in range(len(v)):
+        debut = max(0, k - N + 1)
+        f.append(sum(v[debut:k+1]) / (k + 1 - debut))
+    return f
+
+vf = moyenne_glissante(v, 20)</pre>
+<h3>Vitesse nécessaire pour la cadence</h3>
+<div class="formula">cadence = 22 × remplissage × vitesse   ⇒   vitesse = 220/(22 × 0,83) = 12 tr/min</div>
+<h3>Protocole de vérification</h3>
+<ol><li>Préparer 350 pièces de composition connue.</li><li>Lancer le tri à la vitesse calculée et filmer le compteur, ou relever le temps toutes les 50 pièces.</li><li>Tracer le nombre de pièces selon le temps ; la pente donne la cadence.</li><li>Vider chaque tube et compter les pièces mal triées.</li><li>Conclure sur la cadence et sur les erreurs.</li></ol>
+<div class="retain"><b>À retenir.</b> La problématique porte sur deux points : la cadence et l’absence d’erreur. La conclusion doit répondre aux deux.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures : prise en main, recherche en autonomie, partie guidée, puis retour au cahier des charges et synthèse de trois minutes. Deux élèves ont raconté en détail leur oral sur la trieuse. Les questions qui en viennent portent l’étiquette <span class="tag doc">oral</span> dans les activités. Les autres complètent l’entraînement, comme dans les autres jumeaux.</p>
+<div class="retain"><b>Problématique.</b> Le tri des pièces se fait-il sans erreur à la cadence du cahier des charges : 220 pièces/min, avec 300 à 400 pièces chargées ?</div>
+<table class="ctable"><tr><th>Partie</th><th>Question du retour d’oral</th><th>Atelier</th></tr>
+<tr><td rowspan="2">1. Prise en main</td><td>échelons en boucle ouverte, à vide puis chargé</td><td>7</td></tr><tr><td>chaînes d’information et d’énergie</td><td>1</td></tr>
+<tr><td rowspan="2">2. Autonomie</td><td>équation du mouvement, schéma-bloc</td><td>2</td></tr><tr><td>protocole pour Cr et fv, puis réalisation</td><td>7</td></tr>
+<tr><td rowspan="5">3. Partie guidée</td><td>schéma-bloc de l’asservissement, grandeurs et unités</td><td>4</td></tr><tr><td>Jeq par l’énergie, puis par la constante de temps</td><td>3 et 7</td></tr><tr><td>gain du moteur ω(u) au tableur, premier ordre</td><td>3</td></tr><tr><td>moyenne glissante en Python</td><td>8</td></tr><tr><td>correcteur PI</td><td>4</td></tr>
+<tr><td rowspan="2">4. Synthèse</td><td>vitesse nécessaire et vérification de la cadence</td><td>8</td></tr><tr><td>proposer le cahier des charges de l’asservissement</td><td>4</td></tr></table>
+<p>À l’oral, les échelons étaient donnés en °/s : 300, 400 et 800 °/s. Le témoignage ne dit pas si la vitesse est celle du plateau ou du moteur. Le jumeau utilise des échelons de tension. Pour convertir : 12 tr/min au plateau font 72 °/s, soit environ 3 280 °/s au moteur.</p>
+<h3>À savoir refaire sans notes</h3>
+<ul><li>Le protocole pour Cr et fv.</li><li>Jeq par les deux méthodes.</li><li>Le rôle du PI face à un frottement sec.</li><li>Le principe du codeur incrémental et sa résolution en vitesse.</li><li>Une moyenne glissante en Python.</li></ul>
+<h3>À observer d’abord sur le vrai système</h3>
+<ol><li>La vitesse affichée est-elle celle du plateau ou celle du moteur ?</li><li>Le logiciel donne-t-il le courant, ou faut-il le mesurer ?</li><li>Quelle est la période d’échantillonnage ?</li><li>Combien de trous passent à vide sur un tour ?</li></ol>
+<h3>Trame de synthèse</h3>
+<ol><li>Contexte : trier et compter des pièces.</li><li>Problématique : 220 pièces/min, sans erreur, avec 300 à 400 pièces.</li><li>Constat : en boucle ouverte, la vitesse chute avec la charge.</li><li>Modèle : Cr, fv et Jeq identifiés.</li><li>Solution : PI réglé, vitesse calculée pour la cadence.</li><li>Réponse chiffrée sur la cadence et sur les erreurs.</li></ol>` });
 
 /* ---------- interface ---------- */
 const UI = { cur: 's1' };
@@ -1059,7 +1249,7 @@ function openDlg(title, body) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
-  openDlg('Aide', h('div', { html: '<p>Six ateliers autour de la trieuse de pièces : présentation et cadence, transmission et seuil du plateau, identification temporelle, asservissement en vitesse du plateau, asservissement en position de la trappe et analyse fréquentielle.</p>' +
+  openDlg('Aide', h('div', { html: '<p>Huit ateliers autour de la trieuse de pièces : présentation et cadence, transmission et seuil du plateau, identification temporelle, asservissement en vitesse du plateau, asservissement en position de la trappe, analyse fréquentielle, puis frottements, moyenne glissante et cadence. Les ateliers 7 et 8 reprennent un oral de TP Centrale-Supélec.</p>' +
     '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> ouvre les consignes et un QCM corrigé ; <b>Cours</b> ouvre le cours associé ; <b>Mode sombre</b> bascule le thème.</li></ul>' +
     '<h3>Limites du jumeau</h3><p>Les documents publics donnent les moteurs, les inerties, les frottements, les hacheurs et les codeurs, mais pas le rapport du réducteur de la trappe, sa course, les périodes de commande ni l’inductance du moteur du plateau : ces valeurs sont calées et modifiables dans l’atelier 1. Le jumeau ne modélise ni les pièces individuelles ni le jeu des engrenages.</p>' +
     '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
@@ -1086,7 +1276,7 @@ $('#bTheme').addEventListener('click', () => { const d = document.documentElemen
   const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
   const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
   try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
-  const KEY = 'sii-quiz-' + location.pathname;
+  const KEY = 'sii-quiz-v2-' + location.pathname;
   let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
   if (!st || !st.a) st = { a: {}, checked: false, shown: false };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };

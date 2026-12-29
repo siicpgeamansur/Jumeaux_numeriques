@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jumeau numérique CoMax — SII · PCSI / PSI*</title>
-<meta name="description" content="Six ateliers autour du robot collaboratif CoMax : présentation du système, transmission et charge, identification des frottements, asservissement en position, analyse fréquentielle et mode…">
+<meta name="description" content="Huit ateliers autour du robot collaboratif CoMax, avec les questions de deux oraux de TP Centrale-Supélec : transmission, identification, asservissements, mode collaboratif, correcteur PI et filtre réjecteur.">
 <script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -228,7 +228,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
-const KEYS = { act: 'comax-twin-v1' };
+const KEYS = { act: 'comax-twin-v2' };
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
 let toastT = null;
@@ -376,6 +376,7 @@ function plot(o) {
   (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
   let paths = '';
   o.series.forEach(s => {
+    if (s.pts) { s.x.forEach((x, k) => { paths += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(s.y[k]).toFixed(1)}" r="4" style="fill:${s.c}"/>`; }); return; }
     const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
     for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
     paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
@@ -672,7 +673,7 @@ function mount1(root) {
   <text x="10" y="232" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="190" y="232" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie</text>
   <text x="380" y="232" font-size="11.5" style="fill:var(--muted)">Courant et vitesse moteur sont mesurés pour les boucles internes ; la poignée envoie Uf.</text></svg>`;
   root.append(dg);
-  root.append(h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = relevé dans une source publique ; catalogue = valeur du catalogue du fabricant du moteur ; calé = choisi par l’auteur de cette page faute de donnée publiée. Les ateliers 2 à 6 utilisent les valeurs ci-dessous.'));
+  root.append(h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = relevé dans une source publique ; catalogue = valeur du catalogue du fabricant du moteur ; calé = choisi par l’auteur de cette page faute de donnée publiée. Les ateliers 2 à 8 utilisent les valeurs ci-dessous.'));
   const rows = PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, p[2] === 'doc' ? 'documenté' : p[2] === 'cat' ? 'catalogue' : 'calé')), h('td', { class: 'small' }, p[3])));
   root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, rows))));
   root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Si vous disposez de mesures ou du dossier complet, saisissez ici les valeurs réelles : tous les ateliers se recalculent.'));
@@ -877,25 +878,114 @@ function mount6(root) {
 S6.rep = 1.5;
 WORKSHOPS.push({ id: 's6', title: 'Mode collaboratif', hint: 'Réglez le gain et la zone morte, puis observez comment la vitesse suit l’effort de l’opérateur.', mount: mount6, reset: () => { Object.assign(S6, { F: 8, Kc: 5, dead: 10, lim: 5000, tau: 20, n: 2, notch: false, noise: 0, prof: 0, rep: 1.5 }); } });
 
+/* ---------- boucle de vitesse seule et vibrations de la poignée (ateliers 7 et 8, oral) ---------- */
+const BV = { Tr: 0.002, Tf: 0.002 };                    /* retard de calcul et filtre de la vitesse mesurée (calés) */
+/* l'axe monte de 20 à 80 mm, puis la consigne de vitesse reste nulle ; C(p) = K·(1 + 1/(Ti·p)), entrée en rad/s, sortie en A */
+function tenue(Q, K, Ti) {
+  const dt = 1e-4, kk = kx(Q), J = Jtot(Q), tp = trap(0.06, 0.1, 1), nr = Math.round(BV.Tr / dt), file = new Array(nr).fill(0), out = { t: [], z: [], i: [], w: [], wc: [] };
+  let w = 0, phi = 0.02 / kk, wf = 0, I = 0, i = 0;
+  /* l'axe part à l'équilibre : le frein est relâché quand le correcteur PI fournit déjà le maintien */
+  if (Ti) I = Cext(Q) / Q.kt / K * Ti;
+  for (let k = 0, t = 0; t <= 3 + 1e-9; t += dt, k++) {
+    const wc = t < 0.2 ? 0 : tp.f(t - 0.2)[1] / kk, e = wc - wf, u = K * (e + (Ti ? I / Ti : 0)), us = clamp(u, -Q.Imax, Q.Imax); if (us === u) I += e * dt;
+    file.push(us); i = file.shift(); const frein = t < 0.2;
+    if (!frein) w += dt * (Q.kt * i - Cext(Q) - Q.f * w - Q.cs * Math.tanh(w / 0.5)) / J;
+    wf += dt / BV.Tf * (w - wf); phi += w * dt; if (phi < 0) { phi = 0; w = 0; }
+    if (k % 10 === 0) { out.t.push(t); out.z.push(phi * kk * 1000); out.i.push(i); out.w.push(w); out.wc.push(wc); }
+  }
+  const lire1 = s => out.z[Math.round(s * 1000)]; out.vd = (lire1(1.5) - lire1(2.9)) / 1.4; out.chute = lire1(1.1) - lire1(2.9);
+  out.ip = Math.max(...out.i); const n1 = 550, n2 = 700; out.ip0 = out.i.slice(n1, n2).reduce((a, b) => a + b, 0) / (n2 - n1); out.ih = out.i.slice(-300).reduce((a, b) => a + b, 0) / 300;
+  return out;
+}
+function bodeV(Q, K, Ti, ws) {
+  const J = Jtot(Q); return ws.map(w => { const s = [0, w]; let H = cd([Q.kt * K, 0], [Q.f, J * w]); if (Ti) H = cm(H, cd([1, Ti * w], [0, Ti * w])); H = cd(H, [1, BV.Tf * w]); let ph = -Math.atan2(J * w, Q.f) - Math.atan(BV.Tf * w) - BV.Tr * w + (Ti ? Math.atan(Ti * w) - Math.PI / 2 : 0); return { w, mag: Math.hypot(H[0], H[1]), ph: ph * 180 / Math.PI }; });
+}
+/* poignée montée sur une jauge souple : masse mh, mode propre f0, amortissement zeta. Le mouvement de l'axe excite ce mode à f0 et à 2·f0, d'autant plus qu'il va vite ; la jauge mesure l'oscillation et la commande y répond. Modèle de principe. */
+const POI = { mh: 0.4, f0: 13, z: 0.03, a1: 5, a2: 25 };
+function vibre(Q, o) {
+  const dt = 2e-4, w0 = TWO_PI * POI.f0, wn = TWO_PI * o.fn, G = o.G / 1000, tf = 0.02, wv = Q.wv, out = { t: [], F: [], v: [], S: [] };   /* o.G en mm/s par N */
+  let v = 0, q = 0, dq = 0, f1 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0; const K = 2 / dt, z1 = 0.02, z2 = o.zn, a0 = K * K + 2 * z2 * wn * K + wn * wn;
+  for (let k = 0, t = 0; t <= 4; t += dt, k++) {
+    const Fop = t < 0.5 ? 0 : t < 0.7 ? 8 * (t - 0.5) / 0.2 : t < 2.5 ? 8 : t < 2.7 ? 8 * (2.7 - t) / 0.2 : 0;
+    const Fj = Fop + POI.mh * (w0 * w0 * q + 2 * POI.z * w0 * dq);
+    let fl = Fj;
+    if (o.on) { const y = ((K * K + 2 * z1 * wn * K + wn * wn) * Fj + 2 * (wn * wn - K * K) * x1 + (K * K - 2 * z1 * wn * K + wn * wn) * x2 - 2 * (wn * wn - K * K) * y1 - (K * K - 2 * z2 * wn * K + wn * wn) * y2) / a0; x2 = x1; x1 = Fj; y2 = y1; y1 = y; fl = y; }
+    f1 += dt / tf * (fl - f1); const vc = clamp(G * f1, -0.25, 0.25), a = wv * (vc - v), ex = Math.abs(v) * (POI.a1 * Math.sin(w0 * t) + POI.a2 * Math.sin(2 * w0 * t)); v += a * dt;
+    dq += dt * (-ex - 2 * POI.z * w0 * dq - w0 * w0 * q); q += dq * dt;
+    if (k % 5 === 0) { out.t.push(t); out.F.push(Fj); out.S.push(fl); out.v.push(v * 1000); }
+  }
+  const n1 = 1800, n2 = 2450, s = out.v.slice(n1, n2); out.vm = s.reduce((a, b) => a + b, 0) / s.length; out.cc = Math.max(...s) - Math.min(...s); const sF = out.S.slice(n1, n2); out.cf = Math.max(...sF) - Math.min(...sF);
+  let best = [0, 0]; for (let f = 5; f <= 30; f += 0.25) { let c = 0, d = 0; s.forEach((x, k) => { const p = TWO_PI * f * k * dt * 5, h1 = 0.5 - 0.5 * Math.cos(TWO_PI * k / s.length); c += (x - out.vm) * h1 * Math.cos(p); d += (x - out.vm) * h1 * Math.sin(p); }); const m = Math.hypot(c, d); if (m > best[0]) best = [m, f]; } out.fv = best[1];
+  return out;
+}
+const notchDb = (o, f) => { const r = f / o.fn, n = Math.hypot(1 - r * r, 0.04 * r), d = Math.hypot(1 - r * r, 2 * o.zn * r); return 20 * Math.log10(n / d); };
+/* ================= Atelier 7 : correcteur de vitesse, P ou PI (oral) ================= */
+const S7 = { K: 0.1, Ti: 0, n: 4 };
+function mount7(root) {
+  root.append(h('h2', null, 'Tenir la position haute : P ou PI ?'),
+    h('p', null, 'Seule la boucle de vitesse agit ici, sans boucle de position. L’axe monte de 20 à 80 mm, puis la consigne de vitesse reste nulle. L’axe devrait donc rester en haut. Observez ce que fait la pesanteur, puis réglez le correcteur sur le diagramme de Bode.'));
+  const box = h('div'), st = h('div'), box2 = h('div'), msg = h('div', { class: 'verdict', id: 'm7' });
+  const draw = () => {
+    const Q = Object.assign({}, P, { n: S7.n }), Ti = S7.Ti / 1000, o = tenue(Q, S7.K, Ti), ws = []; for (let k = 0; k <= 3.2; k += 0.02) ws.push(Math.pow(10, k));
+    const b = bodeV(Q, S7.K, Ti, ws), nc = bodeV(Q, 1, 0, ws), m = b.findIndex(p => p.mag < 1), wc = m > 0 ? b[m].w : null, pm = m > 0 ? 180 + b[m].ph : null, dB = a => a.map(p => 20 * Math.log10(p.mag)); box.innerHTML = ''; st.innerHTML = ''; box2.innerHTML = '';
+    box.append(plot({ title: 'Position de l’axe', xl: 'temps (s)', yl: 'z (mm)', yr: [0, 100], series: [{ x: o.t, y: o.z, c: 'var(--c1)', l: 'z' }], hl: [{ y: 80, l: 'position haute visée' }] }),
+      plot({ title: 'Vitesse du moteur', xl: 'temps (s)', yl: 'rad/s', h: 180, series: [{ x: o.t, y: o.wc, c: 'var(--c5)', l: 'consigne', dash: '2 4' }, { x: o.t, y: o.w, c: 'var(--c2)', l: 'ωm' }] }),
+      plot({ title: 'Courant de consigne', xl: 'temps (s)', yl: 'A', h: 180, series: [{ x: o.t, y: o.i, c: 'var(--c3)', l: 'Ic' }] }));
+    st.append(stats([['Vitesse de descente en haut', fm(o.vd, 2) + ' mm/s'], ['Courant au démarrage', fm(o.ip, 2) + ' A'], ['Courant à vitesse constante', fm(o.ip0, 2) + ' A'], ['Courant de maintien', fm(o.ih, 2) + ' A'], ['Pulsation de coupure', wc ? fm(wc, 0) + ' rad/s' : '—'], ['Marge de phase', pm != null ? fm(pm, 0) + ' °' : '—'], ['Inertie équivalente Jeq', fm(Jtot(Q) * 1e5, 2) + '·10⁻⁵ kg·m²'], ['Couple de pesanteur', fm(Cext(Q) * 1000, 1) + ' mN·m']]));
+    box2.append(plot({ title: 'Gain de la boucle ouverte de vitesse', xn: 'ω', logx: true, xl: 'pulsation (rad/s)', yl: 'dB', h: 210, xr: [1, 1500], yr: [-40, 80], series: [{ x: ws, y: dB(nc), c: 'var(--c5)', l: 'non corrigé', dash: '5 4' }, { x: ws, y: dB(b), c: 'var(--c1)', l: 'corrigé' }], hl: [{ y: 0, l: '0 dB' }] }),
+      plot({ title: 'Phase de la boucle ouverte de vitesse', xn: 'ω', logx: true, xl: 'pulsation (rad/s)', yl: 'degrés', h: 210, xr: [1, 1500], yr: [-270, 0], series: [{ x: ws, y: nc.map(p => p.ph), c: 'var(--c5)', l: 'non corrigé', dash: '5 4' }, { x: ws, y: b.map(p => p.ph), c: 'var(--c2)', l: 'corrigé' }], hl: [{ y: -180, l: '−180°' }, { y: -135, l: 'marge de 45°' }] }));
+    const t1 = Math.abs(o.vd) <= 0.1, t2 = pm != null && pm >= 45;
+    setMsg('#m7', t1 && t2 ? 'Les deux critères sont tenus : l’axe reste en haut et la marge de phase vaut ' + fm(pm, 0) + ' °.' : (t1 ? 'L’axe tient sa position' : o.vd > 0 ? 'L’axe redescend de ' + fm(o.vd, 1) + ' mm/s alors que la consigne est nulle' : 'L’axe n’est pas encore stabilisé en haut') + (t2 ? ', avec une marge de phase suffisante (' : ', et la marge de phase est trop faible (') + fm(pm, 0) + ' °).', t1 && t2 ? 'yes' : t1 || t2 ? 'warn' : 'no');
+  };
+  root.append(h('div', { class: 'opts' }, sld('Gain K', 0.02, 0.4, 0.01, S7.K, v => fm(v, 2) + ' A·s/rad', v => { S7.K = v; later('d7', draw); }), sld('Constante Ti', 0, 300, 5, S7.Ti, v => v ? v + ' ms' : 'sans (P seul)', v => { S7.Ti = v; later('d7', draw); }), sld('Masses ajoutées', 0, 6, 1, S7.n, v => v + ' × 1 kg', v => { S7.n = v; later('d7', draw); })), box, st, msg,
+    h('h3', null, 'Diagramme de Bode'), box2,
+    h('p', { class: 'small' }, 'C(p) = K·(1 + 1/(Ti·p)). La boucle comprend un retard de calcul de 2 ms et un filtre de vitesse de 2 ms, valeurs calées. Critères choisis pour cette page : descente d’au plus 0,1 mm/s et marge de phase d’au moins 45°.'));
+  draw();
+}
+WORKSHOPS.push({ id: 's7', title: 'P ou PI (oral)', hint: 'Regardez l’axe redescendre avec un correcteur P, expliquez-le, puis réglez un PI sur le Bode.', mount: mount7, reset: () => { Object.assign(S7, { K: 0.1, Ti: 0, n: 4 }); } });
+
+/* ================= Atelier 8 : vibrations et filtre réjecteur (oral) ================= */
+const S8 = { G: 11.4, on: false, fn: 20, zn: 0.5 };
+function mount8(root) {
+  root.append(h('h2', null, 'Vibrations dans la poignée et filtre réjecteur'),
+    h('p', null, 'L’opérateur pousse la poignée avec 8 N pendant deux secondes. La jauge mesure son effort, mais aussi les oscillations de la poignée : elles repassent dans la consigne et l’axe vibre. Un filtre réjecteur placé en sortie de jauge atténue une bande de fréquences étroite.'));
+  const box = h('div'), st = h('div'), box2 = h('div'), msg = h('div', { class: 'verdict', id: 'm8' });
+  const draw = () => {
+    const o = vibre(P, S8), ref = vibre(P, Object.assign({}, S8, { on: false })), f = []; for (let k = 0; k <= 2; k += 0.01) f.push(Math.pow(10, k)); box.innerHTML = ''; st.innerHTML = ''; box2.innerHTML = '';
+    box.append(plot({ title: S8.on ? 'Signal après le filtre réjecteur' : 'Signal de la jauge', xl: 'temps (s)', yl: 'N', yr: [-6, 16], series: [{ x: o.t, y: o.S, c: 'var(--c4)', l: 'effort vu par la commande', w: 1.4 }] }),
+      plot({ title: 'Vitesse de l’axe', xl: 'temps (s)', yl: 'mm/s', series: (S8.on ? [{ x: ref.t, y: ref.v, c: 'var(--c5)', l: 'sans filtre', w: 1 }] : []).concat([{ x: o.t, y: o.v, c: 'var(--c1)', l: S8.on ? 'avec filtre' : 'sans filtre' }]) }));
+    st.append(stats([['Vitesse moyenne pendant la poussée', fm(o.vm, 0) + ' mm/s'], ['Vibration crête à crête', fm(o.cc, 1) + ' mm/s'], ['Fréquence dominante', fm(o.fv, 1) + ' Hz'], ['Vibration sans filtre', fm(ref.cc, 1) + ' mm/s'], ['Réduction', S8.on ? fm((1 - o.cc / ref.cc) * 100, 0) + ' %' : '—']]));
+    if (S8.on) box2.append(plot({ title: 'Gain du filtre réjecteur', xn: 'f', logx: true, xr: [1, 100], xl: 'fréquence (Hz)', yl: 'dB', yr: [-32, 4], h: 200, series: [{ x: f, y: f.map(v => notchDb(S8, v)), c: 'var(--c2)', l: 'gain (dB)' }] }));
+    setMsg('#m8', !S8.on ? 'L’axe vibre à ' + fm(o.fv, 1) + ' Hz, avec ' + fm(o.cc, 0) + ' mm/s crête à crête : l’opérateur le sent dans la poignée.' : o.cc < 0.25 * ref.cc ? 'Le filtre supprime l’essentiel de la vibration sans changer la vitesse moyenne : le mouvement devient homogène.' : o.cc < 0.8 * ref.cc ? 'La vibration baisse, mais le filtre n’est pas centré sur la bonne fréquence, ou il est trop étroit.' : 'Le filtre agit à côté de la vibration : elle reste presque entière.', !S8.on ? 'no' : o.cc < 0.25 * ref.cc ? 'yes' : 'warn');
+  };
+  root.append(h('div', { class: 'opts' }, chk('Filtre réjecteur en sortie de jauge', S8.on, v => { S8.on = v; draw(); }), sld('Fréquence rejetée', 5, 40, 0.5, S8.fn, v => fm(v, 1) + ' Hz', v => { S8.fn = v; later('d8', draw); }), sld('Largeur du filtre', 0.1, 1, 0.05, S8.zn, v => fm(v, 2), v => { S8.zn = v; later('d8', draw); }), sld('Gain effort → vitesse', 2, 25, 0.2, S8.G, v => fm(v, 1) + ' mm/s par N', v => { S8.G = v; later('d8', draw); })), box, st, msg, box2,
+    h('p', { class: 'small' }, 'Modèle de principe : la poignée oscille sur sa jauge à une fréquence propre calée, excitée par le mouvement de l’axe. Sur le vrai CoMax, la fréquence se lit sur l’enregistrement.'));
+  draw();
+}
+WORKSHOPS.push({ id: 's8', title: 'Filtre réjecteur (oral)', hint: 'Mesurez la fréquence de la vibration, puis centrez le filtre réjecteur dessus.', mount: mount8, reset: () => { Object.assign(S8, { G: 11.4, on: false, fn: 20, zn: 0.5 }); } });
+
 /* ---------- activités ---------- */
+/* ORAL : question issue d'un retour d'oral de TP Centrale-Supélec */
+const ORAL = '<span class="tag doc">oral</span> ';
 const ACT = {
   s1: {
     title: 'Découvrir le CoMax', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
     goal: 'Repérer les chaînes d’énergie et d’information du CoMax, relier la position de l’axe au comptage du codeur et distinguer les paramètres documentés des paramètres calés.',
     steps: [
       'Lancez la maquette 3D en mode collaboratif : comparez le sens de l’effort de l’opérateur et celui du mouvement. Passez en position asservie : quelles pièces restent fixes, lesquelles tournent, lesquelles se translatent ? Utilisez « Voir la poulie » : dans quel sens la poulie tourne-t-elle quand le rail monte ?',
+      ORAL + 'La jauge de la poignée est un capteur d’effort. Expliquez son principe : quelle grandeur se déforme, laquelle varie, quel montage la transforme en tension ?',
       'Sur le schéma-blocs, suivez la chaîne d’énergie de l’EPOS jusqu’à la charge. Quels blocs la composent ? Quelles informations reviennent vers la commande ?',
       'Déplacez l’axe de 0 à 100 mm et relevez le nombre de tours moteur et le comptage du codeur : combien de tours moteur et combien de points par millimètre ?',
-      'Ajoutez des masses : quelle grandeur change (couple de pesanteur, courant de maintien) et pourquoi la position ne change-t-elle pas ?',
-      'Dans le tableau, comptez les paramètres documentés, ceux du catalogue et ceux qui sont calés. Quelle conséquence pour un calcul chiffré ?',
-      'Saisissez une autre valeur pour la masse mobile m0 : quelles grandeurs du jumeau sont modifiées ?'
+      'Ajoutez des masses : quelle grandeur change et pourquoi la position ne change-t-elle pas ?',
+      ORAL + 'À l’oral, la problématique n’était pas donnée. Rédigez-en une en une phrase, à partir de deux défauts : l’axe vibre dans la main et il ne tient pas sa position haute.',
+      'Dans le tableau, comptez les paramètres documentés, ceux du catalogue et ceux qui sont calés. Quelle conséquence pour un calcul chiffré ?'
     ],
     defi: { q: 'Un tour de poulie déplace l’axe de 108,2 mm et le réducteur vaut 15,88. Combien de tours moteur pour 1 mm ? Combien de points codeur par millimètre (500 points par tour moteur, comptage en quadrature) ?', a: '15,88 / 108,2 ≈ <b>0,147 tour moteur par mm</b>, soit 14,7 tours pour 100 mm. Le comptage en quadrature donne 4 × 500 = 2 000 qc par tour : 0,147 × 2 000 ≈ <b>294 qc par mm</b>, soit une résolution d’environ 3,4 µm.' },
     qcm: [
       { q: 'Quelle grandeur le codeur mesure-t-il directement ?', o: ['La position angulaire du moteur', 'La position de l’axe en mm', 'L’effort de l’opérateur', 'Le courant moteur'], a: 0, w: 'Le codeur est monté sur le moteur : l’EPOS en déduit la position de l’axe grâce aux rapports du réducteur et de la poulie.' },
       { q: 'Combien de tours moteur pour 100 mm de course ?', o: ['Environ 1,5', 'Environ 15', 'Environ 150', 'Environ 1 500'], a: 1, w: '100 mm × 0,147 tour/mm ≈ 14,7 tours.' },
       { q: 'Pourquoi le courant de maintien augmente-t-il avec les masses ajoutées ?', o: ['Les frottements secs augmentent', 'Le couple de pesanteur côté moteur est proportionnel à la masse', 'La tension d’alimentation baisse', 'La résolution du codeur change'], a: 1, w: 'Cext = m·g·(108,2 mm / (2π·15,88)) : de 16 mN·m pour 1,5 kg à 80 mN·m pour 7,5 kg, soit 0,53 A à 2,64 A.' },
-      { q: 'Dans le tableau des paramètres, quelle valeur est calée ?', o: ['Le rapport du réducteur', 'La constante de couple du moteur', 'La masse mobile seule', 'Le nombre de points du codeur'], a: 2, w: 'La masse de la partie mobile n’est pas publiée : le jumeau retient 1,5 kg, à remplacer par une valeur mesurée (atelier 3).' },
+      { q: 'Quel montage transforme la variation de résistance des jauges en tension ?', o: ['Un hacheur', 'Un pont de Wheatstone', 'Un codeur', 'Un pont en H'], a: 1, w: 'Le pont délivre une tension proportionnelle à la déformation, donc à l’effort. Le capteur donne 2 mV par volt d’alimentation à pleine charge.' },
       { q: 'Quelle information la poignée envoie-t-elle à la commande ?', o: ['Une position', 'Une tension Uf image de l’effort vertical', 'Un courant', 'Une vitesse'], a: 1, w: 'Le capteur de force à jauge délivre une tension proportionnelle à la déformation verticale de la poignée.' }
     ]
   },
@@ -903,18 +993,19 @@ const ACT = {
     title: 'Transmission et charge', level: 'Niveau 1 · Découvrir', time: '30 min', course: 'transmission',
     goal: 'Calculer la vitesse du moteur pour une vitesse d’axe donnée, estimer courant et tension en régime permanent et critiquer une performance annoncée.',
     steps: [
+      ORAL + 'Calculez l’inertie équivalente ramenée au moteur avec l’énergie cinétique : rotor et réducteur, plus la masse mobile en translation. Faites-le sans masse puis avec 4 masses, et vérifiez dans l’atelier 7.',
+      ORAL + 'Exprimez le couple de pesanteur avec la puissance : m·g·V = Cpes·ωm. Calculez-le pour 1,5 kg.',
       'Réglez la vitesse de l’axe à 0,3 m/s avec 2 masses. Relevez la vitesse du moteur, le courant en montée et la tension nécessaire.',
       'Comparez le courant en montée et en descente à la même vitesse. Pourquoi ne sont-ils pas égaux ?',
       'Passez à 6 masses : quel courant en montée à 6 000 tr/min ? Reste-t-il sous le courant nominal du moteur ?',
-      'Relevez la vitesse maximale de l’axe à 6 000 tr/min. Comparez avec les 3 m/s annoncés pour l’axe.',
-      'Quelle vitesse moteur faudrait-il pour 3 m/s ? Que concluez-vous ?'
+      'Relevez la vitesse maximale de l’axe à 6 000 tr/min. Comparez avec les 3 m/s annoncés. Quelle vitesse moteur faudrait-il ?'
     ],
     defi: { q: 'Calculez, à la main, la vitesse du moteur pour une vitesse d’axe de 0,3 m/s, puis la tension minimale nécessaire (Ke = 30,2 mV/rad/s ; négligez la chute R·i).', a: 'Par radian moteur, l’axe avance de 0,1082 / (2π × 15,88) ≈ 1,084 mm. Donc ωm = 0,3 / 1,084·10⁻³ ≈ 277 rad/s, soit <b>environ 2 640 tr/min</b>. La force électromotrice vaut Ke·ωm ≈ 0,0302 × 277 ≈ <b>8,4 V</b> : avec la chute R·i d’environ 0,5 V, le jumeau donne 8,9 V sur 24 V disponibles.' },
     qcm: [
       { q: 'À quelle vitesse d’axe correspondent 6 000 tr/min au moteur ?', o: ['Environ 0,07 m/s', 'Environ 0,68 m/s', 'Environ 3 m/s', 'Environ 10 m/s'], a: 1, w: '6 000 tr/min = 628 rad/s ; × 1,084 mm/rad ≈ 0,68 m/s.' },
       { q: 'Pourquoi le courant est-il plus faible en descente qu’en montée ?', o: ['Le moteur est moins chargé car la pesanteur aide', 'La tension est plus grande', 'Les frottements disparaissent', 'Le codeur compense'], a: 0, w: 'En montée, Cm = Cext + Cfs + f·ω ; en descente, le poids est partiellement moteur : Cm = Cext − Cfs − f·|ω|.' },
       { q: 'À 3 m/s, quelle vitesse moteur faudrait-il ?', o: ['Environ 2 600 tr/min', 'Environ 6 000 tr/min', 'Environ 26 000 tr/min', 'Environ 100 tr/min'], a: 2, w: '3 / 1,084·10⁻³ ≈ 2 770 rad/s ≈ 26 400 tr/min, soit plus de trois fois la vitesse à vide du moteur (environ 7 600 tr/min).' },
-      { q: 'Quelle vitesse limite la tension de 24 V au moteur à vide ?', o: ['Environ 760 tr/min', 'Environ 7 600 tr/min', 'Environ 76 000 tr/min', 'Environ 24 000 tr/min'], a: 1, w: 'U / Ke = 24 / 0,0302 ≈ 795 rad/s ≈ 7 590 tr/min, ce qui correspond à la vitesse à vide du catalogue.' },
+      { q: 'Quelle relation donne le couple de pesanteur ramené au moteur, avec V = k·ωm ?', o: ['Cpes = m·g/k', 'Cpes = m·g·k', 'Cpes = m·g·k²', 'Cpes = m·k²'], a: 1, w: 'Par la puissance : m·g·V = Cpes·ωm, donc Cpes = m·g·k. Le carré n’apparaît que pour l’inertie.' },
       { q: 'Quelle part du courant vient des frottements pour la masse mobile seule à 3 000 tr/min en montée ?', o: ['Négligeable', 'Environ la moitié', 'Presque tout', 'Aucune, ils s’annulent'], a: 1, w: 'Le jumeau donne 0,97 A en montée, dont environ 0,40 A de frottement sec et 0,04 A de frottement visqueux : le frottement pèse près de la moitié.' }
     ]
   },
@@ -922,16 +1013,17 @@ const ACT = {
     title: 'Identifier masse et frottements', level: 'Niveau 2 · Appliquer', time: '40 min', course: 'identification',
     goal: 'Exploiter une campagne de mesures de courant à vitesse constante pour retrouver la masse mobile, le frottement sec et le frottement visqueux.',
     steps: [
-      'Observez les courbes de courant en fonction de la vitesse pour 0, 3 et 6 masses. Combien de demi-droites voyez-vous par masse, et pourquoi ?',
+      ORAL + 'Proposez un protocole pour mesurer le couple de frottement Cf. Pourquoi faut-il une vitesse constante ?',
+      ORAL + 'À partir de Jeq·dωm/dt = Cm − Cpes − Cf, montrez que Cf = Km·Ic − Cpes à vitesse constante. Appliquez-le à une mesure en montée.',
+      'Observez les courbes de courant pour 0, 3 et 6 masses. Combien de demi-droites voyez-vous par masse, et pourquoi ?',
       'Quel écart vertical sépare les deux demi-droites à vitesse nulle ? À quelle grandeur physique correspond la moitié de cet écart ?',
       'Relevez les résultats de la régression : m0, masse d’un bloc, Cfs, f. Comparez avec les valeurs du jumeau.',
-      'Augmentez le bruit à 40 mA et changez de tirage : quelle grandeur se dégrade le plus vite ? Pourquoi ?',
-      'Avec vos propres mesures, collez-les dans le champ prévu et comparez les valeurs identifiées au tableau de l’atelier 1.'
+      'Augmentez le bruit à 40 mA et changez de tirage : quelle grandeur se dégrade le plus vite ? Pourquoi ?'
     ],
     defi: { q: 'Pour la masse mobile seule, on mesure 940 mA à +1 000 tr/min, 117 mA à −1 000 tr/min, 967 mA à +3 000 tr/min et 89 mA à −3 000 tr/min. Déduisez Cext, la masse m0, Cfs et f (Kt = 30,2 mN·m/A ; 1 mm d’axe = 0,923 rad moteur).', a: 'À vitesse ±ω, Cm = Cext ± (Cfs + f·ω). Donc Cext = Kt (I⁺ + I⁻) / 2 = 0,0302 × 0,5284 ≈ <b>16,0 mN·m</b>, soit m0 = Cext / (g × 1,084·10⁻³) ≈ <b>1,5 kg</b>. Le demi-écart Kt (I⁺ − I⁻) / 2 vaut 12,4 mN·m à 1 000 tr/min et 13,3 mN·m à 3 000 tr/min : f = (13,3 − 12,4)·10⁻³ / (314 − 105) ≈ <b>4·10⁻⁶ N·m·s/rad</b> et Cfs ≈ 12,4·10⁻³ − 4·10⁻⁶ × 105 ≈ <b>12 mN·m</b>.' },
     qcm: [
       { q: 'À vitesse constante, que vaut le couple moteur ?', o: ['Cext seul', 'Cext ± Cfs + f·ω', 'J·dω/dt', 'Kt·U'], a: 1, w: 'L’accélération est nulle : le couple moteur compense la charge, le frottement sec (signe de ω) et le frottement visqueux.' },
-      { q: 'Que représente la moyenne des deux intercepts de courant (ω > 0 et ω < 0) ?', o: ['Le frottement sec', 'Le courant dû à la pesanteur seule', 'Le frottement visqueux', 'Le courant à vide'], a: 1, w: 'Les frottements secs se compensent dans la moyenne : il reste Cext / Kt.' },
+      { q: 'L’axe monte à vitesse constante. Que vaut le couple de frottement ?', o: ['Km·Ic', 'Km·Ic − Cpes', 'Km·Ic + Cpes', 'Jeq·dωm/dt'], a: 1, w: 'L’accélération est nulle : 0 = Km·Ic − Cpes − Cf.' },
       { q: 'Comment obtenir la masse mobile m0 ?', o: ['Par la pente de I(ω)', 'Par l’ordonnée à l’origine de Cext en fonction du nombre de masses', 'Par l’écart des intercepts', 'Par la tension'], a: 1, w: 'Cext est proportionnel à (m0 + n) : la droite Cext(n) donne m0 à n = 0 et la masse d’un bloc par sa pente.' },
       { q: 'Quelle grandeur identifiée est la plus sensible au bruit ?', o: ['La masse mobile', 'Le frottement sec', 'Le frottement visqueux', 'Le rapport de réduction'], a: 2, w: 'Son effet sur le courant est faible (environ 80 mA à 6 000 tr/min) : un bruit de 40 mA le masque en partie.' },
       { q: 'Pourquoi mesure-t-on avec plusieurs masses ?', o: ['Pour séparer l’effet de la masse de celui des frottements', 'Pour chauffer le moteur', 'Pour réduire la vitesse', 'Pour étalonner le codeur'], a: 0, w: 'Les frottements sont supposés indépendants de la charge ; la masse n’agit que sur Cext. Les deux effets se distinguent donc.' }
@@ -979,11 +1071,12 @@ const ACT = {
     title: 'Régler le mode collaboratif', level: 'Niveau 3 · Approfondir', time: '45 min', course: 'collaboratif',
     goal: 'Régler le gain, la zone morte et le filtre de la commande par l’effort, calculer l’effort ressenti et justifier chaque réglage par la sécurité et le confort.',
     steps: [
+      ORAL + 'Dessinez le schéma-bloc de l’asservissement de vitesse, de l’effort sur la poignée jusqu’à la vitesse de l’axe. Placez la jauge, le correcteur, le moteur et le codeur.',
       'Avec les réglages par défaut, relevez le gain effort → vitesse, la vitesse maximale pour 8 N et l’effort nécessaire pour 100 mm/s.',
       'Réduisez l’effort de l’opérateur à 0,4 N : que se passe-t-il ? Quel réglage explique ce résultat ?',
       'Doublez Kp : vitesse atteinte, risque et courant maximal. Que faut-il régler avant d’augmenter Kp ?',
       'Ajoutez du bruit au capteur (15 mV) avec une zone morte de 10 mV, puis de 30 mV : que gagne-t-on, que perd-on ?',
-      'Augmentez la constante du filtre à 100 ms : comment l’axe réagit-il à une poussée brève ?'
+      'Augmentez la constante du filtre à 100 ms : comment l’axe réagit-il à une poussée brève ? Comparez avec le filtre réjecteur de l’atelier 8.'
     ],
     defi: { q: 'On veut que l’opérateur guide l’axe à 0,1 m/s en exerçant 5 N, avec une zone morte de 10 mV et un capteur à 20 mV/N. Quel gain Kp (en tr/min par mV) faut-il ?', a: 'Uf = 5 × 20 = 100 mV ; après la zone morte, 90 mV. Il faut ωm = 0,1 / 1,084·10⁻³ ≈ 92 rad/s ≈ 881 tr/min. Donc Kp = 881 / 90 ≈ <b>9,8 tr/min par mV</b>. Le gain effort → vitesse vaut alors environ 20 mm/s par newton.' },
     qcm: [
@@ -993,8 +1086,56 @@ const ACT = {
       { q: 'Quel est l’inconvénient d’un filtre de forte constante de temps ?', o: ['Plus de bruit', 'Un retard à la réponse de l’opérateur', 'Une vitesse plus faible', 'Un courant plus élevé'], a: 1, w: 'Un filtre lent atténue le bruit mais retarde la consigne : l’axe démarre et s’arrête plus tard que l’opérateur.' },
       { q: 'Pourquoi limiter la vitesse et l’accélération en mode collaboratif ?', o: ['Pour la sécurité de l’opérateur et le confort', 'Pour économiser le moteur', 'Pour améliorer le codeur', 'Pour réduire le bruit du capteur'], a: 0, w: 'Un robot qui partage l’espace avec un humain doit rester prévisible : les limites bornent l’énergie du mouvement.' }
     ]
+  },
+  s7: {
+    title: 'Choisir le correcteur : P ou PI', level: 'Oral, parties 2 et 3', time: '60 min', course: 'correcteur',
+    goal: 'Expliquer pourquoi l’axe redescend avec un correcteur P, puis régler un PI sur le diagramme de Bode.',
+    steps: [
+      ORAL + 'Tracez le schéma-bloc d’entrée Ic et de sortie ωm, à partir de Jeq·dωm/dt = Cm − Cpes − Cf et Cm = Km·Ic. Où entrent Cpes et Cf ?',
+      ORAL + 'Observez le courant pendant la montée. Pourquoi chute-t-il après le démarrage ? Retrouvez l’écart avec Jeq·dωm/dt.',
+      ORAL + 'Avec le correcteur P, l’axe redescend lentement alors que la consigne est nulle. Relevez la vitesse de descente.',
+      ORAL + 'Expliquez-le : y a-t-il un intégrateur en amont de la perturbation Cpes ? Calculez l’erreur de vitesse qu’elle provoque.',
+      'Augmentez K jusqu’à 0,4. La descente disparaît-elle ? Que devient la marge de phase ?',
+      ORAL + 'Lisez sur le Bode non corrigé la phase à 130 rad/s. Pourquoi choisir un PI plutôt qu’un gain plus fort ?',
+      ORAL + 'Réglez K et Ti pour tenir les deux critères. Dans quel ordre procédez-vous ? Justifiez.',
+      'Retirez les masses. Le réglage convient-il encore ? Quel cas est le plus sévère pour la marge ?'
+    ],
+    defi: { q: 'Avec 4 masses, Cpes = 58,5 mN·m et le frottement sec vaut 12 mN·m. K = 0,1 A·s/rad et Km = 0,0302 N·m/A. Calculez la vitesse de descente de l’axe, consigne nulle, avec un correcteur P (k = 1,084 mm/rad).',
+      a: 'L’axe descend, donc le frottement l’aide à tenir : Km·K·ωm = Cpes − Cf. ωm = 0,0465/(0,0302 × 0,1) = 15,4 rad/s, soit V = 1,084 × 15,4 = <b>16,7 mm/s</b>. Avec un PI, l’intégrale fournit le courant de maintien et la descente s’arrête.' },
+    qcm: [
+      { q: 'Pourquoi l’axe redescend-il avec un correcteur P ?', o: ['Le moteur est trop petit', 'Il n’y a pas d’intégrateur en amont de la perturbation Cpes', 'La jauge dérive', 'Le frottement est trop fort'], a: 1, w: 'Il faut une erreur de vitesse non nulle pour que le correcteur P produise le courant de maintien.' },
+      { q: 'Pourquoi le courant chute-t-il après le démarrage ?', o: ['La tension baisse', 'Le terme Jeq·dωm/dt disparaît à vitesse constante', 'La masse diminue', 'Le codeur sature'], a: 1, w: 'Au démarrage, le moteur doit accélérer l’inertie en plus de vaincre la pesanteur et le frottement.' },
+      { q: 'Le gain K double. Que devient environ la vitesse de descente avec un correcteur P ?', o: ['Elle double', 'Elle est divisée par 2', 'Elle ne change pas', 'Elle s’annule'], a: 1, w: 'Elle vaut k·(Cpes − Cf)/(Km·K) : elle diminue sans jamais s’annuler.' },
+      { q: 'Quel est l’effet d’un PI sur la phase, en dessous de 1/Ti ?', o: ['Il ajoute 90°', 'Il retire jusqu’à 90°', 'Il ne la change pas', 'Il retire 180°'], a: 1, w: 'On place donc 1/Ti bien en dessous de la pulsation de coupure pour conserver la marge.' },
+      { q: 'Une fois l’axe tenu en haut par le PI, que vaut le courant ?', o: ['Zéro', 'Cpes/Km', 'Cf/Km', 'Le courant nominal'], a: 1, w: 'L’action intégrale s’ajuste jusqu’à l’équilibre. Avec 4 masses : 58,5/30,2 = 1,94 A.' }
+    ]
+  },
+  s8: {
+    title: 'Supprimer les vibrations', level: 'Oral, parties 1 et 4', time: '30 min', course: 'rejecteur',
+    goal: 'Mettre la vibration en évidence, régler le filtre réjecteur et répondre à la problématique.',
+    steps: [
+      ORAL + 'Sans filtre, décrivez ce que ressent l’opérateur. Relevez l’amplitude et la fréquence de la vibration.',
+      'Mesurez la fréquence vous-même : comptez les oscillations sur une durée connue, ou calculez un spectre.',
+      ORAL + 'Activez le filtre réglé à 20 Hz. L’effet est-il net ? Centrez-le ensuite sur la fréquence mesurée.',
+      ORAL + 'Comparez les deux courbes de vitesse. En quoi le mouvement est-il plus homogène ?',
+      'Modifiez la largeur du filtre. Quel est l’avantage d’un filtre large ? Son inconvénient ?',
+      'Pourquoi ne pas utiliser un simple passe-bas à 5 Hz ? Pensez au retard ressenti par l’opérateur.',
+      'Réduisez le gain effort → vitesse sans filtre. La vibration baisse-t-elle ? À quel prix ?',
+      ORAL + 'Reconstruisez la problématique, puis présentez votre synthèse en trois minutes. Ne tenez pas compte du silence de l’examinateur.'
+    ],
+    defi: { q: 'Un filtre réjecteur a pour fonction de transfert (p² + 2·z1·ω0·p + ω0²)/(p² + 2·z2·ω0·p + ω0²), avec z1 = 0,02 et z2 = 0,5. Calculez son gain à ω0, puis ses limites à basse et à haute fréquence.',
+      a: 'À p = j·ω0, les termes p² et ω0² se compensent : gain = z1/z2 = 0,04, soit <b>−28 dB</b>. En basse et en haute fréquence, le gain tend vers 1, soit <b>0 dB</b> : l’effort de l’opérateur passe sans être modifié.' },
+    qcm: [
+      { q: 'Que fait un filtre réjecteur ?', o: ['Il laisse passer une seule bande de fréquences', 'Il atténue une bande étroite et laisse passer le reste', 'Il supprime les basses fréquences', 'Il amplifie l’effort'], a: 1, w: 'On le centre sur la fréquence parasite.' },
+      { q: 'Où place-t-on ce filtre sur le CoMax ?', o: ['Entre le hacheur et le moteur', 'En sortie de la jauge d’effort', 'Sur l’arbre du réducteur', 'Après le codeur'], a: 1, w: 'Il empêche les oscillations de la poignée d’entrer dans la consigne de vitesse.' },
+      { q: 'Le filtre est centré à 20 Hz et la vibration est à 13 Hz. Que faut-il attendre ?', o: ['Une suppression complète', 'Une atténuation partielle, plus faible si le filtre est étroit', 'Un arrêt de l’axe', 'Une vitesse moyenne doublée'], a: 1, w: 'Avec une largeur de 0,5, il reste près de la moitié de la vibration. Centré à 13 Hz, le même filtre en supprime plus de 90 %.' },
+      { q: 'Quel est l’avantage du réjecteur sur un passe-bas très lent ?', o: ['Il coûte moins cher', 'Il retarde peu les efforts lents de l’opérateur', 'Il augmente l’effort mesuré', 'Il supprime la zone morte'], a: 1, w: 'Un passe-bas lent retarderait toute la commande, donc le guidage.' },
+      { q: 'À l’oral, l’examinateur vous laisse parler sans réagir. Que faire ?', o: ['Changer de sujet', 'Poursuivre sa démarche sans interpréter ce silence', 'S’arrêter', 'Demander sa note'], a: 1, w: 'C’est la remarque d’un candidat passé sur le CoMax : ce silence ne dit rien de la qualité du travail.' }
+    ]
   }
 };
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d|[=Σθ]/.test(o))) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
 
 /* ---------- cours ---------- */
 const COURSE = [];
@@ -1012,7 +1153,7 @@ COURSE.push({ id: 'presentation', t: 'Le robot CoMax', h: `
 <p>En <b>mode consigne</b>, on impose une position (profil trapézoïdal ou sinusoïdal), une vitesse ou un courant. En <b>mode collaboratif</b>, la tension du capteur de poignée est transformée en consigne de vitesse.</p>
 <div class="retain"><b>À retenir.</b> Le jumeau utilise des valeurs documentées pour la chaîne cinématique et le moteur, et des valeurs calées pour la masse mobile, les frottements, l’inertie du réducteur et le conditionnement du capteur : un résultat chiffré n’est valable que dans ces limites.</div>
 <h3>Sources</h3>
-<p class="small">Dossier technique CoMax (cpge-grasshopper.fr) ; module de documentation sur sciencesindustrielles.com (réducteur 15,88, codeur 500 points, capteur de force 2 kg) ; manuel de l’IHM (EPOS 2, 108,2 mm par tour, 294 qc/mm) ; sujet eduscol « CoMax » (constante de couple 0,0302 N·m/A, masses de 1 kg) ; catalogue maxon, moteur RE 40 24 V.</p>` });
+<p class="small">Dossier technique CoMax (cpge-grasshopper.fr) ; module de documentation sur sciencesindustrielles.com (réducteur 15,88, codeur 500 points, capteur de force 2 kg) ; manuel de l’IHM (EPOS 2, 108,2 mm par tour, 294 qc/mm) ; sujet eduscol « CoMax » (constante de couple 0,0302 N·m/A, masses de 1 kg) ; catalogue maxon, moteur RE 40 24 V ; retours d’oraux de TP Centrale-Supélec, filière PSI, pour les questions des ateliers 7 et 8.</p>` });
 COURSE.push({ id: 'transmission', t: 'Transmission et charge', h: `
 <p>Le moteur tourne à ω<sub>m</sub>, le réducteur divise par N = 15,88, la poulie convertit la rotation en translation : p = 108,2 mm par tour. La poulie est fixe en hauteur et la courroie est attachée au rail : à chaque tour, c’est le rail qui avance de p.</p>
 <div class="formula">z = (p / (2π·N)) · φ<sub>m</sub> = 1,084 mm par radian moteur<br>v = k · ω<sub>m</sub>     F<sub>axe</sub> · k = C<sub>m</sub> (conservation de la puissance, rendement 1)</div>
@@ -1052,6 +1193,45 @@ COURSE.push({ id: 'collaboratif', t: 'Mode collaboratif', h: `
 <ul><li><b>Gain</b> : rend la charge plus ou moins légère à guider.</li><li><b>Zone morte</b> : évite les mouvements dus au bruit ou aux efforts parasites.</li><li><b>Filtre</b> : réduit le bruit mais ajoute un retard.</li><li><b>Limites</b> : bornent la vitesse et l’accélération, par sécurité.</li></ul>
 <p>L’effort de l’opérateur agit aussi mécaniquement sur la charge : la boucle de vitesse le traite comme une perturbation.</p>
 <div class="retain"><b>À retenir.</b> Un réglage collaboratif est un compromis entre effort ressenti, réactivité et sécurité.</div>` });
+
+COURSE.push({ id: 'correcteur', t: 'Pesanteur, P et PI (oral)', h: `
+<h3>Modèle d’entrée Ic et de sortie ωm</h3>
+<div class="formula">Jeq·dωm/dt = Cm − Cpes − Cf     Cm = Km·Ic</div>
+<div class="formula">Jeq = J + m·k²     Cpes = m·g·k     k = 1,084 mm/rad</div>
+<table class="ctable"><tr><th>Masse mobile</th><th>Jeq</th><th>Cpes</th><th>Courant de maintien</th></tr><tr><td>1,5 kg</td><td>1,78·10⁻⁵ kg·m²</td><td>16,0 mN·m</td><td>0,53 A</td></tr><tr><td>5,5 kg</td><td>2,25·10⁻⁵ kg·m²</td><td>58,5 mN·m</td><td>1,94 A</td></tr></table>
+<p>Au démarrage, le courant fournit aussi Jeq·dωm/dt. Il chute dès que la vitesse devient constante.</p>
+<h3>Correcteur P : l’axe redescend</h3>
+<p>La perturbation Cpes entre avant le bloc 1/(Jeq·p). Le seul moyen d’annuler son effet est un intégrateur placé <b>en amont</b>, donc dans le correcteur. Avec un gain K, consigne nulle :</p>
+<div class="formula">Km·K·ωm = Cpes − Cf   ⇒   V = k·(Cpes − Cf)/(Km·K)</div>
+<h3>Régler le PI</h3>
+<div class="formula">C(p) = K·(1 + 1/(Ti·p)) = K·(1 + Ti·p)/(Ti·p)</div>
+<ol><li>Chercher sur le Bode non corrigé la pulsation où la phase laisse la marge voulue, plus environ 10°.</li><li>Choisir K pour y placer la coupure.</li><li>Choisir Ti pour que 1/Ti soit nettement plus petit : à ωc = 6/Ti, le PI ne coûte que 9° environ.</li></ol>
+<p>Certains sujets écrivent C(p) = Ki·(1 + Ti·p)/p, avec Ki = K/Ti. Vérifiez la forme utilisée avant de régler.</p>
+<div class="retain"><b>À retenir.</b> Un intégrateur placé après la perturbation ne l’annule pas. Il en faut un avant.</div>` });
+COURSE.push({ id: 'rejecteur', t: 'Jauge et filtre réjecteur (oral)', h: `
+<h3>Capteur d’effort à jauges</h3>
+<p>L’effort déforme un corps d’épreuve. Des jauges collées dessus changent de résistance, et un pont de Wheatstone transforme cette variation en tension. Le capteur du CoMax donne 2 mV/V pour 2 kg : alimenté en 10 V, il délivre 20 mV à pleine charge, soit environ 1 mV par newton. Un amplificateur est donc nécessaire.</p>
+<h3>Pourquoi l’axe vibre</h3>
+<p>La jauge ne distingue pas l’effort de l’opérateur des oscillations de la poignée. Celles-ci deviennent une consigne de vitesse et l’axe les reproduit.</p>
+<h3>Filtre réjecteur</h3>
+<div class="formula">F(p) = (p² + 2·z1·ω0·p + ω0²)/(p² + 2·z2·ω0·p + ω0²)     gain à ω0 : z1/z2</div>
+<table class="ctable"><tr><th>Filtre</th><th>Supprime</th><th>Inconvénient</th></tr><tr><td>passe-bas</td><td>tout ce qui dépasse la coupure</td><td>retarde la commande s’il est lent</td></tr><tr><td>réjecteur</td><td>une bande étroite</td><td>il faut connaître la fréquence, et qu’elle ne varie pas</td></tr></table>
+<div class="retain"><b>À retenir.</b> On mesure d’abord la fréquence parasite, puis on centre le filtre.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>Le TP dure quatre heures : prise en main, recherche en autonomie, partie guidée, puis ouverture et synthèse de trois minutes. Deux élèves ont raconté leur oral sur le CoMax, dont un en détail. Les questions qui en viennent portent l’étiquette <span class="tag doc">oral</span> dans les activités. Les autres complètent l’entraînement, comme dans les autres jumeaux.</p>
+<div class="retain"><b>Problématique à reconstruire.</b> Comment améliorer le comportement du bras, pour qu’il tienne sa position haute et ne vibre plus dans la main ?</div>
+<table class="ctable"><tr><th>Partie</th><th>Question du retour d’oral</th><th>Atelier</th></tr>
+<tr><td rowspan="3">1. Découverte</td><td>le bras vibre ; manipulation avec et sans filtre</td><td>8</td></tr><tr><td>capteur d’effort à jauge</td><td>1</td></tr><tr><td>schéma-bloc de l’asservissement de vitesse</td><td>6</td></tr>
+<tr><td rowspan="4">2. Autonomie</td><td>schéma-bloc d’entrée Ic, de sortie ωm</td><td>7</td></tr><tr><td>Jeq par l’énergie, Cpes par la puissance</td><td>2</td></tr><tr><td>Cf à vitesse constante</td><td>3</td></tr><tr><td>chute du courant au démarrage</td><td>7</td></tr>
+<tr><td rowspan="2">3. Correcteur</td><td>le bras redescend avec un correcteur P</td><td>7</td></tr><tr><td>Bode non corrigé, choix et réglage d’un PI</td><td>7</td></tr>
+<tr><td>4. Ouverture</td><td>filtre réjecteur en sortie de jauge</td><td>8</td></tr></table>
+<div class="retain"><b>Piège classique.</b> La problématique n’est pas donnée, et l’examinateur peut rester muet. Notez votre problématique dès la première partie et ne cherchez pas à interpréter son silence.</div>
+<h3>À savoir refaire sans notes</h3>
+<ul><li>Jeq par l’énergie cinétique, avec k au carré.</li><li>Cpes par la puissance, avec k.</li><li>L’erreur due à une perturbation, selon la place de l’intégrateur.</li><li>Le réglage d’un PI sur un diagramme de Bode.</li><li>L’allure des filtres passe-bas et réjecteur.</li></ul>
+<h3>À observer d’abord sur le vrai système</h3>
+<ol><li>L’axe redescend-il quand on lâche la poignée en haut ?</li><li>La vibration dépend-elle de la vitesse ou de la charge ?</li><li>Quelle forme de PI le logiciel utilise-t-il ?</li><li>Le filtre se règle-t-il en Hz ou en rad/s ?</li></ol>
+<h3>Trame de synthèse</h3>
+<ol><li>Contexte : guider une charge sans la porter.</li><li>Problématique : tenue en position haute et vibrations.</li><li>Modèle : Jeq, Cpes et Cf, avec leurs valeurs.</li><li>Cause de la descente : pas d’intégrateur en amont de Cpes.</li><li>Solution : PI réglé sur le Bode, comparaison avant et après.</li><li>Ouverture : filtre réjecteur, mouvement plus homogène.</li></ol>` });
 
 /* ---------- interface ---------- */
 const UI = { cur: 's1' };
@@ -1160,7 +1340,7 @@ function openDlg(title, body) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
-  openDlg('Aide', h('div', { html: '<p>Six ateliers autour du robot collaboratif CoMax : présentation du système, transmission et charge, identification des frottements, asservissement en position, analyse fréquentielle et mode collaboratif commandé par l’effort de l’opérateur.</p>' +
+  openDlg('Aide', h('div', { html: '<p>Huit ateliers autour du robot collaboratif CoMax : présentation du système, transmission et charge, identification des frottements, asservissement en position, analyse fréquentielle, mode collaboratif commandé par l’effort de l’opérateur, puis choix d’un correcteur PI et filtre réjecteur. Les ateliers 7 et 8 reprennent un oral de TP Centrale-Supélec.</p>' +
     '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> ouvre les consignes et un QCM corrigé ; <b>Cours</b> ouvre le cours associé ; <b>Mode sombre</b> bascule le thème.</li></ul>' +
     '<h3>Limites du jumeau</h3><p>Les documents publics donnent la chaîne cinématique, le moteur (maxon RE 40) et les modes de commande, mais pas la masse de la partie mobile, les frottements, l’inertie du réducteur ni le conditionnement du capteur de force : ces valeurs sont calées et modifiables dans l’atelier 1. Le jumeau modélise un axe vertical sans élasticité de courroie.</p>' +
     '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
@@ -1187,7 +1367,7 @@ $('#bTheme').addEventListener('click', () => { const d = document.documentElemen
   const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
   const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
   try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
-  const KEY = 'sii-quiz-' + location.pathname;
+  const KEY = 'sii-quiz-v2-' + location.pathname;
   let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
   if (!st || !st.a) st = { a: {}, checked: false, shown: false };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
