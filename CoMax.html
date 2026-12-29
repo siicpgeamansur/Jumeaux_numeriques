@@ -176,6 +176,13 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 #quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
 #quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
 @media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
 </style>
 </head>
 <body>
@@ -203,6 +210,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 </div>
 <div id="dlg" hidden></div>
 <div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
 const $ = (s, r) => (r || document).querySelector(s);
@@ -459,9 +467,171 @@ const EDIT = [
   ['Rapport du réducteur', () => P.N, v => { P.N = v; }],
   ['Conditionnement du capteur de force (mV/N)', () => P.kfs, v => { P.kfs = v; }]
 ];
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: home }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* indice de la valeur d'un tableau la plus proche de v */
+const procheDe = (a, v) => a.reduce((b, x, i) => Math.abs(x - v) < Math.abs(a[b] - v) ? i : b, 0);
+/* valeur interpolée dans un tableau échantillonné à pas constant */
+const lire = (a, dt, t) => { const u = clamp(t / dt, 0, a.length - 1), k = Math.min(Math.floor(u), a.length - 2); return a[k] + (u - k) * (a[k + 1] - a[k]); };
+/* ---------- CoMax en 3D (1 unité = 100 mm) ---------- */
+let vue3 = null;
+const A3 = { mode: 'collab', t: 0, T: 4, key: '', out: null, F: 0, i: 0, v: 0, ref: 0 };
+function simuler3() {
+  const key = JSON.stringify([P, S1.n, A3.mode]); if (key === A3.key) return; A3.key = key;
+  const Q = Object.assign({}, P, { n: S1.n });
+  if (A3.mode === 'collab') { A3.T = 4; A3.out = runCollab({ F: 8, Kc: 5, dead: 10, lim: 5000, tau: 20, n: S1.n, notch: false, noise: 0, prof: 1 }).out; }
+  else { const c = cycle(0.015, 0.085, 0.15, 1.5, 0.5); A3.T = c.T + 0.5; A3.out = simulate(Q, { mode: 'pos', z0: 0.015, ref: t => c.f(Math.min(t, c.T)), tend: A3.T }); }
+  A3.t = Math.min(A3.t, A3.T);
+}
+const spec3 = {
+  aria: 'Maquette 3D animée du CoMax : la courroie entraîne le chariot, la poignée et les masses le long de l’axe vertical', cible: [0.1, 1.95, 0.6], yaw: 0.85, pitch: 0.24, dist: 8,
+  vitesse: 1, vitesses: [[1, 'Temps réel'], [0.25, 'Ralenti ×1/4'], [0.05, 'Ralenti ×1/20']],
+  step(dt) {
+    simuler3(); A3.t = (A3.t + dt) % A3.T; const o = A3.out, L = a => lire(a, 0.001, A3.t);
+    S1.z = L(o.z) * 1000; A3.F = A3.mode === 'collab' ? L(o.F) : 0; A3.i = L(o.i); A3.v = L(o.v); A3.ref = L(o.ref) * 1000;
+  },
+  reprise() { simuler3(); A3.t = 0.001 * procheDe(A3.out.z, S1.z / 1000); },
+  hud: () => 'z  ' + fm(S1.z, 1) + ' mm' + (!vue3.st.play ? '' : (A3.mode === 'collab' ? '\neffort opérateur ' + fm(A3.F, 1) + ' N' : '\nconsigne ' + fm(A3.ref, 1) + ' mm') + '\nv  ' + fm(Math.round(A3.v * 1000) || 0, 0) + ' mm/s\ni  ' + fm(A3.i, 2) + ' A'),
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group, sph } = k, gris = mat(0x9aa3ad), acier = mat(0xc7ccd2, { metalness: 0.35, roughness: 0.28 }), bleu = mat(0x2e6da4), orange = mat(0xe8892b), noir = mat(0x33393f), vert = mat(0x2e9d6a);
+    k.sol(0, 12); add(box(2.6, 0.14, 2.4, noir), null, 0, 0.07, 0.1);
+    /* bâti : plaque arrière, colonnes de guidage, deux poulies d'axe x */
+    add(box(1.1, 3.9, 0.14, gris), null, 0, 2.08, -0.5); [-0.4, 0.4].forEach(x => { add(cyl(0.055, 3.5, 'y', acier), null, x, 2.05, 0.1); [0.36, 3.8].forEach(y => add(box(0.16, 0.14, 0.7, gris), null, x, y, -0.15)); });
+    const r = P.pitch * 10 / TWO_PI, y1 = 0.55, y2 = 3.6, lg = y2 - y1, tour = 2 * lg + TWO_PI * r;
+    const poulie = y => { const g = group(); g.position.set(0, y, -0.12); add(cyl(r - 0.02, 0.24, 'x', acier), g); [-0.13, 0.13].forEach(x => add(cyl(r + 0.05, 0.02, 'x', acier), g, x)); add(box(0.31, 0.05, 0.12, orange), g, 0, r * 0.6, 0); return g; };
+    const p1 = poulie(y1), p2 = poulie(y2); add(cyl(0.05, 0.9, 'x', acier), null, 0, y2, -0.12);
+    [-r, r].forEach(z => add(box(0.18, lg, 0.02, noir), null, 0, (y1 + y2) / 2, z - 0.12));
+    const surCourroie = s => { s = ((s % tour) + tour) % tour; const q = Math.PI * r; if (s < lg) return [y1 + s, r]; s -= lg; if (s < q) return [y2 + r * Math.sin(s / r), r * Math.cos(s / r)]; s -= q; if (s < lg) return [y2 - s, -r]; s -= lg; return [y1 - r * Math.sin(s / r), -r * Math.cos(s / r)]; };
+    const dents = []; for (let i = 0; i < 56; i++) dents.push(add(box(0.2, 0.035, 0.035, i % 8 ? noir : orange), null));
+    /* moteur, réducteur, codeur sur l'axe de la poulie basse */
+    const red = add(cyl(0.21, 0.5, 'x', mat(0x50565e)), null, -0.62, y1, -0.12), mo = add(cyl(0.2, 0.71, 'x', orange), null, -1.23, y1, -0.12); add(cyl(0.05, 0.4, 'x', acier), null, -0.25, y1, -0.12);
+    const cod = add(cyl(0.17, 0.15, 'x', vert), null, -1.67, y1, -0.12), rep = group(); rep.position.set(-1.77, y1, -0.12); add(cyl(0.05, 0.06, 'x', acier), rep); add(box(0.04, 0.26, 0.05, noir), rep, 0, 0.07, 0);
+    add(box(0.3, 0.42, 0.5, gris), null, -0.62, 0.3, -0.12);
+    /* ensemble mobile : chariot, bras, capteur d'effort, poignée, masses */
+    const mob = group(); add(box(1.05, 0.75, 0.12, bleu), mob, 0, 0, 0.27); [-0.4, 0.4].forEach(x => add(cyl(0.12, 0.6, 'y', bleu), mob, x, 0, 0.13)); add(box(0.2, 0.14, 0.2, orange), mob, 0, 0, 0.12);
+    add(box(0.26, 0.2, 1.35, bleu), mob, 0, 0, 0.98); const cap = add(box(0.22, 0.16, 0.34, orange), mob, 0, 0, 1.82); add(box(0.16, 0.12, 0.25, bleu), mob, 0, 0, 2.1);
+    const poig = add(cyl(0.12, 0.95, 'y', noir), mob, 0, 0, 2.3); [-0.5, 0.5].forEach(y => add(cyl(0.16, 0.06, 'y', acier), mob, 0, y, 2.3));
+    add(cyl(0.035, 1.3, 'y', acier), mob, 0, 0.7, 1.05); const masses = []; for (let i = 0; i < 6; i++) masses.push(add(cyl(0.34, 0.17, 'y', mat(0x6b747d, { metalness: 0.35 })), mob, 0, 0.2 + i * 0.19, 1.05));
+    /* main de l'opérateur (mode collaboratif) et flèches d'effort */
+    const main = group(mob), peau = mat(0xe3b591, { metalness: 0, roughness: 0.8 }); [-0.2, -0.07, 0.06, 0.19].forEach(y => { const f = new T.Mesh(new T.TorusGeometry(0.18, 0.055, 10, 22, 4.4), peau); f.rotation.x = Math.PI / 2; f.rotation.z = -0.9; add(f, main, 0, y, 2.3); }); const paume = add(sph(0.24, peau), main, 0.14, 0, 2.5); paume.scale.set(0.8, 1.15, 0.7); main.add(k.barre(V(0.2, 0, 2.55), V(0.75, -0.35, 3.5), 0.13, peau, 0.19));
+    const fo = k.fleche(0x2e9d6a, 0.05), po = k.fleche(0xc0281f, 0.05); add(fo, mob, -0.45, 0, 2.3); add(po, mob, 0, -0.12, 1.05); const lP = add(new T.Object3D(), mob);
+    return {
+      update() {
+        const z = S1.z / 100; mob.position.y = 1.65 + z; p1.rotation.x = p2.rotation.x = -z / r; rep.rotation.x = -z / r * P.N;
+        dents.forEach((d, i) => { const q = surCourroie(z + i * tour / 56); d.position.set(0, q[0], q[1] - 0.12); });
+        masses.forEach((o, i) => { o.visible = i < S1.n; }); const col = A3.mode === 'collab'; main.visible = col; fo.regle(col && vue3.st.play ? A3.F * 0.09 : 0);
+        const lp = (P.m0 + S1.n) * 0.11; po.regle(-lp); lP.position.set(0.3, -0.35 - lp, 1.05);
+      },
+      labels: [['moteur', mo], ['réducteur 1:15,88', add(new T.Object3D(), null, -0.62, y1 - 0.33, 0.3)], ['codeur', add(new T.Object3D(), null, -1.75, y1 + 0.32, 0)], ['poulie et courroie', V(-0.1, y2 + 0.38, -0.12)], ['chariot', add(new T.Object3D(), mob, 0.55, 0.28, 0.3)], ['capteur d’effort', add(new T.Object3D(), mob, 0, 0.27, 1.8)], ['poignée', add(new T.Object3D(), mob, 0, 0.72, 2.3)], ['poids', lP]]
+    };
+  }
+};
 function mount1(root) {
   root.append(h('h2', null, 'Le robot collaboratif CoMax et son jumeau'),
     h('p', null, 'CoMax est un robot collaboratif didactique : un axe linéaire vertical, à poulie et courroie crantée, porte une poignée et une charge. Un moteur à courant continu et un réducteur le déplacent, sous le contrôle d’une carte EPOS. Un capteur de force dans la poignée mesure l’effort de l’opérateur : la vitesse de l’axe est proportionnelle à cet effort, de sorte que l’opérateur guide la charge sans la porter.'));
+  if (!vue3) vue3 = maquette3D(spec3);
+  root.append(h('h3', null, 'Le système en mouvement'), h('p', { class: 'small' }, 'Le moteur entraîne la poulie basse à travers le réducteur ; la courroie crantée déplace le chariot, le bras, la poignée et les masses. En mode collaboratif, l’opérateur pousse puis tire avec 8 N et l’axe suit son effort ; en position asservie, l’axe suit un trapèze de vitesse. Les deux mouvements sont calculés par le jumeau. Maquette de principe : course, poulie et rapports sont ceux du modèle, l’habillage est simplifié.'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div');
+  const draw = () => {
+    P.n = S1.n; arm.innerHTML = axisSvg(S1.z / 1000, S1.n); info.innerHTML = '';
+    const phi = S1.z / 1000 / kx(P);
+    info.append(stats([['Position z', fm(S1.z, 1) + ' mm'], ['Tours moteur depuis le bas', fm(phi / TWO_PI, 1)], ['Comptage codeur moteur', fm(phi / TWO_PI * QC_PER_REV, 0) + ' qc'], ['Couple de pesanteur côté moteur', fm(Cext(P) * 1000, 1) + ' mN·m'], ['Courant de maintien', fm(Cext(P) / P.kt, 2) + ' A']]));
+  };
+  const modes = h('div', { class: 'files' }), choix = () => { modes.innerHTML = ''; [['collab', 'Mode collaboratif'], ['pos', 'Position asservie']].forEach(m => modes.append(h('button', { class: 'btn sm', type: 'button', 'aria-pressed': A3.mode === m[0] ? 'true' : 'false', style: A3.mode === m[0] ? 'border-color:var(--accent);color:var(--accent)' : '', onclick: () => { A3.mode = m[0]; A3.t = 0; choix(); vue3.setPlay(true); } }, m[1]))); }; choix();
+  const cZ = sld('Position de l’axe z', 0, 100, 0.5, S1.z, v => fm(v, 1) + ' mm', v => { vue3.setPlay(false); S1.z = v; draw(); });
+  spec3.sync2 = () => { setSld(cZ, S1.z, fm(S1.z, 1) + ' mm'); draw(); };
+  root.append(h('div', { class: 'opts' }, cZ, sld('Masses ajoutées', 0, 6, 1, S1.n, v => v + ' × 1 kg', v => { S1.n = v; draw(); })), h('div', { class: 'opts' }, h('span', { class: 'small', style: 'margin:0' }, 'Mouvement :'), modes), vue3.bar, vue3.el, h('p', { class: 'small' }, 'Position basse z = 0, haute z = 100 mm. Les masses ajoutées (1 kg chacune) alourdissent la partie mobile : le couple de pesanteur et le courant de maintien augmentent, pas la position.'), arm, info);
+  draw(); vue3.start();
   root.append(h('h3', null, 'Chaînes d’information et d’énergie'));
   const dg = h('div', { class: 'pbox' }); dg.innerHTML = `<svg viewBox="0 0 880 250" role="img" aria-label="Schéma-blocs du CoMax" style="width:100%;height:auto">
   ${blk(10, 30, 150, 50, 'Consigne ou|effort opérateur', 'i')}${blk(185, 30, 150, 50, 'PID position|ou Ωc = Kp·Uf', 'i')}${blk(360, 30, 150, 50, 'PI vitesse|(boucle intermédiaire)', 'i')}${blk(535, 30, 150, 50, 'PI courant|(boucle interne)', 'i')}${blk(710, 30, 150, 50, 'EPOS 24 V|saturation ±24 V', 'i')}
@@ -471,15 +641,6 @@ function mount1(root) {
   <text x="10" y="232" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="190" y="232" font-size="12" style="fill:var(--energy)">■ chaîne d’énergie</text>
   <text x="380" y="232" font-size="11.5" style="fill:var(--muted)">Courant et vitesse moteur sont mesurés pour les boucles internes ; la poignée envoie Uf.</text></svg>`;
   root.append(dg);
-  root.append(h('h3', null, 'Mouvement de l’axe'), h('p', { class: 'small' }, 'Position basse z = 0, haute z = 100 mm. Les masses ajoutées (1 kg chacune) alourdissent la partie mobile : le couple de pesanteur et le courant de maintien augmentent, pas la position.'));
-  const arm = h('div', { class: 'pbox armbox' }), info = h('div');
-  const draw = () => {
-    P.n = S1.n; arm.innerHTML = axisSvg(S1.z / 1000, S1.n); info.innerHTML = '';
-    const phi = S1.z / 1000 / kx(P);
-    info.append(stats([['Position z', fm(S1.z, 1) + ' mm'], ['Tours moteur depuis le bas', fm(phi / TWO_PI, 1)], ['Comptage codeur moteur', fm(phi / TWO_PI * QC_PER_REV, 0) + ' qc'], ['Couple de pesanteur côté moteur', fm(Cext(P) * 1000, 1) + ' mN·m'], ['Courant de maintien', fm(Cext(P) / P.kt, 2) + ' A']]));
-  };
-  root.append(h('div', { class: 'opts' }, sld('Position de l’axe z', 0, 100, 0.5, S1.z, v => fm(v, 1) + ' mm', v => { S1.z = v; draw(); }), sld('Masses ajoutées', 0, 6, 1, S1.n, v => v + ' × 1 kg', v => { S1.n = v; draw(); })), arm, info);
-  draw();
   root.append(h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, 'documenté = relevé dans une source publique ; catalogue = valeur du catalogue du fabricant du moteur ; calé = choisi par l’auteur de cette page faute de donnée publiée. Les ateliers 2 à 6 utilisent les valeurs ci-dessous.'));
   const rows = PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, p[2] === 'doc' ? 'documenté' : p[2] === 'cat' ? 'catalogue' : 'calé')), h('td', { class: 'small' }, p[3])));
   root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, rows))));
@@ -691,6 +852,7 @@ const ACT = {
     title: 'Découvrir le CoMax', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
     goal: 'Repérer les chaînes d’énergie et d’information du CoMax, relier la position de l’axe au comptage du codeur et distinguer les paramètres documentés des paramètres calés.',
     steps: [
+      'Lancez la maquette 3D en mode collaboratif : comparez le sens de l’effort de l’opérateur et celui du mouvement. Passez en position asservie : quelles pièces tournent, lesquelles se translatent ?',
       'Sur le schéma-blocs, suivez la chaîne d’énergie de l’EPOS jusqu’à la charge. Quels blocs la composent ? Quelles informations reviennent vers la commande ?',
       'Déplacez l’axe de 0 à 100 mm et relevez le nombre de tours moteur et le comptage du codeur : combien de tours moteur et combien de points par millimètre ?',
       'Ajoutez des masses : quelle grandeur change (couple de pesanteur, courant de maintien) et pourquoi la position ne change-t-elle pas ?',
@@ -967,7 +1129,7 @@ function openDlg(title, body) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
   openDlg('Aide', h('div', { html: '<p>Six ateliers autour du robot collaboratif CoMax : présentation du système, transmission et charge, identification des frottements, asservissement en position, analyse fréquentielle et mode collaboratif commandé par l’effort de l’opérateur.</p>' +
-    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> ouvre les consignes et un QCM corrigé ; <b>Cours</b> ouvre le cours associé ; <b>Mode sombre</b> bascule le thème.</li></ul>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> ouvre les consignes et un QCM corrigé ; <b>Cours</b> ouvre le cours associé ; <b>Mode sombre</b> bascule le thème.</li></ul>' +
     '<h3>Limites du jumeau</h3><p>Les documents publics donnent la chaîne cinématique, le moteur (maxon RE 40) et les modes de commande, mais pas la masse de la partie mobile, les frottements, l’inertie du réducteur ni le conditionnement du capteur de force : ces valeurs sont calées et modifiables dans l’atelier 1. Le jumeau modélise un axe vertical sans élasticité de courroie.</p>' +
     '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
 });
