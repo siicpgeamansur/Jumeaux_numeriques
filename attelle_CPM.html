@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jumeau numérique attelle CPM — SII · PCSI / PSI*</title>
-<meta name="description" content="Neuf ateliers autour de l’attelle CPM de genou, avec les questions d’un oral de TP Centrale-Supélec : mécanisme, moteur, asservissement en cascade, boucle de courant, identification de Jeq et effort du patient.">
+<meta name="description" content="Neuf ateliers autour de l’attelle CPM de genou, avec les questions d’un oral de TP Centrale-Supélec : mécanisme, moteur, asservissement en cascade, boucle de courant, identification de Jeq et effort du patient. Avec un sujet type concours CCINP ou Centrale.">
 <script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -183,6 +183,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 .fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
 .fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
 .fig3 .no3{padding:20px;margin:0}
+.docs9 svg{display:block;width:100%;max-width:720px;height:auto}.docs9 h3{margin-top:22px}.docs9 table{display:block;overflow-x:auto}.docs9 .ctable td,.docs9 .ctable th{font-size:13px}
 </style>
 </head>
 <body>
@@ -970,6 +971,163 @@ function mount9(root) {
   draw();
 }
 WORKSHOPS.push({ id: 's9', title: 'Effort de 5 kg (oral)', hint: 'Poussez sur l’attelle, sans puis avec asservissement d’effort, et concluez sur le cahier des charges.', mount: mount9, reset: () => { Object.assign(S9, { on: false, F: 8, tm: 1, k: 2, Kf: 0.5 }); } });
+/*SUJET-DEBUT*/
+/* ================= Atelier 10 : sujet type concours ================= */
+/* outils du sujet : tableau, courbe, schéma-bloc et programme à compléter */
+const htab9 = (t, l) => `<table class="ctable"><tr>${t.map(x => `<th>${x}</th>`).join('')}</tr>${l.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const nb9 = (x, d) => (+x).toFixed(d).replace('.', ',').replace('-', '−');
+/* o : { s: [{ x, y, l, c, p }], xl, yl, xr, yr, log, haut } ; p : trait interrompu, pt : points seuls */
+function courbe9(o) {
+  const W = 700, H = o.haut || 250, m = { l: 58, r: 14, t: 24, b: 38 }, lx = v => o.log ? Math.log10(v) : v, X = v => m.l + (lx(v) - lx(o.xr[0])) / (lx(o.xr[1]) - lx(o.xr[0])) * (W - m.l - m.r), Y = v => H - m.b - (v - o.yr[0]) / (o.yr[1] - o.yr[0]) * (H - m.t - m.b);
+  const pas = (a, b, n) => { const e = (b - a) / n, p = 10 ** Math.floor(Math.log10(e)), r = e / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }, dec = p => Math.max(0, -Math.floor(Math.log10(p) + 1e-9));
+  let g = ''; const lab = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="12" style="fill:var(--fg)">${t}</text>`;
+  if (o.log) for (let e = Math.floor(lx(o.xr[0]) + 1e-9); e <= lx(o.xr[1]) + 1e-9; e++) for (let k = 1; k < 10; k++) { const v = k * 10 ** e; if (v < o.xr[0] * 0.999 || v > o.xr[1] * 1.001) continue; g += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--${k === 1 ? 'line' : 'grid'})" stroke-width="${k === 1 ? 1.1 : 0.8}"/>`; if (k === 1) g += lab(X(v), H - m.b + 15, String(+v.toPrecision(3)).replace('.', ','), 'middle'); }
+  else { const p = o.xp || pas(o.xr[0], o.xr[1], 8); for (let v = Math.ceil(o.xr[0] / p - 1e-9) * p; v <= o.xr[1] + 1e-9; v += p) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)"/>` + lab(X(v), H - m.b + 15, nb9(v + 0, dec(p)), 'middle'); }
+  const q = o.yp || pas(o.yr[0], o.yr[1], 6); for (let v = Math.ceil(o.yr[0] / q - 1e-9) * q; v <= o.yr[1] + 1e-9; v += q) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--${Math.abs(v) < q / 1e3 ? 'line' : 'grid'})"/>` + lab(m.l - 6, Y(v) + 4, nb9(Math.abs(v) < q / 1e3 ? 0 : v, dec(q)), 'end');
+  const cl = 'c9' + Math.random().toString(36).slice(2, 8), col = ['#2e6da4', '#c9741a', '#1e7a2e', '#7b4fc2'];
+  const tr = o.s.map((s, i) => { const c = s.c || col[i % 4]; if (s.pt) return s.x.map((v, k) => `<circle cx="${X(v).toFixed(1)}" cy="${Y(s.y[k]).toFixed(1)}" r="3.6" fill="${c}"/>`).join(''); const n = Math.max(1, Math.floor(s.x.length / 600)); let d = ''; for (let k = 0; k < s.x.length; k += n) d += (d ? 'L' : 'M') + X(s.x[k]).toFixed(1) + ' ' + Y(s.y[k]).toFixed(1); return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2"${s.p ? ' stroke-dasharray="7 4"' : ''}/>`; }).join('');
+  let px = m.l + 4; const leg = o.s.filter(s => s.l).map((s, j) => { const c = s.c || col[o.s.indexOf(s) % 4], r = `<line x1="${px}" x2="${px + 22}" y1="12" y2="12" stroke="${c}" stroke-width="3"${s.p ? ' stroke-dasharray="6 3"' : ''}/>` + lab(px + 27, 16, s.l, 'start'); px += 42 + s.l.length * 6.6; return r; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${(o.yl + ' en fonction de ' + o.xl).replace(/"/g, '')}"><defs><clipPath id="${cl}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="none" style="stroke:var(--line)"/><g clip-path="url(#${cl})">${tr}</g>${leg}${lab(W - m.r, H - 6, o.xl, 'end')}<text transform="translate(13 ${(H - m.b + m.t) / 2}) rotate(-90)" text-anchor="middle" font-size="12" style="fill:var(--fg)">${o.yl}</text></svg>`;
+}
+/* o.ch : chaîne directe, suite de ['s'] (comparateur), ['b', texte], ['n'] (prélèvement), chacun suivi d'un nom de signal éventuel ; o.e : entrée
+   o.ret : [{ de, vers, b, sg }] retours vers le bas ; o.per : [{ sur, l, sg, b }] perturbations par le haut */
+function bloc9(o) {
+  const y = 74, pos = []; let x = 8, g = ''; const L = t => Math.max(34, String(t).replace(/<[^>]*>/g, '').length * 7.4 + 14), T = (X, Y, t, a, s) => `<text x="${X}" y="${Y}" text-anchor="${a || 'middle'}" font-size="${s || 13}" style="fill:var(--fg)">${t}</text>`, F = 'fill="none" style="stroke:var(--fg)" stroke-width="1.6"', tete = (X, Y, a) => `<path d="M0 0 L-8 -4 V4 Z" transform="translate(${X} ${Y}) rotate(${a})" style="fill:var(--fg)"/>`;
+  const R = (cx, cy, w, t) => `<rect x="${cx - w / 2}" y="${cy - 17}" width="${w}" height="34" style="fill:var(--bg);stroke:var(--fg)" stroke-width="1.6"/>` + T(cx, cy + 5, t);
+  const lien = (lab, fin) => { const w = Math.max(fin ? 26 : 24, lab ? String(lab).replace(/<[^>]*>/g, '').length * 7.4 + 16 : 0); g += `<path d="M${x} ${y} H${x + w}" ${F}/>` + (lab ? T(x + w / 2 - 3, y - 7, lab) : ''); x += w; };
+  lien(o.e); g += tete(x, y, 0);
+  o.ch.forEach((c, i) => {
+    if (c[0] === 's') { pos[i] = x + 11; g += `<circle cx="${x + 11}" cy="${y}" r="11" style="fill:var(--bg);stroke:var(--fg)" stroke-width="1.6"/>` + (c[3] === 0 ? '' : T(x - 7, y + 15, '+', 'middle', 12)); x += 22; }
+    else if (c[0] === 'b') { const w = L(c[1]); pos[i] = x + w / 2; g += R(x + w / 2, y, w, c[1]); x += w; }
+    else { pos[i] = x; g += `<circle cx="${x}" cy="${y}" r="3" style="fill:var(--fg)"/>`; }
+    const fin = i === o.ch.length - 1, suiv = o.ch[i + 1]; lien(c[2], fin); if (fin || suiv[0] !== 'n') g += tete(x, y, 0);
+  });
+  let bas = y + 17; (o.ret || []).forEach((r, k) => { const yy = y + 52 + (r.n || 0) * 46, a = pos[r.de], b = pos[r.vers]; bas = Math.max(bas, yy + 17); g += `<path d="M${a} ${y} V${yy} H${b} V${y + 11}" ${F}/>` + tete(b, y + 11, -90) + (r.b ? R((a + b) / 2, yy, L(r.b), r.b) : '') + T(b + 11, y + 26, r.sg || '−', 'middle', 14); });
+  (o.per || []).forEach(p => { const c = pos[p.sur]; g += `<path d="M${c} 16 V${y - 11}" ${F}/>` + tete(c, y - 11, 90) + T(c + 7, 14, p.l, 'start') + (p.b ? R(c, 38, L(p.b), p.b) : '') + T(c + 12, y - 14, p.sg || '−', 'middle', 14); });
+  return `<svg viewBox="0 0 ${Math.ceil(x + 6)} ${bas + 8}" role="img" aria-label="Schéma-bloc à compléter" style="max-width:${Math.ceil(x + 6)}px">${g}</svg>`;
+}
+/* programme à compléter : [[réponse]] devient un numéro à remplir */
+const code9 = t => { let n = 0; return '<pre class="code">' + t.trim().replace(/\[\[[^]*?\]\]/g, () => '____' + (++n) + '____').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>'; };
+/* banque de questions : énoncé, éléments de réponse, atelier utile */
+const SUJET = { nom: 'Attelle de mobilisation du genou CPM-130', court: 'Attelle CPM-130', cle: 'attelle-sujet',
+  sys: 'L’attelle fait fléchir et étendre le genou d’un patient opéré, sans effort de sa part. Un motoréducteur fixe entraîne une vis à billes. L’écrou déplace un chariot, et un mécanisme à barres transforme cette translation en rotation du genou. Un capteur mesure l’angle, un autre l’effort. L’étude porte sur le mouvement obtenu et sur la sécurité du patient.',
+  motif: 'L’attelle est citée par un témoignage très détaillé au CCINP et par un témoignage détaillé à Centrale. Le format CCINP suit le premier : amplitude, mouvement de la hanche, dichotomie, relation entre courant et vitesse, correcteur. Le format Centrale suit le second : mesure de R, boucle de courant, identification de l’inertie et du filtre, effort de 5 kg. Quelques questions viennent des autres jumeaux.',
+  note: 'Les relevés des documents sont produits par le jumeau numérique, pas mesurés sur l’attelle. Les longueurs des barres et les constantes du moteur sont estimées.',
+  defi: { q: 'L’examinateur demande : « Dès les titres des parties, expliquez-moi la logique de l’étude. » Que répondez-vous ?', a: 'Un candidat du CCINP rapporte cette question. Reliez les parties par une phrase : on vérifie d’abord <b>le mouvement</b>, on regarde ensuite s’il fait bouger la hanche, on cherche les <b>couples</b> que le moteur doit fournir, et on s’en sert pour régler <b>le correcteur</b>. Lisez donc tout le sujet avant le premier passage.' },
+  q: {
+    modes: ['Essayez les modes de fonctionnement : patient passif, patient actif, laboratoire. Pour chacun, dites quelle grandeur est asservie.', 'Passif : l’angle suit un trapèze de vitesse, l’axe est asservi en position. Actif : le patient pousse, l’axe cède selon l’effort mesuré. Laboratoire : l’axe sert de banc, avec un asservissement de courant, de vitesse ou de position au choix.', 1],
+    chaine: ['Préparez au brouillon, puis présentez les chaînes d’énergie et d’information. Donnez les grandeurs de puissance à chaque liaison.', 'Énergie : alimentation 24 V, hacheur (U, I), moteur CC, réducteur 1:16 (C, Ω), vis à billes (F, V), mécanisme à barres (C, Ω), jambe. Information : capteur d’angle sans contact, capteur d’effort en S, codeur et mesure de courant du moteur, carte de commande.', 1],
+    ampl: ['Proposez un protocole pour vérifier l’amplitude demandée, de −5° à 110°. Quelle course du chariot faut-il ?', 'Mesurer l’angle avec un inclinomètre sur chaque berceau, aux deux butées programmées, sans patient, puis comparer au capteur. D’après la loi du document 2 : x passe de 145,7 à 557,4 mm, soit 412 mm de course et 1 317 tours de moteur.', 2],
+    pb: ['Formulez en une phrase la problématique du TP, avec au moins une performance chiffrée.', 'Exemple : l’attelle peut-elle mobiliser le genou de −5° à 110° sans jamais imposer plus de 5 kg au patient, et en accompagnant son effort ?', 1],
+    besoin: ['Le patient pousse avec 8 kg, asservissement d’effort désactivé. Que mesurez-vous ? Qu’en déduisez-vous ?', 'Le chariot ne bouge pas et l’effort atteint 8 kg : l’exigence de 5 kg n’est pas tenue. La vis et le réducteur opposent leur frottement : le patient ne peut pas entraîner l’axe. Il faut mesurer l’effort et faire reculer le chariot.', 9],
+    ferm: ['À partir du document 1, établissez la loi entre la position x du chariot et l’angle θ du genou.', 'Triangle ABO : AB = L₂, BO = L₃, AO = L₀ − x. L’angle entre AB et la jambe est constant, égal à 19,15°. D’où (L₀ − x)² = L₂² + L₃² + 2·L₂·L₃·cos(θ + 19,15°). Elle se dérive : dx/dθ = L₂·L₃·sin(θ + 19,15°)/(L₀ − x).', 2],
+    dicho: ['Complétez le programme du document 3, qui calcule l’angle à partir de la position du chariot. Combien de tours de boucle faut-il pour 0,05° sur un intervalle de 130° ?', '(1) L0 − np.sqrt(L2**2 + L3**2 + 2*L2*L3*np.cos(b)) ; (2) t2 − t1 > eps ; (3) (t1 + t2)/2 ; (4) x(m) < xmes. x croît avec θ : si x(m) est trop petit, l’angle est plus grand que m. 130/2ⁿ ≤ 0,05 donne n = 12.', 2],
+    arcs: ['Le document 4 donne les trajectoires de deux points du berceau crural. Montrez que ce sont presque deux arcs de cercle de même centre. Que représente ce centre ?', 'Tracez les médiatrices de deux cordes pour chaque point. On trouve des centres proches : (986 ; 93) mm et (988 ; 91) mm, avec des rayons de 320 et 181 mm. La cuisse tourne donc autour d’un point presque fixe : la hanche du patient.', 1],
+    hanche: ['Les points s’écartent de 3 mm au plus de ces cercles. Qu’en concluez-vous pour le patient ?', 'Le mécanisme n’est pas une rotation parfaite : la hanche devrait bouger de 3 mm environ. C’est peu devant la souplesse des tissus et du matelas, donc acceptable. Il faut en revanche placer le patient au bon endroit : un décalage d’installation pèserait plus.', 1],
+    hyper: ['Tracez le graphe de liaisons du mécanisme complet, vis comprise. Calculez le degré d’hyperstatisme, avec γ = N<sub>L</sub> − N<sub>P</sub> + 1.', 'Pièces : bâti, vis, chariot, berceau jambier, bras, biellette, berceau crural : N<sub>P</sub> = 7. Liaisons : pivot de la vis, hélicoïdale, glissière du chariot, pivots en A, B, O, C, M et N : N<sub>L</sub> = 9. γ = 3, neuf inconnues cinématiques, m = 1 : h = 18 + 1 − 9 = 10. Trois boucles planes ou axiales : elles exigent des axes bien parallèles.', 1],
+    gain: ['Établissez le gain entre la vitesse du moteur et celle du chariot. Calculez la vitesse du moteur pour 145 °/min à 45°, puis à 110°.', 'V = p·ωm/(2π·N) = 5·10⁻³/(2π × 16)·ωm = 49,7·10⁻⁶·ωm. À 145 °/min = 0,0422 rad/s : V = dx/dθ × 0,0422. À 45° : 8,3 mm/s, soit 1 600 tr/min. À 110° : 13,3 mm/s, soit 2 550 tr/min. Le moteur en a 9 170 à vide.', 2],
+    tmc: ['Isolez l’arbre du moteur et appliquez le théorème du moment. Donnez la relation entre courant et vitesse en régime permanent, axe à vide.', 'J·dωm/dt = Kt·ic − Cs − f·ωm. En régime permanent, dωm/dt = 0 : ic = Cs/Kt + (f/Kt)·ωm, une droite.', 4],
+    pentes: ['Exploitez les trois essais du document 5. Déterminez Cs et f. Commentez la précision obtenue sur chacun.', 'Pente : (224 − 204)/(600 − 100) = 0,04 mA·s/rad, donc f = 1·10⁻⁶ N·m·s/rad. Ordonnée à l’origine : 200 mA, donc Cs = 5 mN·m. Cs est bien connu. f repose sur 20 mA d’écart : une erreur de 5 mA sur un point le change d’un quart.', 4],
+    pivit: ['Le correcteur de vitesse est un PI, C(p) = K·(1 + 1/(Ti·p)). La boucle de courant est parfaite et les frottements visqueux sont négligés. Calculez K pour une coupure à 150 rad/s, puis la marge avec Ti = 27 ms.', 'FTBO = Kt·C(p)/(J·p). Sans l’intégrale, le gain vaut 1 pour K = J·ω<sub>c</sub>/Kt = 10⁻⁵ × 150/0,025 = 0,06 A·s/rad. Phase : −180° + arctan(Ti·ω<sub>c</sub>) = −180° + 76°. La marge vaut 76°, ce qui laisse de la place pour les retards.', 6],
+    trainage: ['La boucle de position a un gain Kp, sans anticipation. Exprimez l’erreur pendant le palier à 145 °/min. Quel Kp faut-il pour 0,5° ? Vérifiez par un essai avec Kp = 5.', 'La boucle est de classe 1 : erreur = vitesse/Kp. 2,42/Kp ≤ 0,5 donne Kp ≥ 4,8 s⁻¹. Essai de 10° à 40° avec Kp = 5 : 0,44° au plus, un peu mieux que prévu car le gain du mécanisme est plus grand pour les petits angles.', 4],
+    secur: ['Le gain du mécanisme change avec l’angle. Où la boucle de position est-elle la moins stable ? Kp = 20 s⁻¹ est-il acceptable ?', 'dθ/dφ est maximal près de l’extension : quatre fois plus grand à −5° qu’à 45°. La coupure monte. Avec Kp = 5, la marge reste de 85° à −5°. Avec Kp = 20, elle tombe à 43°, sous 45°, alors qu’elle vaut 86° à 45° : un essai au milieu de la course ne suffit pas. On garde Kp = 5.', 5],
+    protoR: ['Le moteur est asservi en courant. Proposez un protocole pour déterminer R, puis exploitez le document 3. Pourquoi ne pas calculer simplement u/i ?', 'Rotor bloqué, on impose plusieurs courants constants et on relève u. ω = 0 et di/dt = 0 : u = R·i + U<sub>balais</sub>. La pente donne R = 1,00 Ω, l’ordonnée à l’origine 0,18 V. Le rapport u/i donnerait 1,6 Ω au premier point, à cause de la chute aux balais. Essais brefs : R augmente avec la température.', 7],
+    pi: ['Pourquoi faut-il un correcteur PI dans la boucle de courant, et pas un simple gain ? Calculez ses constantes pour une bande passante de 1 000 rad/s.', 'Rotor bloqué, le moteur est un premier ordre (1/R)/(1 + (L/R)·p), de classe 0. Avec un gain de 0,3 V/A, le courant s’arrête à 0,23 A pour 1 A demandé. Le PI annule l’erreur. On compense le pôle : Ti = L/R = 0,3 ms, puis K = L·ω = 0,3 V/A. La boucle fermée est un premier ordre de constante 1 ms.', 7],
+    ft: ['Le document 4 donne le schéma-bloc de l’essai. Frottement sec négligé, déterminez la fonction de transfert entre le courant et l’accélération calculée à partir de la vitesse filtrée. Résolvez l’équation différentielle pour un échelon I₀.', 'Vitesse réelle : Kt/(Jeq·p). Filtre : 1/(1 + T·p). Dérivation : p. D’où A/I = (Kt/Jeq)/(1 + T·p), un premier ordre. T·da/dt + a = Kt·I₀/Jeq, donc a(t) = (Kt·I₀/Jeq)·(1 − e<sup>−t/T</sup>), en comptant le temps à partir de l’échelon.', 8],
+    fenetre: ['Le courant quitte 0,6 A vers 0,33 s, car la vitesse maximale est atteinte. Choisissez la fenêtre d’étude et justifiez. Que donne un balayage sur tout l’enregistrement ?', 'De 0,05 s, instant de l’échelon, à 0,20 s environ. La montée renseigne sur T, le palier sur Jeq. Avec tout l’enregistrement, le balayage donne Jeq = 2,3·10⁻⁵ au lieu de 1,62·10⁻⁵ kg·m² : le modèle suppose un courant constant, faux après 0,33 s.', 8],
+    balai: ['Complétez le programme du document 6. Combien de couples (Jeq ; T) sont essayés ? Donnez le résultat et vérifiez-le.', '(1) (w[k+2] − w[k−2])/(4*Te) ; (2) Kt*I0/J*(1 − np.exp(−(t − t0)/T)) ; (3) np.sum((a[f] − modele(t[f], J, T))**2) ; (4) S < mini. 101 × 39 = 3 939 couples. Résultat : Jeq = 1,62·10⁻⁵ kg·m² et T = 5 ms. Il faut encore superposer les deux courbes : un balayage trouve toujours un minimum.', 8],
+    sec: ['Avec le frottement sec de l’axe, le même balayage donne 2,4·10⁻⁵ kg·m². Expliquez l’écart par le calcul.', 'Le couple utile n’est plus Kt·I₀ = 15 mN·m, mais 15 − 5 = 10 mN·m. L’accélération est réduite d’un tiers, et le modèle l’attribue à l’inertie : 1,62 × 15/10 = 2,43. Il faut ajouter Cs au modèle, ou faire deux essais à deux courants et soustraire.', 8],
+    libre: ['Activité en autonomie : l’attelle est asservie en courant. Construisez une démarche pour obtenir toutes les constantes nécessaires au réglage de cette boucle, en précisant ce que vous mesurez et ce que vous prenez dans la documentation.', 'Une démarche possible : 1. écrire l’équation électrique et repérer R, L et K ; 2. lire L et K dans la documentation, car L demande un essai rapide ; 3. mesurer R rotor bloqué, qui dépend du moteur et de la température ; 4. choisir un PI et calculer Ti = L/R ; 5. fixer K par la bande passante ; 6. vérifier par un échelon de courant, rotor bloqué ; 7. estimer l’effet d’une erreur de 10 % sur R : le pôle n’est plus exactement compensé, mais l’erreur statique reste nulle.', 7],
+    accomp: ['Activez l’asservissement d’effort : V = Kf·(F − Fs), avec Fs = 49 N. Le patient pousse avec 8 kg en 1 s. Réglez Kf pour que l’effort revienne sous 5,25 kg en moins de 1 s. Le contact a une raideur de 2 N/mm.', 'La boucle a pour constante de temps τ = 1/(k·Kf). Kf = 0,5 mm/s par N : τ = 1 s, l’effort reste 2,6 s au-dessus. Kf = 2 : τ = 0,25 s, le dépassement dure 0,76 s, avec un maximum de 6,6 kg. Le chariot recule de 14,7 mm = (8 − 5) × 9,81/2.', 9],
+    limiteF: ['Le même réglage convient-il pour une poussée de 14 kg en 1 s ? Qu’est-ce qui limite la rapidité ?', 'Non : le chariot ne dépasse pas 31 mm/s, vitesse maximale du moteur ramenée par la vis. Or l’effort croît de 137 N/s, ce qui demande 69 mm/s de recul. L’effort monte donc bien au-delà de 5 kg, quel que soit Kf. Un arrêt d’urgence ou une coupure mécanique reste nécessaire.', 9],
+    effort: ['Près de l’extension, à −5°, la jambe exerce 13,1 N·m au genou. Calculez l’effort sur le chariot et comparez-le à celui à 45°, où le couple vaut 10,5 N·m.', 'F = C/(dx/dθ). À −5° : 13,1/0,046 = 285 N. À 45° : 10,5/0,197 = 53 N. Les barres sont presque alignées près de l’extension : c’est la position à vérifier pour la vis et le capteur, limité à 50 kg, soit 490 N.', 2],
+    retour: ['L’attelle satisfait-elle le cahier des charges ? Dressez le tableau : niveau demandé, valeur obtenue, conclusion, limite.', 'Amplitude : tenue. Vitesse : tenue, le moteur n’utilise que 28 % de sa vitesse à vide. Effort de 5 kg : tenu en régime établi avec l’asservissement, dépassé pendant 0,8 s pour une poussée de 8 kg. Accompagnement : obtenu tant que la poussée est lente. Limites : spasme brusque, raideur du contact supposée, constantes estimées.', 9],
+    synthA: ['Synthèse orale : contexte, problématique, démarche, résultats marquants avec une courbe, réponse à la problématique, limites.', 'Le mécanisme couvre l’amplitude et fait tourner la cuisse autour d’un point fixe à 3 mm près : la hanche est respectée. Les couples du moteur sont faibles et dominés par le frottement sec. Un PI de vitesse à 150 rad/s et un gain de position de 5 s⁻¹ suivent la consigne à 0,5° près, avec 85° de marge dans le cas le plus défavorable. Limites : longueurs et constantes estimées, patient non modélisé.', 9],
+    synthC: ['Synthèse orale : contexte, problématique, démarche, résultats marquants avec une courbe, réponse à la problématique, limites.', 'Sans asservissement, le patient subit tout son effort : l’exigence de 5 kg n’est pas tenue. La boucle de courant donne la maîtrise du couple. L’identification fournit Jeq = 1,62·10⁻⁵ kg·m² et un filtre de 5 ms, à condition de bien choisir la fenêtre. Avec Kf = 2 mm/s par N, l’effort revient à 5 kg en moins d’une seconde. Limite : la vitesse de la vis, donc les poussées brusques.', 9]
+  },
+  f: {
+    A: { nom: 'CCINP, 2 h', duree: 120, intro: 'Durée : 2 h, avec environ quinze questions. L’examinateur passe à la fin de chaque partie. Préparez à chaque fois une synthèse de deux minutes.', parts: [
+      ['Découverte de l’attelle', '20 min', 'Comprendre les modes de fonctionnement et vérifier l’amplitude.', ['modes', 'chaine', 'ampl', 'pb']],
+      ['Mouvement de la hanche', '35 min', 'Vérifier que le mécanisme respecte le corps du patient.', ['ferm', 'dicho', 'arcs', 'hanche']],
+      ['Couples dans l’axe', '25 min', 'Relier le courant à la vitesse et identifier les frottements.', ['tmc', 'pentes', 'effort']],
+      ['Réglage du correcteur', '30 min', 'Fixer les constantes par le calcul, puis vérifier la sécurité.', ['pivit', 'trainage', 'secur']],
+      ['Synthèse', '10 min', 'Répondre à la problématique devant l’examinateur.', ['synthA']]] },
+    C: { nom: 'Centrale, 4 h', duree: 240, intro: 'Durée : 4 h, avec une vingtaine d’activités et une partie en autonomie. Les 10 dernières minutes préparent un exposé de 3 min devant un second examinateur.', parts: [
+      ['Découverte et appropriation', '45 min', 'Vérifier le cahier des charges et montrer la nécessité d’un asservissement.', ['modes', 'chaine', 'besoin', 'hyper', 'pb']],
+      ['Boucle de courant, en autonomie', '1 h', 'Déterminer les constantes du moteur et régler la commande du couple.', ['libre', 'protoR', 'pi']],
+      ['Identification du modèle', '1 h 30', 'Relier le courant à l’accélération et trouver les deux inconnues du modèle.', ['ferm', 'gain', 'ft', 'fenetre', 'balai', 'sec', 'effort']],
+      ['Retour au cahier des charges', '35 min', 'Activer l’asservissement d’effort et conclure.', ['accomp', 'limiteF', 'trainage', 'retour']],
+      ['Synthèse', '10 min de préparation, 3 min d’exposé', 'Présenter le travail à un examinateur qui ne l’a pas suivi.', ['synthC']]] }
+  },
+  docs: v => { const mm = q => nb9(q * 1000, 1), th = [-5, 0, 20, 45, 60, 90, 110], ta = [0, 30, 60, 90, 110], e = essaiR(Q0, 1, 8), j = essaiJ(Q0, 1, false), T = ta.map(pose), w = [100, 300, 600], arc = Array.from({ length: 60 }, (_, k) => pose(-5 + k * 115 / 59));
+    return `<h3>Document 1. Schéma cinématique</h3>${legSvg(45, 4).replace('<svg ', '<svg style="max-width:620px" ')}<p class="small">A : pivot du berceau jambier sur le chariot. B : pivot entre le berceau jambier et le bras. O : pivot du bras sur le bâti. C : genou. AB = L₂ ; BO = L₃ ; O est à l’abscisse L₀ du palier de la vis, x est l’abscisse de A. L’angle entre AB et la jambe vaut 19,15°.</p>
+<h3>Document 2. Loi entrée-sortie calculée</h3>${htab9(['Angle θ (°)', ...th], [['x (mm)', ...th.map(q => mm(xOf(q)))], ['dx/dθ (mm/rad)', ...th.map(q => mm(dxdth(q)))]])}
+` + (v === 'A' ? `<h3>Document 3. Programme à compléter : de la position du chariot à l’angle</h3>${code9(`
+import numpy as np
+L2, L3, L0 = 460, 315, 915                   # mm
+
+def x(theta):                                # position du chariot
+    b = np.radians(theta + 19.15)
+    return [[L0 - np.sqrt(L2**2 + L3**2 + 2*L2*L3*np.cos(b))]]
+
+def angle(xmes, eps=0.05):                   # recherche par dichotomie
+    t1, t2 = -10, 120
+    while [[t2 - t1 > eps]]:
+        m = [[(t1 + t2)/2]]
+        if [[x(m) < xmes]]:
+            t1 = m
+        else:
+            t2 = m
+    return (t1 + t2)/2`)}
+<h3>Document 4. Trajectoires de deux points du berceau crural</h3>${htab9(['Angle θ (°)', ...ta], [['Point C, x (mm)', ...T.map(q => mm(q.C[0]))], ['Point C, y (mm)', ...T.map(q => mm(q.C[1]))], ['Point N, x (mm)', ...T.map(q => mm(q.N[0]))], ['Point N, y (mm)', ...T.map(q => mm(q.N[1]))]])}${courbe9({ s: [{ x: arc.map(q => q.C[0] * 1000), y: arc.map(q => q.C[1] * 1000), l: 'C, au genou' }, { x: arc.map(q => q.N[0] * 1000), y: arc.map(q => q.N[1] * 1000), l: 'N, sur la biellette' }], xl: 'x (mm)', yl: 'y (mm)', xr: [600, 1100], yr: [0, 440], xp: 50, yp: 50, haut: 590 })}
+<h3>Document 5. Essais en mode laboratoire, axe à vide</h3>${htab9(['Vitesse du moteur (rad/s)', ...w], [['Courant moyen (mA)', ...w.map(q => nb9((Q0.cs + Q0.f * q) / Q0.kt * 1000, 0))]])}` : `<h3>Document 3. Rotor bloqué, courant imposé</h3>${htab9(['Courant (A)', ...e.i.map(q => nb9(q, 2))], [['Tension (V)', ...e.u.map(q => nb9(q, 2))]])}
+<h3>Document 4. Échelon de courant de 0,6 A à 0,05 s, axe libre</h3>${bloc9({ e: 'I', ch: [['b', 'Kt/(Jeq·p)', 'ωm'], ['b', '1/(1 + T·p)', 'ω mesurée'], ['b', 'p', 'A']] })}${courbe9({ s: [{ x: j.t, y: j.w }], xl: 'temps (s)', yl: 'vitesse filtrée (rad/s)', xr: [0, 0.45], yr: [0, 300], xp: 0.05, yp: 50, haut: 210 })}${courbe9({ s: [{ x: j.t, y: j.a, c: '#c9741a' }], xl: 'temps (s)', yl: 'accélération (rad/s²)', xr: [0, 0.45], yr: [-200, 1200], xp: 0.05, yp: 200, haut: 210 })}<p class="small">L’accélération est la dérivée numérique de la vitesse filtrée.</p>
+<h3>Document 5. Commande en effort</h3><p>Capteur en S, filtre de 20 ms, comparaison au seuil Fs = 49 N, gain Kf, consigne de vitesse du chariot limitée à 31 mm/s, boucle de vitesse. Raideur du contact entre l’attelle et la jambe : 2 N/mm (hypothèse).</p>
+<h3>Document 6. Programme à compléter : balayage de Jeq et T</h3>${code9(`
+import numpy as np
+t, i, w = np.loadtxt('essai.csv', delimiter=';', skiprows=1, unpack=True)
+Kt, I0, t0, Te = 0.025, 0.6, 0.05, 0.001
+a = np.zeros(len(w))
+for k in range(2, len(w) - 2):
+    a[k] = [[(w[k+2] - w[k-2])/(4*Te)]]
+def modele(t, J, T):
+    return [[Kt*I0/J*(1 - np.exp(-(t - t0)/T))]]
+f = (t >= 0.05) & (t <= 0.20)                # fenêtre d'étude
+mini = float('inf')
+for J in np.linspace(0.5e-5, 2.5e-5, 101):
+    for T in np.linspace(0.001, 0.020, 39):
+        S = [[np.sum((a[f] - modele(t[f], J, T))**2)]]
+        if [[S < mini]]:
+            mini, Jopt, Topt = S, J, T`)}`) + `
+<h3>Document ${v === 'A' ? 6 : 7}. Données et exigences</h3>${htab9(['Grandeur', 'Valeur'], [['Géométrie (estimée)', 'L₂ = 460 mm ; L₃ = 315 mm ; L₀ = 915 mm'], ['Transmission', 'réducteur 1:16 ; vis à billes au pas de 5 mm'], ['Moteur (valeurs estimées)', '24 V ; 40 W ; ' + (v === 'A' ? 'R = 1 Ω ; ' : '') + 'L = 0,3 mH ; Kt = Ke = 25 mN·m/A' + (v === 'A' ? ' ; J = 1,0·10⁻⁵ kg·m²' : ' ; frottement sec Cs = 5 mN·m')], ['Patient (estimé)', 'jambe et pied : 4 kg'], ['Commande', 'courant : PI, 1 000 rad/s ; vitesse : PI, 150 rad/s ; position : gain Kp ; 24 V et 3 A au maximum']])}${htab9(['Exigence', 'Critère', 'Niveau'], [['Mobiliser le genou', 'amplitude', '−5° à 110°'], ['Vitesse', 'vitesse angulaire du genou', '40 à 145 °/min'], ['Protéger le patient', 'effort maximal du patient', '5 kg, soit 49 N'], ['Accompagner l’effort', 'durée au-dessus de 5,25 kg', '≤ 1 s'], ['Suivre la consigne', 'erreur pendant le palier', '≤ 0,5°'], ['Stabilité', 'marge de phase', '≥ 45°']])}<p class="small">Amplitude et effort : retours d’oraux. Durée, erreur et marge : niveaux choisis pour ce sujet.</p>`; }
+};
+const SJ = { v: 'A', rep: false, chr: 0, t0: 0, fait: {} }, NA9 = 10, docs9 = {}, docsV9 = v => docs9[v] || (docs9[v] = SUJET.docs(v)), minus9 = t => t.charAt(0).toLowerCase() + t.slice(1);
+function sujetHTML(v, cor) {
+  const s = SUJET.f[v]; let n = 0; return `<h2>${cor ? 'Éléments de réponse' : SUJET.nom}</h2><p><b>Sujet d’entraînement, format ${s.nom}.</b> ${s.intro}</p><p>${SUJET.sys}</p>` +
+    s.parts.map((p, i) => `<h3>Partie ${i + 1}. ${p[0]} <span class="qtag">${p[1]}</span></h3><p><i>Objectif : ${minus9(p[2])}</i></p>` + p[3].map(k => `<div class="sq"><b>Q${++n}.</b> ${SUJET.q[k][cor ? 1 : 0]}</div>`).join('') + (i < s.parts.length - 1 ? `<p class="syn">Synthèse de la partie ${i + 1} : résumez à l’oral le but, la méthode, le résultat chiffré et sa limite.</p>` : '')).join('') +
+    (cor ? '' : '<div class="saut"></div><h2>Documents</h2>' + docsV9(v)) + `<p class="small">Sujet original écrit pour l’entraînement. Ce n’est pas un sujet officiel. ${SUJET.note}</p>`;
+}
+const pageSujet = (v, corps) => `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${SUJET.court}, sujet ${SUJET.f[v].nom}</title><style>:root{--bg:#fff;--panel:#fff;--fg:#111;--muted:#555;--line:#999;--panel2:#f1f3f6;--ok:#1e7a2e;--bad:#c0281f;--warn:#9a5b00;--violet:#7b4fc2;--c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;--info:#2e6da4;--energy:#a85a10;--grid:#ddd;--accent:#2e6da4;--accent-soft:#dcebf8;--accent-ink:#1b4a76;--font-mono:monospace}@page{size:A4;margin:14mm 16mm}body{font:10.4pt/1.42 Arial,sans-serif;color:#111;max-width:180mm;margin:0 auto}h2{font-size:16pt}h3{font-size:12.5pt;margin:14pt 0 4pt;break-after:avoid}h3+p{break-after:avoid}.sq{margin:5pt 0;break-inside:avoid}.syn{break-before:avoid;border-left:3px solid #2e6da4;padding-left:8px;color:#1b4a76}.qtag{font-weight:400;font-size:9.5pt;color:#555;border:1px solid #bbb;border-radius:4px;padding:0 5px}.small{font-size:9pt;color:#555}pre{font:9.5pt/1.4 monospace;background:#f1f3f6;border:1px solid #bbb;padding:8px;white-space:pre-wrap;break-inside:avoid}table{border-collapse:collapse;font-size:9.5pt;margin:6px 0;break-inside:avoid}td,th{border:1px solid #999;padding:3px 7px;text-align:left}svg{display:block;width:100%;height:auto;break-inside:avoid;font-family:Arial,sans-serif}.saut{break-before:page}</style></head><body>${corps}</body></html>`;
+function imprimer9(cor) { const f = h('iframe', { style: 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0', title: 'Impression' }); document.body.append(f); f.contentDocument.open(); f.contentDocument.write(pageSujet(SJ.v, sujetHTML(SJ.v, cor))); f.contentDocument.close(); setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); }, 300); }
+function mountSujet(root) {
+  const zone = h('div'), ch = h('b', { class: 'mono' }), bC = h('button', { class: 'btn pri', type: 'button' }), hms = s => Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+  const maj = () => { const D = SUJET.f[SJ.v].duree * 60, r = SJ.t0 ? Math.max(0, D - Math.floor((Date.now() - SJ.t0) / 1000)) : D; ch.textContent = r ? hms(r) : 'Temps écoulé'; bC.textContent = SJ.t0 ? 'Arrêter le chronomètre' : 'Démarrer le chronomètre'; };
+  bC.addEventListener('click', () => { SJ.t0 = SJ.t0 ? 0 : Date.now(); maj(); }); clearInterval(SJ.chr); SJ.chr = setInterval(() => { if (!ch.isConnected) { clearInterval(SJ.chr); return; } maj(); }, 500);
+  root.append(h('h2', null, 'Sujet type concours'), h('p', null, SUJET.motif + ' Choisissez un format, lancez le chronomètre et servez-vous du jumeau comme système réel.'));
+  const chips = h('div', { class: 'chips' }), av = h('p', { class: 'small' });
+  const dr = () => {
+    chips.innerHTML = ''; Object.entries(SUJET.f).forEach(([k, s]) => chips.append(h('button', { class: 'chip' + (SJ.v === k ? ' on' : ''), type: 'button', 'aria-pressed': SJ.v === k ? 'true' : 'false', onclick: () => { SJ.v = k; SJ.t0 = 0; dr(); } }, 'Format ' + s.nom))); maj();
+    const s = SUJET.f[SJ.v], tot = s.parts.reduce((a, p) => a + p[3].length, 0), nf = () => { av.textContent = s.parts.reduce((a, p) => a + p[3].filter(k => SJ.fait[SJ.v + k]).length, 0) + ' question(s) traitée(s) sur ' + tot + '.'; }; zone.innerHTML = ''; let n = 0; zone.append(h('p', null, s.intro), h('p', { html: SUJET.sys })); nf();
+    s.parts.forEach((p, i) => { zone.append(h('h3', null, 'Partie ' + (i + 1) + '. ' + p[0] + ' ', h('span', { class: 'tag cat' }, p[1])), h('p', { class: 'small' }, 'Objectif : ' + minus9(p[2])));
+      p[3].forEach(k => { const q = SUJET.q[k], id = SJ.v + k, c = h('input', { type: 'checkbox', checked: !!SJ.fait[id], 'aria-label': 'Question traitée' }); c.addEventListener('change', () => { SJ.fait[id] = c.checked; lsSet(SUJET.cle, SJ.fait); nf(); }); zone.append(h('div', { class: 'defi', style: 'margin:8px 0' }, h('p', { style: 'margin:0 0 4px' }, c, h('b', null, ' Q' + (++n) + '. '), h('span', { html: q[0] })), h('details', { open: SJ.rep }, h('summary', null, 'Éléments de réponse'), h('p', { html: q[1] })), q[2] < NA9 ? h('button', { class: 'btn sm', type: 'button', onclick: () => gotoWs('s' + q[2]) }, 'Manipuler : atelier ' + q[2]) : null)); });
+      if (i < s.parts.length - 1) zone.append(h('p', { class: 'verdict' }, 'Appelez l’examinateur. En deux minutes : le but de la partie, la méthode, le résultat chiffré et sa limite.')); });
+    zone.append(h('h2', { style: 'margin-top:28px' }, 'Documents du sujet'), h('div', { class: 'docs9', html: docsV9(SJ.v) }));
+  };
+  root.append(chips, h('div', { class: 'opts' }, bC, ch, chk('afficher toutes les réponses', SJ.rep, v => { SJ.rep = v; dr(); }), h('button', { class: 'btn', type: 'button', onclick: () => imprimer9(false) }, 'Imprimer le sujet'), h('button', { class: 'btn', type: 'button', onclick: () => imprimer9(true) }, 'Imprimer le corrigé')), av, zone, h('p', { class: 'small' }, SUJET.note + ' Le chronomètre s’arrête si vous rechargez la page ; les cases cochées sont conservées.')); dr();
+}
+SJ.fait = lsGet(SUJET.cle, {});
+WORKSHOPS.push({ id: 's10', title: 'Sujet type concours', hint: 'Un sujet complet au format CCINP ou Centrale, avec chronomètre, documents et éléments de réponse.', mount: mountSujet, reset: () => { Object.assign(SJ, { rep: false, t0: 0, fait: {} }); lsSet(SUJET.cle, {}); } });
+/*SUJET-FIN*/
 
 /* ---------- activités ---------- */
 /* ORAL : question issue d'un retour d'oral de TP Centrale-Supélec */
@@ -1167,7 +1325,14 @@ const ACT = {
       { q: 'La raideur du contact double. Que devient le gain de la boucle d’effort ?', o: ['Il est divisé par 2', 'Il ne change pas', 'Il double', 'Il s’annule'], a: 2, w: 'Le gain vaut k·Kf. Une jambe raide rapproche donc la boucle de l’instabilité.' },
       { q: 'Quelle phrase conclut le mieux la partie 4 ?', o: ['L’asservissement fonctionne bien', 'Avec le réglage retenu, l’effort revient sous 5 kg en moins d’une seconde après une poussée de 8 kg', 'Le système est rapide et stable', 'Le correcteur est un gain'], a: 1, w: 'Une conclusion cite l’essai, la valeur mesurée et l’exigence.' }
     ]
-  }
+  }/*GUIDE9-DEBUT*/,
+  s10: { title: 'S’entraîner au sujet', level: 'Niveau 3 · Se préparer à l’oral', time: '2 h ou 4 h', course: 'oral', goal: 'Traiter un sujet complet dans le temps imparti et présenter chaque partie à l’oral.',
+    steps: ['Choisissez le format de votre concours et lancez le chronomètre.', 'Lisez tout le sujet en cinq minutes. Repérez la problématique et la question qui lui répond.', 'Pour chaque question, utilisez l’atelier indiqué comme système réel. Notez les valeurs avec leurs unités.', 'À la fin de chaque partie, parlez deux minutes à voix haute, sans lire vos notes.', 'N’ouvrez les éléments de réponse qu’après avoir rédigé la vôtre.', 'Terminez par l’exposé : 20 s de contexte, 40 s de démarche, 80 s de résultats, 30 s de réponse, 10 s d’ouverture.'],
+    defi: { q: 'L’examinateur demande : « Dès les titres des parties, expliquez-moi la logique de l’étude. » Que répondez-vous ?', a: 'Un candidat du CCINP rapporte cette question. Reliez les parties par une phrase : on vérifie d’abord <b>le mouvement</b>, on regarde ensuite s’il fait bouger la hanche, on cherche les <b>couples</b> que le moteur doit fournir, et on s’en sert pour régler <b>le correcteur</b>. Lisez donc tout le sujet avant le premier passage.' },
+    qcm: [
+      { q: 'Combien de temps dure l’exposé final à Centrale ?', o: ['10 min', '3 min', '1 min', '30 min'], a: 1, w: 'Il se présente devant un examinateur qui n’a pas suivi le TP, après 10 min de préparation.' },
+      { q: 'Que faut-il citer d’abord dans une synthèse de partie ?', o: ['Les calculs', 'Les difficultés rencontrées', 'Le but de la partie', 'Le nom des logiciels'], a: 2, w: 'Puis la méthode, le résultat chiffré et sa limite.' },
+      { q: 'Vous êtes bloqué depuis dix minutes sur une question. Que faites-vous ?', o: ['Vous expliquez votre démarche à l’examinateur et passez à la suite', 'Vous insistez jusqu’au bout', 'Vous inventez une valeur', 'Vous recommencez le TP'], a: 0, w: 'Les retours de candidats le répètent : rester bloqué coûte plus cher que sauter une question.' }] }/*GUIDE9-FIN*/
 };
 /* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
 Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d|[=Σθ]/.test(o))) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
@@ -1424,7 +1589,7 @@ function openDlg(title, body) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
-  openDlg('Aide', h('div', { html: '<p>Neuf ateliers autour de l’attelle CPM de genou : présentation du système, loi entrée-sortie du mécanisme, trapèze et dimensionnement du moteur, asservissement en cascade, analyse fréquentielle, correcteurs, puis boucle de courant, identification de Jeq et effort du patient. Les ateliers 5 et 6 visent le niveau PSI*. Les ateliers 7 à 9 reprennent un oral de TP Centrale-Supélec.</p>' +
+  openDlg('Aide', h('div', { html: '<p>Neuf ateliers autour de l’attelle CPM de genou : présentation du système, loi entrée-sortie du mécanisme, trapèze et dimensionnement du moteur, asservissement en cascade, analyse fréquentielle, correcteurs, puis boucle de courant, identification de Jeq et effort du patient. Les ateliers 5 et 6 visent le niveau PSI*. Les ateliers 7 à 9 reprennent un oral de TP Centrale-Supélec.</p><p>L’atelier 10 propose un sujet type concours, au format CCINP (2 h) ou Centrale (4 h), avec chronomètre, documents et éléments de réponse.</p>' +
     '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
     '<h3>Limites du jumeau</h3><p>La fiche publique du CPM-130 ne donne ni les constantes du moteur, ni les longueurs des barres : ces valeurs sont calées. Vous pouvez les remplacer dans l’atelier 1.</p>' +
     '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
