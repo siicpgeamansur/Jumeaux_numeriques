@@ -1,5 +1,7 @@
 # Jumeaux_numeriques
 
+[Oral type : questions, phrases, schémas et session examen](https://siicpgeamansur.github.io/Jumeaux_numeriques/oral_type.html)
+
 [MaxPID](https://siicpgeamansur.github.io/Jumeaux_numeriques/MaxPID.html)
 
 [attelle de genoux](https://siicpgeamansur.github.io/Jumeaux_numeriques/attelle_CPM.html)
