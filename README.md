@@ -50,3 +50,5 @@
 [Robot laveur de vitres Winbot](https://siicpgeamansur.github.io/Jumeaux_numeriques/winbot.html)
 
 [Exosquelette lombaire](https://siicpgeamansur.github.io/Jumeaux_numeriques/exosquelette.html)
+
+[Volant à retour de force](https://siicpgeamansur.github.io/Jumeaux_numeriques/volant.html)
