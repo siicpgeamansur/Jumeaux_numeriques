@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jumeau numérique bras de pelleteuse — SII · PCSI / PSI*</title>
-<meta name="description" content="Six ateliers autour du bras de pelleteuse didactisé : maquette 3D animée, loi entrée-sortie, charge maximale, courant et frottements, asservissement, marges et correcteurs. Entraînement à l’oral de TP Centrale-Supélec.">
+<meta name="description" content="Six ateliers autour du bras de pelleteuse didactisé : maquette 3D animée, loi entrée-sortie, charge maximale, courant et frottements, asservissement, marges et correcteurs. Entraînement à l’oral de TP Centrale-Supélec. Avec un sujet type concours CCINP ou Centrale.">
 <script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -183,6 +183,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 .fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
 .fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
 .fig3 .no3{padding:20px;margin:0}
+.docs9 svg{display:block;width:100%;max-width:720px;height:auto}.docs9 h3{margin-top:22px}.docs9 table{display:block;overflow-x:auto}.docs9 .ctable td,.docs9 .ctable th{font-size:13px}
 </style>
 </head>
 <body>
@@ -871,6 +872,151 @@ function mount6(root) {
     h('h3', null, 'Plan d’essais'), h('p', { class: 'small' }, 'Comparez quatre réglages sur les essais du TP : échelon de 10° et trapèze de 5° autour de 50°, vitesse limitée à 10 mm/s. Les gains sont modifiables.'), tab); draw(); table();
 }
 WORKSHOPS.push({ id: 's6', title: 'Fréquentiel (PSI*)', hint: 'Lisez les marges de la boucle d’angle, puis choisissez un correcteur à l’aide du plan d’essais.', mount: mount6, reset: () => { Object.assign(S6, { g0: 50, Kp: 5, Ki: 0, Kd: 0, tau: 50, retard: true, C: [{ Kp: 5, Ki: 0, Kd: 0 }, { Kp: 15, Ki: 0, Kd: 0 }, { Kp: 5, Ki: 5, Kd: 0 }, { Kp: 15, Ki: 2, Kd: 0.05 }] }); } });
+/*SUJET-DEBUT*/
+/* ================= Atelier 7 : sujet type concours ================= */
+/* outils du sujet : tableau, courbe, schéma-bloc et programme à compléter */
+const htab9 = (t, l) => `<table class="ctable"><tr>${t.map(x => `<th>${x}</th>`).join('')}</tr>${l.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const nb9 = (x, d) => (+x).toFixed(d).replace('.', ',').replace('-', '−');
+/* o : { s: [{ x, y, l, c, p }], xl, yl, xr, yr, log, haut } ; p : trait interrompu, pt : points seuls */
+function courbe9(o) {
+  const W = 700, H = o.haut || 250, m = { l: 58, r: 14, t: 24, b: 38 }, lx = v => o.log ? Math.log10(v) : v, X = v => m.l + (lx(v) - lx(o.xr[0])) / (lx(o.xr[1]) - lx(o.xr[0])) * (W - m.l - m.r), Y = v => H - m.b - (v - o.yr[0]) / (o.yr[1] - o.yr[0]) * (H - m.t - m.b);
+  const pas = (a, b, n) => { const e = (b - a) / n, p = 10 ** Math.floor(Math.log10(e)), r = e / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }, dec = p => Math.max(0, -Math.floor(Math.log10(p) + 1e-9));
+  let g = ''; const lab = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="12" style="fill:var(--fg)">${t}</text>`;
+  if (o.log) for (let e = Math.floor(lx(o.xr[0]) + 1e-9); e <= lx(o.xr[1]) + 1e-9; e++) for (let k = 1; k < 10; k++) { const v = k * 10 ** e; if (v < o.xr[0] * 0.999 || v > o.xr[1] * 1.001) continue; g += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--${k === 1 ? 'line' : 'grid'})" stroke-width="${k === 1 ? 1.1 : 0.8}"/>`; if (k === 1) g += lab(X(v), H - m.b + 15, String(+v.toPrecision(3)).replace('.', ','), 'middle'); }
+  else { const p = o.xp || pas(o.xr[0], o.xr[1], 8); for (let v = Math.ceil(o.xr[0] / p - 1e-9) * p; v <= o.xr[1] + 1e-9; v += p) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)"/>` + lab(X(v), H - m.b + 15, nb9(v + 0, dec(p)), 'middle'); }
+  const q = o.yp || pas(o.yr[0], o.yr[1], 6); for (let v = Math.ceil(o.yr[0] / q - 1e-9) * q; v <= o.yr[1] + 1e-9; v += q) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--${Math.abs(v) < q / 1e3 ? 'line' : 'grid'})"/>` + lab(m.l - 6, Y(v) + 4, nb9(Math.abs(v) < q / 1e3 ? 0 : v, dec(q)), 'end');
+  const cl = 'c9' + Math.random().toString(36).slice(2, 8), col = ['#2e6da4', '#c9741a', '#1e7a2e', '#7b4fc2'];
+  const tr = o.s.map((s, i) => { const c = s.c || col[i % 4]; if (s.pt) return s.x.map((v, k) => `<circle cx="${X(v).toFixed(1)}" cy="${Y(s.y[k]).toFixed(1)}" r="3.6" fill="${c}"/>`).join(''); const n = Math.max(1, Math.floor(s.x.length / 600)); let d = ''; for (let k = 0; k < s.x.length; k += n) d += (d ? 'L' : 'M') + X(s.x[k]).toFixed(1) + ' ' + Y(s.y[k]).toFixed(1); return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2"${s.p ? ' stroke-dasharray="7 4"' : ''}/>`; }).join('');
+  let px = m.l + 4; const leg = o.s.filter(s => s.l).map((s, j) => { const c = s.c || col[o.s.indexOf(s) % 4], r = `<line x1="${px}" x2="${px + 22}" y1="12" y2="12" stroke="${c}" stroke-width="3"${s.p ? ' stroke-dasharray="6 3"' : ''}/>` + lab(px + 27, 16, s.l, 'start'); px += 42 + s.l.length * 6.6; return r; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${(o.yl + ' en fonction de ' + o.xl).replace(/"/g, '')}"><defs><clipPath id="${cl}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="none" style="stroke:var(--line)"/><g clip-path="url(#${cl})">${tr}</g>${leg}${lab(W - m.r, H - 6, o.xl, 'end')}<text transform="translate(13 ${(H - m.b + m.t) / 2}) rotate(-90)" text-anchor="middle" font-size="12" style="fill:var(--fg)">${o.yl}</text></svg>`;
+}
+/* o.ch : chaîne directe, suite de ['s'] (comparateur), ['b', texte], ['n'] (prélèvement), chacun suivi d'un nom de signal éventuel ; o.e : entrée
+   o.ret : [{ de, vers, b, sg }] retours vers le bas ; o.per : [{ sur, l, sg, b }] perturbations par le haut */
+function bloc9(o) {
+  const y = 74, pos = []; let x = 8, g = ''; const L = t => Math.max(34, String(t).replace(/<[^>]*>/g, '').length * 7.4 + 14), T = (X, Y, t, a, s) => `<text x="${X}" y="${Y}" text-anchor="${a || 'middle'}" font-size="${s || 13}" style="fill:var(--fg)">${t}</text>`, F = 'fill="none" style="stroke:var(--fg)" stroke-width="1.6"', tete = (X, Y, a) => `<path d="M0 0 L-8 -4 V4 Z" transform="translate(${X} ${Y}) rotate(${a})" style="fill:var(--fg)"/>`;
+  const R = (cx, cy, w, t) => `<rect x="${cx - w / 2}" y="${cy - 17}" width="${w}" height="34" style="fill:var(--bg);stroke:var(--fg)" stroke-width="1.6"/>` + T(cx, cy + 5, t);
+  const lien = (lab, fin) => { const w = Math.max(fin ? 26 : 24, lab ? String(lab).replace(/<[^>]*>/g, '').length * 7.4 + 16 : 0); g += `<path d="M${x} ${y} H${x + w}" ${F}/>` + (lab ? T(x + w / 2 - 3, y - 7, lab) : ''); x += w; };
+  lien(o.e); g += tete(x, y, 0);
+  o.ch.forEach((c, i) => {
+    if (c[0] === 's') { pos[i] = x + 11; g += `<circle cx="${x + 11}" cy="${y}" r="11" style="fill:var(--bg);stroke:var(--fg)" stroke-width="1.6"/>` + (c[3] === 0 ? '' : T(x - 7, y + 15, '+', 'middle', 12)); x += 22; }
+    else if (c[0] === 'b') { const w = L(c[1]); pos[i] = x + w / 2; g += R(x + w / 2, y, w, c[1]); x += w; }
+    else { pos[i] = x; g += `<circle cx="${x}" cy="${y}" r="3" style="fill:var(--fg)"/>`; }
+    const fin = i === o.ch.length - 1, suiv = o.ch[i + 1]; lien(c[2], fin); if (fin || suiv[0] !== 'n') g += tete(x, y, 0);
+  });
+  let bas = y + 17; (o.ret || []).forEach((r, k) => { const yy = y + 52 + (r.n || 0) * 46, a = pos[r.de], b = pos[r.vers]; bas = Math.max(bas, yy + 17); g += `<path d="M${a} ${y} V${yy} H${b} V${y + 11}" ${F}/>` + tete(b, y + 11, -90) + (r.b ? R((a + b) / 2, yy, L(r.b), r.b) : '') + T(b + 11, y + 26, r.sg || '−', 'middle', 14); });
+  (o.per || []).forEach(p => { const c = pos[p.sur]; g += `<path d="M${c} 16 V${y - 11}" ${F}/>` + tete(c, y - 11, 90) + T(c + 7, 14, p.l, 'start') + (p.b ? R(c, 38, L(p.b), p.b) : '') + T(c + 12, y - 14, p.sg || '−', 'middle', 14); });
+  return `<svg viewBox="0 0 ${Math.ceil(x + 6)} ${bas + 8}" role="img" aria-label="Schéma-bloc à compléter" style="max-width:${Math.ceil(x + 6)}px">${g}</svg>`;
+}
+/* programme à compléter : [[réponse]] devient un numéro à remplir */
+const code9 = t => { let n = 0; return '<pre class="code">' + t.trim().replace(/\[\[[^]*?\]\]/g, () => '____' + (++n) + '____').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>'; };
+/* banque de questions : énoncé, éléments de réponse, atelier utile */
+const SUJET = { nom: 'Bras de pelleteuse ERM Automatismes', court: 'Bras de pelleteuse', cle: 'pelleteuse-sujet',
+  sys: 'Ce bras reproduit à échelle réduite celui d’une mini-pelle électrique. Trois vérins électriques orientent la flèche, le balancier et le godet au-dessus d’un bac de gravier. Le vérin de flèche est derrière le pivot : sa tige rentre pour lever la charge. Un codeur mesure l’angle de chaque articulation, et un capteur d’effort équipe chaque tige. L’étude porte sur le levage de la flèche.',
+  motif: 'Un témoignage très détaillé concerne ce bras, à Centrale. La question posée est la charge maximale que la pelle peut supporter. Le format Centrale suit ses étapes : effort du vérin, fermeture géométrique, courbe en Python, inertie, courant selon l’angle, puis critères de l’asservissement. Aucun témoignage du CCINP ne cite ce bras : ce format reprend la même problématique en deux heures.',
+  note: 'Les relevés des documents sont produits par le jumeau numérique, pas mesurés sur le bras. Les masses, les constantes du moteur et les frottements sont estimés.',
+  defi: { q: 'Le jury demande : « Quelle est la charge maximale de votre pelle ? » Pourquoi « 11 kg » est-il une réponse incomplète ?', a: 'Une charge maximale s’annonce avec <b>la position du bras</b> et <b>l’hypothèse sur le vérin</b>. Avec 1 500 N, elle vaut 11 kg flèche basse et 32 kg flèche haute. Bras tendu, elle tombe à 7,5 kg. Répondez : « 7,5 kg dans la position la plus défavorable étudiée, pour un vérin limité à 1 500 N. »' },
+  q: {
+    mes: ['Réalisez un cycle : prise, levage et dépose de gravier. Identifiez les pièces et le rôle de chaque vérin.', 'Le vérin de flèche lève tout le bras. Le vérin de pénétration ramène le balancier vers la machine. Le vérin de cavage referme le godet par le triangle et la bielle. Un godet de gravier pèse environ 2 kg.', 1],
+    chaine: ['Présentez les chaînes d’énergie et d’information de l’axe de flèche.', 'Énergie : alimentation 24 V, hacheur, moteur CC, vis sans fin et roue, engrenage, vis et écrou, flèche. Information : joystick ou logiciel, correcteur d’angle, régulation de vitesse, codeur absolu 12 bits sur l’articulation, codeur à effet Hall sur le moteur, capteur d’effort dans la tige.', 1],
+    effort0: ['Relevez l’effort dans le vérin de flèche, à vide puis avec 10 kg, flèche basse puis flèche haute. Où est-il maximal ?', 'À vide : 511 N à 21°, 108 N à 79°. Avec 10 kg : 1 392 N et 539 N. L’effort est maximal flèche basse : la charge est loin du pivot, et le vérin a son plus petit bras de levier. C’est la position à étudier.', 3],
+    pb: ['Formulez la problématique du TP. Quelles hypothèses faut-il préciser pour que la réponse ait un sens ?', 'Quelle charge maximale la pelle peut-elle lever ? Il faut préciser la position du bras, l’effort admissible du vérin (1 500 N), et vérifier que l’asservissement reste précis et stable avec cette charge.', 3],
+    schema: ['Établissez le schéma cinématique de la flèche et de son vérin. Donnez la mobilité.', 'Bâti 0, flèche 1, corps et tige du vérin. Pivot en O₁, pivot en A entre bâti et corps, pivot en B entre tige et flèche, glissière entre tige et corps. Quatre pièces, quatre liaisons, une boucle : m = 1, commandée par la longueur du vérin.', 2],
+    ferm: ['Établissez la relation entre l’angle γ₁ de la flèche et la longueur l₁ du vérin. Contrôlez-la sur une position connue.', 'AB = AO₁ + O₁B. On projette, puis on somme les carrés : l’inclinaison du vérin s’élimine. l₁² = c² + λ² + 2·c·λ·cos(γ₁ + β). Contrôle : γ₁ = 21,23° donne 313 mm, valeur du dossier.', 2],
+    python: ['Complétez le début du programme du document 4 et tracez l₁(γ₁) entre les angles extrêmes. La loi est-elle linéaire ?', '(1) np.sqrt(c**2 + lam**2 + 2*c*lam*np.cos(g + beta)) ; (2) c*lam*np.sin(g + beta)/l. Course : de 313 à 233 mm pour 21,2° à 79,5°. La courbe est presque droite, mais sa pente varie : de 57 à 92 mm/rad, soit un rapport de 1,6.', 2],
+    levier: ['Montrez que |dl₁/dγ₁| est le bras de levier du vérin. À quoi sert cette grandeur ?', 'Par dérivation : b = c·λ·sin(γ₁ + β)/l₁. Géométriquement, c’est la distance de O₁ à la droite (AB). Elle sert deux fois : vitesse de la flèche = V/b, et effort du vérin = moment/b. À 50°, b = 80,6 mm.', 2],
+    rapport: ['Déterminez la vitesse du moteur et celle de la flèche pour une tige à 5 mm/s, à 50°. Le rapport de transmission est-il constant ?', 'Vis sans fin et engrenage : (2/25) × (6/11) = 0,044. Il faut 7,16 tours par mm : 2 150 tr/min, soit 225 rad/s. Flèche : 5/80,6 = 0,062 rad/s = 3,6 °/s. Rapport : 2,8·10⁻⁴ à 50°, de 2,4 à 3,9·10⁻⁴ sur la course. On le suppose constant pour une étude locale.', 2],
+    moment: ['Isolez l’ensemble flèche, balancier, godet et charge. Déterminez l’effort du vérin pour 10 kg à 50°.', 'Moment statique en O₁ : F·b = moment de la pesanteur. À vide : 29,6·cos(50° − 9,2°) = 22,4 N·m. Charge : 98,1 × 0,523 = 51,3 N·m. F = 73,7/0,0806 = 915 N.', 3],
+    cmax: ['À partir du document 3, déterminez la charge maximale pour un vérin limité à 1 500 N. Que devient-elle bras tendu ?', 'm = (F<sub>max</sub>·b − M₀)/(g·x). Position étudiée : 11,2 kg flèche basse, 19,2 kg à 50°. Bras tendu : 7,5 kg flèche basse. La charge maximale garantie sur toute la course est de 7,5 kg dans les positions du document.', 3],
+    prog: ['Complétez le programme du document 4 qui cherche la charge maximale sur toute la course.', '(1) c*lam*np.sin(g + beta)/l ; (2) (Fmax*b − M0)/(9.81*x) ; (3) m < mini. Résultat : 11,2 kg pour 21,2°. On vérifie à la main un point, par exemple 19,2 kg à 50°.', 3],
+    puis: ['Exprimez la puissance de la pesanteur, puis le couple résistant ramené au moteur. Montrez qu’il est de la forme Cr₀·cos α si le rapport de transmission est constant.', 'P = −M(γ₁)·dγ₁/dt avec M = C₀·cos(γ₁ + δ). Le rapport k = dγ₁/dt/ω<sub>m</sub> donne Cr = k·C₀·cos(γ₁ + δ). Avec α = γ₁ + δ : Cr = Cr₀·cos α. L’angle δ vient de la position du centre de gravité, qui n’est pas sur la ligne O₁O₂.', 4],
+    jeq: ['Calculez l’inertie équivalente au moteur avec 5 kg dans le godet. Comparez-la à celle du moteur, 1,2·10⁻⁵ kg·m².', 'Pièces assimilées à des points : Σ m·O₁G² = 2,95 kg·m². Ramenée au moteur : 2,95 × (2,76·10⁻⁴)² = 2,2·10⁻⁷ kg·m², soit 1,8 % de l’inertie du moteur. On prend Jeq = J moteur, quelle que soit la charge.', 4],
+    courant: ['En régime permanent, exprimez le courant i en fonction de l’angle. Proposez un protocole pour séparer la pesanteur des frottements.', 'Montée : K·i = Cr + Cf. Descente : K·i = Cr − Cf. On relève le courant au même angle, à vitesse constante, dans les deux sens. La demi-somme donne la pesanteur, la demi-différence donne les frottements.', 4],
+    ident: ['Exploitez le document 5. Déterminez Cr à 45°, puis le coefficient visqueux f à l’aide des deux vitesses.', 'Cr = 0,0278 × (2,087 − 1,050)/2 = 14,4 mN·m. Cf à 5 mm/s : 0,0278 × (2,087 + 1,050)/2 = 43,6 mN·m ; à 2,5 mm/s : 41,7 mN·m. Écart de vitesse du moteur : 112,5 rad/s. f = 1,95·10⁻³/112,5 = 1,7·10⁻⁵ N·m·s/rad.', 4],
+    mu: ['Les frottements dépendent-ils de la charge ? Exploitez le document 5 et concluez sur la sécurité.', 'Cf passe de 36,7 à 49,6 mN·m quand Cr passe de 8,1 à 19,9 mN·m : pente de 1,09. Les frottements dus à la charge dépassent toujours la pesanteur : le vérin est irréversible. Moteur coupé, la flèche ne descend pas. C’est aussi pour cela que le courant de descente reste négatif.', 4],
+    rend: ['Calculez le rendement de l’axe en montée à 50°, 5 mm/s et 5 kg. Commentez.', 'Puissance utile : F·V = 596 × 0,005 = 3,0 W. Puissance électrique : 13,0 V × 2,0 A = 26 W. Rendement : 12 %. C’est le prix de l’irréversibilité : la vis sans fin et la vis de manœuvre dissipent l’essentiel.', 4],
+    ftbo: ['Établissez la fonction de transfert en boucle ouverte de l’asservissement d’angle autour de 50°. Quelle est sa classe ?', 'FTBO = Kp·K₅/(p·(1 + 0,05·p)), avec K₅ = 180/(π × 80,6) = 0,71 °/mm. Classe 1 : écart nul pour un échelon, écart v/(Kp·K₅) pour une rampe.', 5],
+    regl: ['Essayez Kp = 5, puis 15, pour un échelon de 10°. Pourquoi le temps de réponse change-t-il si peu ?', '1,56 s, puis 1,45 s. La vitesse de tige est limitée à 10 mm/s : il faut 14 mm de tige, donc au moins 1,4 s. Pendant la saturation, augmenter Kp ne change rien. L’exigence de 3 s est tenue dans les deux cas.', 5],
+    marge: ['Quel réglage retenez-vous entre Kp = 5 et Kp = 15 ? Appuyez-vous sur les marges à plusieurs angles.', 'À 50° : 77° et 56°. Flèche basse, K₅ passe à 1,01 °/mm : 72° et 46°. Kp = 15 est à la limite des 45° dans le cas défavorable. On garde Kp = 5, ou Kp = 15 avec une dérivée de 0,05 s, qui compense le pôle du vérin et donne 77° au pire.', 6],
+    rampe: ['La flèche suit une rampe de 2 °/s. Prévoyez l’écart de traînage pour Kp = 5, puis vérifiez.', 'Écart = 2/(5 × 0,71) = 0,56°. L’essai en trapèze donne 0,58°. Avec Kp = 15 : 0,19° en théorie, 0,26° à l’essai, à cause des phases d’accélération et du seuil de vitesse.', 5],
+    pert: ['On ajoute 20 kg à l’arrêt, flèche à 60°. De combien la flèche descend-elle ? Pourquoi un correcteur intégral serait-il une mauvaise idée ?', 'L’écart reste de 0,04° : le vérin est irréversible, il ne recule pas. Une action intégrale n’apporte donc rien contre la charge. Avec Ki = 5, la marge tombe à 26° et la flèche oscille autour de la consigne, jusqu’à 0,4°.', 5],
+    libre: ['Activité en autonomie : trouvez, par vos propres essais, la charge maximale que la pelle peut lever sans dépasser les limites du vérin.', 'Une démarche possible : 1. chercher la position la plus défavorable avec le capteur d’effort ; 2. relever l’effort pour 0, 2, 5 et 10 kg dans cette position ; 3. tracer l’effort selon la masse : une droite ; 4. prolonger jusqu’à 1 500 N ; 5. comparer avec le calcul du moment statique ; 6. vérifier le courant du moteur, limité par la notice ; 7. annoncer la charge avec sa position et un coefficient de sécurité.', 3],
+    retour: ['Répondez au cahier des charges par un tableau : niveau demandé, valeur obtenue, conclusion.', 'Charge d’un godet de gravier, 2 kg : levée partout. Charge maximale : 11 kg dans la position étudiée, 7,5 kg bras tendu. Écart : 0,04°, tenu. Dépassement : nul, tenu. Temps de réponse : 1,56 s, tenu. Marge : 72° au moins, tenue. Perturbation : 0,04°, tenue.', 5],
+    synthA: ['Synthèse orale : contexte, problématique, démarche, résultats marquants avec une courbe, réponse à la problématique, limites.', 'L’effort du vérin est maximal flèche basse. Le moment statique donne la charge admissible : 11 kg dans la position étudiée, 7,5 kg bras tendu, pour 1 500 N. L’asservissement avec Kp = 5 tient l’angle à 0,04° près. Le vérin est irréversible, ce qui assure la sécurité. Limite : masses estimées, dynamique négligée.', 7],
+    synthC: ['Synthèse orale : contexte, problématique, démarche, résultats marquants avec une courbe, réponse à la problématique, limites.', 'La fermeture géométrique donne la loi du vérin et son bras de levier. La charge maximale est de 11 kg flèche basse, 7,5 kg bras tendu. Le courant relevé en montée et en descente sépare la pesanteur des frottements, plus grands que la pesanteur : le vérin est irréversible. L’asservissement respecte tous les critères avec Kp = 5. Limites : masses estimées, rapport de transmission variable.', 7]
+  },
+  f: {
+    A: { nom: 'CCINP, 2 h', duree: 120, intro: 'Durée : 2 h, avec environ quinze questions. L’examinateur passe à la fin de chaque partie. Préparez à chaque fois une synthèse de deux minutes.', parts: [
+      ['Découverte du bras', '20 min', 'Comprendre les trois mouvements et trouver la position défavorable.', ['mes', 'chaine', 'effort0', 'pb']],
+      ['Géométrie du vérin de flèche', '30 min', 'Relier la longueur du vérin à l’angle et à l’effort.', ['ferm', 'levier', 'rapport']],
+      ['Charge maximale', '30 min', 'Calculer la charge admissible et la position la plus défavorable.', ['moment', 'cmax', 'prog']],
+      ['Tenue de la position', '30 min', 'Régler l’asservissement et vérifier l’effet de la charge.', ['ftbo', 'regl', 'pert', 'retour']],
+      ['Synthèse', '10 min', 'Répondre à la problématique devant l’examinateur.', ['synthA']]] },
+    C: { nom: 'Centrale, 4 h', duree: 240, intro: 'Durée : 4 h, avec une vingtaine d’activités et une partie en autonomie. Les 10 dernières minutes préparent un exposé de 3 min devant un second examinateur.', parts: [
+      ['Prise en main', '40 min', 'Vérifier la prise et la dépose, puis relever les efforts du vérin.', ['mes', 'chaine', 'effort0', 'pb']],
+      ['Charge maximale, en autonomie', '1 h', 'Trouver la charge admissible par l’essai et par le calcul.', ['libre', 'schema', 'ferm', 'python', 'levier', 'cmax']],
+      ['Étude énergétique', '1 h 20', 'Établir la loi du courant selon l’angle et identifier les frottements.', ['rapport', 'jeq', 'puis', 'courant', 'ident', 'mu', 'rend']],
+      ['Validation du cahier des charges', '50 min', 'Vérifier l’écart, le dépassement, la perturbation et la marge.', ['ftbo', 'marge', 'rampe', 'pert', 'retour']],
+      ['Synthèse', '10 min de préparation, 3 min d’exposé', 'Présenter le travail à un examinateur qui ne l’a pas suivi.', ['synthC']]] }
+  },
+  docs: v => { const Q = Q0, gs = [21.23, 30, 40, 50, 60, 70, 79.46], Q5 = Object.assign({}, Q, { mq: 5 }), ga = [25, 35, 45, 55, 65, 75], co = (V, g, s) => nb9(coupleRP(Q5, g, s * V * 1e-3 / qv(Q)) / Q.K, 3), cm = l2 => gs.map(g => nb9(chargeMax(Object.assign({}, Q, { l2 }), g, 1500), 1)), l1s = gs.map(g => nb9(l1Of(g) * 1000, 0));
+    return `<h3>Document 1. Schéma du bras</h3>${brasSvg(pose(50, 0.254, 0.27)).replace('<svg ', '<svg style="max-width:560px" ')}<p class="small">AO₁ = c = 92 mm, horizontal. O₁B = λ = 247 mm. L’angle entre O₁O₂ et O₁B vaut β = 29,95°. l₁ = AB.</p>
+<h3>Document 2. Vérin de flèche</h3>${htab9(['Angle γ₁ (°)', ...gs.map(g => nb9(g, 0))], [['Longueur l₁ (mm)', ...l1s], ['Effort à vide (N)', ...gs.map(g => nb9(effort(Q, g), 0))], ['Effort avec 10 kg (N)', ...gs.map(g => nb9(effort(Object.assign({}, Q, { mq: 10 }), g), 0))]])}<p class="small">Moteur, vis sans fin à 2 filets et roue de 25 dents, pignon de 6 et roue de 11 dents, vis au pas de 3,2 mm : 7,16 tours de moteur par mm de tige.</p>
+<h3>Document 3. Charge maximale dans le godet (kg), vérin de flèche à 1 500 N</h3>${htab9(['Angle γ₁ (°)', ...gs.map(g => nb9(g, 0))], [['Bras tendu', ...cm(0.233)], ['Position étudiée', ...cm(0.254)], ['Bras replié', ...cm(0.275)]])}
+` + (v === 'A' ? `<h3>Document 4. Programme à compléter : charge maximale sur la course</h3>${code9(`
+import numpy as np
+c, lam, beta = 0.0923, 0.2468, np.radians(29.95)
+Fmax = 1500                                  # N
+mini = float('inf')
+for deg in np.arange(21.2, 79.5, 0.1):
+    g = np.radians(deg)
+    l = np.sqrt(c**2 + lam**2 + 2*c*lam*np.cos(g + beta))
+    b = [[c*lam*np.sin(g + beta)/l]]         # bras de levier (m)
+    M0 = 29.6*np.cos(g - np.radians(9.2))    # pesanteur à vide (N.m)
+    x = 0.534*np.cos(g - np.radians(38.7))   # abscisse de la charge (m)
+    m = [[(Fmax*b - M0)/(9.81*x)]]
+    if [[m < mini]]:
+        mini, position = m, deg
+print(mini, position)`)}` : `<h3>Document 4. Programme à compléter : loi du vérin, puis dépouillement du courant</h3>${code9(`
+import numpy as np
+import matplotlib.pyplot as plt
+c, lam, beta, K = 0.0923, 0.2468, np.radians(29.95), 0.0278
+g = np.radians(np.linspace(21.2, 79.5, 200))
+l = [[np.sqrt(c**2 + lam**2 + 2*c*lam*np.cos(g + beta))]]
+b = [[c*lam*np.sin(g + beta)/l]]             # bras de levier (m)
+plt.plot(np.degrees(g), l*1000); plt.show()
+ang, im, ides = np.loadtxt('courant.csv', delimiter=';', skiprows=1, unpack=True)
+Cr = K*(im + ides)/2                         # pesanteur au moteur
+Cf = K*(im - ides)/2                         # frottements`)}
+<h3>Document 5. Courant du moteur à vitesse constante, 5 kg dans le godet</h3>${htab9(['Angle γ₁ (°)', ...ga], [['Montée, 5 mm/s (A)', ...ga.map(g => co(5, g, 1))], ['Descente, 5 mm/s (A)', ...ga.map(g => co(5, g, -1))], ['Montée, 2,5 mm/s (A)', ...ga.map(g => co(2.5, g, 1))], ['Descente, 2,5 mm/s (A)', ...ga.map(g => co(2.5, g, -1))]])}`) + `
+<h3>Document ${v === 'A' ? 5 : 6}. Données et exigences</h3>${htab9(['Grandeur', 'Valeur'], [['Masses (estimées)', 'flèche 2,2 kg ; chaque vérin 1,3 kg ; balancier 1,2 kg ; godet 1,2 kg'], ['Moment de pesanteur à vide, en O₁', '29,6·cos(γ₁ − 9,2°) N·m'], ['Charge, en O₁', 'abscisse 0,534·cos(γ₁ − 38,7°) m'], ['Moteur (estimé)', '24 V ; R = 3,35 Ω ; K = 0,0278 N·m/A ; J = 1,2·10⁻⁵ kg·m²'], ['Vérin', '1 500 N ; vitesse de tige limitée à 10 mm/s ; constante de temps 50 ms'], ['Correcteur d’angle', 'C(p) = Kp·(1 + Ki/p + Kd·p), Kp en mm/s par degré, calcul toutes les 10 ms']])}${htab9(['Exigence', 'Critère', 'Niveau'], [['Lever la charge', 'effort du vérin', '≤ 1 500 N'], ['Placer la flèche', 'écart final', '≤ 0,2°'], ['', 'dépassement', '≤ 10 %'], ['', 'temps de réponse à 5 %, échelon de 10°', '≤ 3 s'], ['Résister à la charge', 'écart après l’ajout de 20 kg, à 60°', '≤ 0,2°'], ['Rester stable', 'marge de phase', '≥ 45°']])}<p class="small">Effort : catalogue du fabricant. Autres niveaux : choisis pour ce sujet.</p>`; }
+};
+const SJ = { v: 'A', rep: false, chr: 0, t0: 0, fait: {} }, NA9 = 7, docs9 = {}, docsV9 = v => docs9[v] || (docs9[v] = SUJET.docs(v)), minus9 = t => t.charAt(0).toLowerCase() + t.slice(1);
+function sujetHTML(v, cor) {
+  const s = SUJET.f[v]; let n = 0; return `<h2>${cor ? 'Éléments de réponse' : SUJET.nom}</h2><p><b>Sujet d’entraînement, format ${s.nom}.</b> ${s.intro}</p><p>${SUJET.sys}</p>` +
+    s.parts.map((p, i) => `<h3>Partie ${i + 1}. ${p[0]} <span class="qtag">${p[1]}</span></h3><p><i>Objectif : ${minus9(p[2])}</i></p>` + p[3].map(k => `<div class="sq"><b>Q${++n}.</b> ${SUJET.q[k][cor ? 1 : 0]}</div>`).join('') + (i < s.parts.length - 1 ? `<p class="syn">Synthèse de la partie ${i + 1} : résumez à l’oral le but, la méthode, le résultat chiffré et sa limite.</p>` : '')).join('') +
+    (cor ? '' : '<div class="saut"></div><h2>Documents</h2>' + docsV9(v)) + `<p class="small">Sujet original écrit pour l’entraînement. Ce n’est pas un sujet officiel. ${SUJET.note}</p>`;
+}
+const pageSujet = (v, corps) => `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${SUJET.court}, sujet ${SUJET.f[v].nom}</title><style>:root{--bg:#fff;--panel:#fff;--fg:#111;--muted:#555;--line:#999;--panel2:#f1f3f6;--ok:#1e7a2e;--bad:#c0281f;--warn:#9a5b00;--violet:#7b4fc2;--c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;--info:#2e6da4;--energy:#a85a10;--grid:#ddd;--accent:#2e6da4;--accent-soft:#dcebf8;--accent-ink:#1b4a76;--font-mono:monospace}@page{size:A4;margin:14mm 16mm}body{font:10.4pt/1.42 Arial,sans-serif;color:#111;max-width:180mm;margin:0 auto}h2{font-size:16pt}h3{font-size:12.5pt;margin:14pt 0 4pt;break-after:avoid}h3+p{break-after:avoid}.sq{margin:5pt 0;break-inside:avoid}.syn{break-before:avoid;border-left:3px solid #2e6da4;padding-left:8px;color:#1b4a76}.qtag{font-weight:400;font-size:9.5pt;color:#555;border:1px solid #bbb;border-radius:4px;padding:0 5px}.small{font-size:9pt;color:#555}pre{font:9.5pt/1.4 monospace;background:#f1f3f6;border:1px solid #bbb;padding:8px;white-space:pre-wrap;break-inside:avoid}table{border-collapse:collapse;font-size:9.5pt;margin:6px 0;break-inside:avoid}td,th{border:1px solid #999;padding:3px 7px;text-align:left}svg{display:block;width:100%;height:auto;break-inside:avoid;font-family:Arial,sans-serif}.saut{break-before:page}</style></head><body>${corps}</body></html>`;
+function imprimer9(cor) { const f = h('iframe', { style: 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0', title: 'Impression' }); document.body.append(f); f.contentDocument.open(); f.contentDocument.write(pageSujet(SJ.v, sujetHTML(SJ.v, cor))); f.contentDocument.close(); setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); }, 300); }
+function mountSujet(root) {
+  const zone = h('div'), ch = h('b', { class: 'mono' }), bC = h('button', { class: 'btn pri', type: 'button' }), hms = s => Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+  const maj = () => { const D = SUJET.f[SJ.v].duree * 60, r = SJ.t0 ? Math.max(0, D - Math.floor((Date.now() - SJ.t0) / 1000)) : D; ch.textContent = r ? hms(r) : 'Temps écoulé'; bC.textContent = SJ.t0 ? 'Arrêter le chronomètre' : 'Démarrer le chronomètre'; };
+  bC.addEventListener('click', () => { SJ.t0 = SJ.t0 ? 0 : Date.now(); maj(); }); clearInterval(SJ.chr); SJ.chr = setInterval(() => { if (!ch.isConnected) { clearInterval(SJ.chr); return; } maj(); }, 500);
+  root.append(h('h2', null, 'Sujet type concours'), h('p', null, SUJET.motif + ' Choisissez un format, lancez le chronomètre et servez-vous du jumeau comme système réel.'));
+  const chips = h('div', { class: 'chips' }), av = h('p', { class: 'small' });
+  const dr = () => {
+    chips.innerHTML = ''; Object.entries(SUJET.f).forEach(([k, s]) => chips.append(h('button', { class: 'chip' + (SJ.v === k ? ' on' : ''), type: 'button', 'aria-pressed': SJ.v === k ? 'true' : 'false', onclick: () => { SJ.v = k; SJ.t0 = 0; dr(); } }, 'Format ' + s.nom))); maj();
+    const s = SUJET.f[SJ.v], tot = s.parts.reduce((a, p) => a + p[3].length, 0), nf = () => { av.textContent = s.parts.reduce((a, p) => a + p[3].filter(k => SJ.fait[SJ.v + k]).length, 0) + ' question(s) traitée(s) sur ' + tot + '.'; }; zone.innerHTML = ''; let n = 0; zone.append(h('p', null, s.intro), h('p', { html: SUJET.sys })); nf();
+    s.parts.forEach((p, i) => { zone.append(h('h3', null, 'Partie ' + (i + 1) + '. ' + p[0] + ' ', h('span', { class: 'tag cat' }, p[1])), h('p', { class: 'small' }, 'Objectif : ' + minus9(p[2])));
+      p[3].forEach(k => { const q = SUJET.q[k], id = SJ.v + k, c = h('input', { type: 'checkbox', checked: !!SJ.fait[id], 'aria-label': 'Question traitée' }); c.addEventListener('change', () => { SJ.fait[id] = c.checked; lsSet(SUJET.cle, SJ.fait); nf(); }); zone.append(h('div', { class: 'defi', style: 'margin:8px 0' }, h('p', { style: 'margin:0 0 4px' }, c, h('b', null, ' Q' + (++n) + '. '), h('span', { html: q[0] })), h('details', { open: SJ.rep }, h('summary', null, 'Éléments de réponse'), h('p', { html: q[1] })), q[2] < NA9 ? h('button', { class: 'btn sm', type: 'button', onclick: () => gotoWs('s' + q[2]) }, 'Manipuler : atelier ' + q[2]) : null)); });
+      if (i < s.parts.length - 1) zone.append(h('p', { class: 'verdict' }, 'Appelez l’examinateur. En deux minutes : le but de la partie, la méthode, le résultat chiffré et sa limite.')); });
+    zone.append(h('h2', { style: 'margin-top:28px' }, 'Documents du sujet'), h('div', { class: 'docs9', html: docsV9(SJ.v) }));
+  };
+  root.append(chips, h('div', { class: 'opts' }, bC, ch, chk('afficher toutes les réponses', SJ.rep, v => { SJ.rep = v; dr(); }), h('button', { class: 'btn', type: 'button', onclick: () => imprimer9(false) }, 'Imprimer le sujet'), h('button', { class: 'btn', type: 'button', onclick: () => imprimer9(true) }, 'Imprimer le corrigé')), av, zone, h('p', { class: 'small' }, SUJET.note + ' Le chronomètre s’arrête si vous rechargez la page ; les cases cochées sont conservées.')); dr();
+}
+SJ.fait = lsGet(SUJET.cle, {});
+WORKSHOPS.push({ id: 's7', title: 'Sujet type concours', hint: 'Un sujet complet au format CCINP ou Centrale, avec chronomètre, documents et éléments de réponse.', mount: mountSujet, reset: () => { Object.assign(SJ, { rep: false, t0: 0, fait: {} }); lsSet(SUJET.cle, {}); } });
+/*SUJET-FIN*/
 /* ---------- activités ---------- */
 const ACT = {
   s1: {
@@ -999,7 +1145,14 @@ const ACT = {
       { q: 'Pourquoi la marge est-elle plus faible flèche basse ?', o: ['La pesanteur y est plus grande', 'Le gain K5 y est plus grand, donc ωc augmente', 'Le codeur y est moins précis', 'La vitesse y est limitée'], a: 1, w: 'K5 = 1/(bras de levier) : il passe de 0,63 à 0,95 °/mm entre 75° et 25°. Pour Kp = 15, la marge tombe de 59° à 48°.' },
       { q: 'Quel est l’apport du terme dérivé avec Kd = 0,05 s ?', o: ['Il compense le retard de phase du vérin', 'Il annule l’écart statique', 'Il réduit le bruit de mesure', 'Il augmente la course'], a: 0, w: 'Le zéro du dérivateur, placé à 20 rad/s, compense le pôle du vérin. En contrepartie, il amplifie le bruit du codeur.' }
     ]
-  }
+  }/*GUIDE9-DEBUT*/,
+  s7: { title: 'S’entraîner au sujet', level: 'Niveau 3 · Se préparer à l’oral', time: '2 h ou 4 h', course: 'oral', goal: 'Traiter un sujet complet dans le temps imparti et présenter chaque partie à l’oral.',
+    steps: ['Choisissez le format de votre concours et lancez le chronomètre.', 'Lisez tout le sujet en cinq minutes. Repérez la problématique et la question qui lui répond.', 'Pour chaque question, utilisez l’atelier indiqué comme système réel. Notez les valeurs avec leurs unités.', 'À la fin de chaque partie, parlez deux minutes à voix haute, sans lire vos notes.', 'N’ouvrez les éléments de réponse qu’après avoir rédigé la vôtre.', 'Terminez par l’exposé : 20 s de contexte, 40 s de démarche, 80 s de résultats, 30 s de réponse, 10 s d’ouverture.'],
+    defi: { q: 'Le jury demande : « Quelle est la charge maximale de votre pelle ? » Pourquoi « 11 kg » est-il une réponse incomplète ?', a: 'Une charge maximale s’annonce avec <b>la position du bras</b> et <b>l’hypothèse sur le vérin</b>. Avec 1 500 N, elle vaut 11 kg flèche basse et 32 kg flèche haute. Bras tendu, elle tombe à 7,5 kg. Répondez : « 7,5 kg dans la position la plus défavorable étudiée, pour un vérin limité à 1 500 N. »' },
+    qcm: [
+      { q: 'Combien de temps dure l’exposé final à Centrale ?', o: ['10 min', '3 min', '1 min', '30 min'], a: 1, w: 'Il se présente devant un examinateur qui n’a pas suivi le TP, après 10 min de préparation.' },
+      { q: 'Que faut-il citer d’abord dans une synthèse de partie ?', o: ['Les calculs', 'Les difficultés rencontrées', 'Le but de la partie', 'Le nom des logiciels'], a: 2, w: 'Puis la méthode, le résultat chiffré et sa limite.' },
+      { q: 'Vous êtes bloqué depuis dix minutes sur une question. Que faites-vous ?', o: ['Vous expliquez votre démarche à l’examinateur et passez à la suite', 'Vous insistez jusqu’au bout', 'Vous inventez une valeur', 'Vous recommencez le TP'], a: 0, w: 'Les retours de candidats le répètent : rester bloqué coûte plus cher que sauter une question.' }] }/*GUIDE9-FIN*/
 };
 
 /* ---------- cours ---------- */
@@ -1220,7 +1373,7 @@ function openDlg(title, body) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
-  openDlg('Aide', h('div', { html: '<p>Six ateliers autour du bras de pelleteuse didactisé : présentation du système, loi entrée-sortie, charge maximale, courant et frottements, asservissement, analyse fréquentielle et correcteurs. Le dernier vise le niveau PSI*.</p>' +
+  openDlg('Aide', h('div', { html: '<p>Six ateliers autour du bras de pelleteuse didactisé : présentation du système, loi entrée-sortie, charge maximale, courant et frottements, asservissement, analyse fréquentielle et correcteurs. Le dernier vise le niveau PSI*.</p><p>L’atelier 7 propose un sujet type concours, au format CCINP (2 h) ou Centrale (4 h), avec chronomètre, documents et éléments de réponse.</p>' +
     '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>Dans l’atelier 1, la maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> reprend les notions et les sources.</li></ul>' +
     '<h3>Limites du jumeau</h3><p>La géométrie de la flèche reproduit les cotes publiées. Les masses, les constantes du moteur et les frottements ne sont pas publiés : ces valeurs sont calées. Vous pouvez les remplacer dans l’atelier 1.</p>' +
     '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
