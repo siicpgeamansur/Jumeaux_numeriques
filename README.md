@@ -48,3 +48,5 @@
 [Robot Rovio](https://siicpgeamansur.github.io/Jumeaux_numeriques/rovio.html)
 
 [Robot laveur de vitres Winbot](https://siicpgeamansur.github.io/Jumeaux_numeriques/winbot.html)
+
+[Exosquelette lombaire](https://siicpgeamansur.github.io/Jumeaux_numeriques/exosquelette.html)
