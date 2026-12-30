@@ -424,11 +424,11 @@ const SE = 0.22;                                     /* pixels par mm */
 /* vue de face : arbre 1 vu de côté ; x position du bélier en mm */
 function cineFace(ox, oy, x, sansNom) {
   const ya = oy + 60 + x * SE, yb = oy + 232, sol = oy + 254, c0 = COL.bat, c1 = COL.arb, c2 = COL.bel, r = 9;
-  return FIL(`M${ox - 116} ${sol} H${ox + 124} M${ox + 118} ${sol} V${oy - 10} H${ox - 84} V${oy + 13} M${ox + 60} ${oy - 10} V${oy + 13} M${ox} ${sol} V${yb + 7} M${ox + 118} ${oy + 104} H${ox + 106}`, c0, 2.6) + hach(ox - 108, sol + 1, 33) +
-    FIL(`M${ox - 62} ${yb} H${ox + 84}`, c1, 2.6) + PIVOT(ox, yb, c0, c1, 26) + PIVOT(ox - 84, oy + 20, c0, c1, 14) + PIVOT(ox + 60, oy + 20, c0, c1, 14) + FIL(`M${ox - 71} ${oy + 20} H${ox - 62} M${ox + 73} ${oy + 20} H${ox + 84}`, c1, 2.4) +
+  return FIL(`M${ox - 116} ${sol} H${ox + 124} M${ox + 118} ${sol} V${oy - 10} H${ox} V${oy + 13} M${ox + 60} ${sol} V${yb + 7} M${ox - 84} ${sol} V${yb + 7} M${ox + 118} ${oy + 104} H${ox + 106}`, c0, 2.6) + hach(ox - 108, sol + 1, 33) +
+    FIL(`M${ox - 62} ${oy + 20} H${ox + 84}`, c1, 2.6) + PIVOT(ox, oy + 20, c0, c1, 26) + PIVOT(ox - 84, yb, c0, c1, 14) + PIVOT(ox + 60, yb, c0, c1, 14) + FIL(`M${ox - 71} ${yb} H${ox - 62} M${ox + 73} ${yb} H${ox + 84}`, c1, 2.4) +
     [-62, 84].map(d => FIL(`M${ox + d} ${oy + 20 + r} V${yb - r}`, COL.cha, 1.8, 'stroke-dasharray="5 2"') + FIL(`M${ox + d} ${oy + 20 - r} v${2 * r} M${ox + d} ${yb - r} v${2 * r}`, c1, 5)).join('') +
     FIL(`M${ox - 62} ${ya} H${ox + 96} M${ox + 11} ${ya} V${ya + 70} M${ox - 28} ${ya + 70} H${ox + 50} M${ox + 96} ${ya - 60} V${ya + 60}`, c2, 3) + RECT(ox + 87, oy + 92, 18, 24, c0) + [-62, 84].map(d => `<circle cx="${ox + d}" cy="${ya}" r="3.6" fill="${c2}"/>`).join('') +
-    (sansNom ? '' : TXT(ox - 106, sol - 8, '0', c0, 'start', 15) + TXT(ox + 28, yb - 9, '1', c1, 'start', 15) + TXT(ox + 17, ya + 40, '2', c2, 'start', 15));
+    (sansNom ? '' : TXT(ox + 101, sol - 8, '0', c0, 'start', 15) + TXT(ox + 28, oy + 12, '1', c1, 'start', 15) + TXT(ox + 17, ya + 40, '2', c2, 'start', 15));
 }
 /* vue de côté : pignons et mousse ; o = { d0, vide } en mm */
 function cineCote(cx, oy, x, o, F) {
@@ -544,7 +544,7 @@ function maquette3D(m) {
 function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
 /* ---------- maquette 3D (1 unité = 100 mm ; x vers la droite, y vers le haut, z vers l'avant ; y = 0 au sol) ---------- */
 const A3 = { ouvert: true, vue: 'tout' }; let vue3 = null;
-const VUES = { tout: { c: [0, 6.3, 0], yaw: 0.6, pitch: 0.2, dist: 25 }, tra: { c: [1.6, 6.2, -0.5], yaw: 1.15, pitch: 0.12, dist: 21 }, mot: { c: [0, 0.9, -0.5], yaw: 2.75, pitch: 0.42, dist: 11.5 }, bel: { c: [0, 6.8, 0], yaw: 0.3, pitch: 0.28, dist: 17 }, ene: { c: [0, 11, 0], yaw: 0.55, pitch: 0.75, dist: 17 } };
+const VUES = { tout: { c: [0, 6.3, 0], yaw: 0.6, pitch: 0.2, dist: 25 }, tra: { c: [1.6, 6.2, -0.5], yaw: 1.15, pitch: 0.12, dist: 21 }, mot: { c: [0, 11, -0.5], yaw: 0.35, pitch: 0.8, dist: 11.5 }, bel: { c: [0, 5.6, 0], yaw: 0.3, pitch: 0.28, dist: 17 }, ene: { c: [0, 11, 0], yaw: 0.55, pitch: 0.75, dist: 17 } };
 const spec3 = {
   aria: 'Maquette 3D animée du compacteur solaire : un bélier descend entre deux chaînes, écrase une mousse dans le conteneur, puis remonte', cible: VUES.tout.c, yaw: VUES.tout.yaw, pitch: VUES.tout.pitch, dist: VUES.tout.dist,
   vitesse: 1, vitesses: [[1, 'Temps réel'], [3, 'Accéléré ×3'], [0.2, 'Ralenti ×0,2']],
@@ -554,49 +554,50 @@ const spec3 = {
   build(T, k) {
     const { V, mat, add, box, cyl, group } = k, PI = Math.PI;
     const acier = mat(0xcfd4d9, { metalness: 0.45, roughness: 0.3 }), noir = mat(0x24282d), gris = mat(0x8b939b), ambre = mat(0xc98a00), rouge = mat(0xd2372c), galva = mat(0xaab2ba, { metalness: 0.4 }), bati = mat(0x5b6670), turq = mat(0x1597ad), bleu = mat(0x2f6fd0);
-    const cCar = mat(0x3f7d5a, { transparent: true, side: T.DoubleSide }), cBac = k.verre(0x4b5563, 0.22), cMou = mat(0x2e9d57, { transparent: true, opacity: 0.8, roughness: 0.95, metalness: 0 });
+    const cCar = mat(0x46505a, { transparent: true, side: T.DoubleSide }), cBac = k.verre(0x4b5563, 0.22), cMou = mat(0x2e9d57, { transparent: true, opacity: 0.8, roughness: 0.95, metalness: 0 });
     const O = (p, x, y, z) => add(new T.Object3D(), p, x, y, z);
     const roue = (m, z, ep, mt) => { const r = m * z / 2, p = []; for (let i = 0; i < z; i++) [[-0.34, r - 1.1 * m], [-0.12, r + m], [0.12, r + m], [0.34, r - 1.1 * m]].forEach(q => { const t = (i + q[0]) * 2 * PI / z; p.push([q[1] * Math.cos(t), q[1] * Math.sin(t)]); }); const g = k.plaque(p, ep, mt); g.rotation.y = PI / 2; const o = new T.Group(); o.add(g); return o; };
-    const RP = 0.357, YB = 0.85, YH = 12, ZC = -0.5, XC = 2.65;
+    const RP = 0.357, YB = 0.85, YH = 10.95, ZC = -0.5, XC = 2.65;
     k.sol(0, 22);
-    /* bâti 0 : socle, plateau du conteneur, montants */
-    add(box(6.6, 0.12, 6.5, bati), null, 0, 0.12); const cache = [add(box(6.4, 0.1, 6.3, galva), null, 0, 1.45)];
-    [-3.1, 3.1].forEach(x => { [-3, 2.95].forEach(z => add(box(0.16, 11.6, 0.16, bati), null, x, 5.9, z)); add(box(0.14, 10.6, 0.5, galva), null, x, 6.9, ZC); add(box(0.2, 0.12, 6, bati), null, x, 11.7); });
-    /* conteneur (4,4 × 4,6 × 6 = 121 L) */
-    [[0, 1.55, 0, 4.4, 0.06, 4.6], [-2.2, 4.5, 0, 0.05, 6, 4.6], [2.2, 4.5, 0, 0.05, 6, 4.6], [0, 4.5, -2.3, 4.4, 6, 0.05], [0, 4.5, 2.3, 4.4, 6, 0.05]].forEach(b => cache.push(add(box(b[3], b[4], b[5], cBac), null, b[0], b[1], b[2])));
-    const mou = add(box(4.0, 1, 4.2, cMou), null, 0, 3, 0);
-    /* arbre 1 : pignons moteurs, puis pignons de renvoi en haut */
-    const arb = group(); arb.position.set(0, YB, ZC); add(cyl(0.12, 5.9, 'x', ambre), arb); const hauts = [];
-    [-XC, XC].forEach(x => { const p = roue(0.0397, 18, 0.12, ambre); arb.add(p); p.position.x = x; add(box(0.13, 0.05, 0.05, rouge), p, 0, 0.2); const g = group(); g.position.set(x, YH, ZC); const q = roue(0.0397, 18, 0.12, ambre); g.add(q); add(box(0.13, 0.05, 0.05, rouge), q, 0, 0.2); add(cyl(0.09, 0.6, 'x', acier), g, Math.sign(x) * 0.2); hauts.push(g); add(box(0.24, 0.4, 0.5, bati), null, Math.sign(x) * 3.05, YH - 0.05, ZC); add(box(0.2, 0.9, 0.5, bati), null, Math.sign(x) * 2.1, 0.62, ZC); add(cyl(0.22, 0.24, 'x', acier), null, Math.sign(x) * 2.1, YB, ZC); });
-    /* motoréducteur à arbres parallèles */
-    add(box(1.0, 1.15, 1.5, gris), null, 0.1, YB, ZC - 0.35); add(cyl(0.47, 1.9, 'x', noir), null, -1.35, YB, ZC - 0.75); add(cyl(0.4, 0.12, 'x', acier), null, -2.36, YB, ZC - 0.75);
-    const dq = group(); dq.position.set(-2.46, YB, ZC - 0.75); add(cyl(0.34, 0.05, 'x', acier), dq); add(box(0.03, 0.26, 0.07, rouge), dq, -0.04, 0.15); let q0 = null, aq = 0;
-    const cod = add(cyl(0.3, 0.06, 'x', bleu), arb, 1.1); add(box(0.2, 0.3, 0.3, noir), null, 1.1, YB + 0.38, ZC);
-    /* batterie, carte et antenne */
-    add(box(1.81, 0.76, 1.67, noir), null, 1.6, 0.58, 1.7); [-0.5, 0.5].forEach(d => add(cyl(0.08, 0.12, 'y', d > 0 ? rouge : acier), null, 1.6 + d, 1.0, 1.2)); add(box(1.9, 0.12, 1.4, mat(0x1e7a2e)), null, -1.4, 0.4, 1.8); add(box(0.4, 0.2, 0.4, noir), null, -1.7, 0.55, 1.8);
+    /* bâti 0 : socle, montants, rails et tôle du compartiment supérieur */
+    const tole = k.verre(0x8b939b, 0.38), sg = [-1, 1];
+    add(box(6.6, 0.12, 6.5, bati), null, 0, 0.12); add(box(5.9, 0.06, 4.5, tole), null, 0, 11.5, 0.1);
+    [-3.1, 3.1].forEach(x => { [-3, 2.95].forEach(z => add(box(0.16, 11.6, 0.16, bati), null, x, 5.9, z)); add(box(0.14, 10.4, 0.5, galva), null, x, 5.9, ZC); add(box(0.2, 0.12, 6, bati), null, x, 11.7); });
+    /* conteneur ouvert (5,0 × 3,9 × 6,2 = 121 L) */
+    [[0, 0.55, 0, 4.9, 0.06, 6.1], [-2.45, 2.5, 0, 0.05, 3.9, 6.1], [2.45, 2.5, 0, 0.05, 3.9, 6.1], [0, 2.5, -3.05, 4.9, 3.9, 0.05], [0, 2.5, 3.05, 4.9, 3.9, 0.05]].forEach(b => add(box(b[3], b[4], b[5], cBac), null, b[0], b[1], b[2]));
+    const mou = add(box(4.3, 1, 4.4, cMou), null, 0, 3, 0);
+    /* arbre 1 en haut : pignons moteurs et codeur ; pignons de renvoi en bas */
+    const arb = group(); arb.position.set(0, YH, ZC); add(cyl(0.12, 5.5, 'x', ambre), arb); const renv = [];
+    sg.forEach(s => { const x = s * XC, p = roue(0.0397, 18, 0.12, ambre); arb.add(p); p.position.x = x; add(box(0.13, 0.05, 0.05, rouge), p, 0, 0.2); const g = group(); g.position.set(x, YB, ZC); const q = roue(0.0397, 18, 0.12, ambre); g.add(q); add(box(0.13, 0.05, 0.05, rouge), q, 0, 0.2); add(cyl(0.09, 0.45, 'x', acier), g, s * 0.2); renv.push(g); add(box(0.2, 0.95, 0.5, bati), null, s * 3.05, 0.65, ZC); add(box(0.14, 0.95, 0.6, bati), null, s * 2.25, 11.02, ZC); add(cyl(0.22, 0.2, 'x', acier), null, s * 2.25, YH, ZC); });
+    /* motoréducteur à arbres parallèles, sous la tôle */
+    add(box(0.9, 1.1, 1.5, gris), null, -1.4, YH + 0.05, ZC - 0.35); add(cyl(0.45, 1.9, 'x', noir), null, 0, YH, ZC - 0.8); add(cyl(0.38, 0.12, 'x', acier), null, 1.01, YH, ZC - 0.8);
+    const dq = group(); dq.position.set(1.12, YH, ZC - 0.8); add(cyl(0.34, 0.05, 'x', acier), dq); add(box(0.03, 0.26, 0.07, rouge), dq, 0.04, 0.15); let q0 = null, aq = 0;
+    add(cyl(0.36, 0.05, 'x', bleu), arb, 1.85); add(box(0.2, 0.25, 0.25, noir), null, 1.85, YH + 0.4, ZC);
+    /* batterie contre la face arrière, carte et module GPRS sur la tôle */
+    add(box(1.81, 1.67, 0.76, noir), null, -0.6, 11.2, -2.75); sg.forEach(d => add(cyl(0.08, 0.12, 'y', d > 0 ? rouge : acier), null, -0.6 + d * 0.65, 12.08, -2.75)); add(box(2.9, 0.08, 0.95, mat(0x1e7a2e)), null, 0.7, 11.64, 0.45); [-0.5, -0.15, 0.2].forEach(x => add(box(0.26, 0.24, 0.28, noir), null, x, 11.79, 0.4)); add(box(0.85, 0.22, 1.0, galva), null, 0.9, 11.65, 1.6);
     /* chaînes : rouleaux déplacés le long de la boucle */
     const PAS = 0.127, H = YH - YB, LG = 2 * H + 2 * PI * RP, N = Math.round(LG / PAS), p2 = LG / N, mai = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.085, 0.05), bleu, 2 * N), M4 = new T.Matrix4(), QX = new T.Quaternion(), AX = V(1, 0, 0), UN = V(1, 1, 1), po = V(0, 0, 0); mai.frustumCulled = false; k.scene.add(mai);
     const pt = s => { s = modulo(s, LG); if (s < H) return [YH - s, RP, 0]; s -= H; if (s < PI * RP) { const a = s / RP; return [YB - RP * Math.sin(a), RP * Math.cos(a), a]; } s -= PI * RP; if (s < H) return [YB + s, -RP, 0]; const a = (s - H) / RP; return [YH + RP * Math.sin(a), -RP * Math.cos(a), a]; };
     const chaines = x => { for (let i = 0; i < N; i++) { const q = pt(i * p2 + x); QX.setFromAxisAngle(AX, q[2]); [-XC, XC].forEach((X, j) => mai.setMatrixAt(i + j * N, M4.compose(po.set(X, q[0], ZC + q[1]), QX, UN))); } mai.instanceMatrix.needsUpdate = true; };
     /* bélier 2 : caisson, montants et bras liés aux brins avant ; origine sous le caisson */
-    const bel = group(); add(box(3.9, 1.3, 3.2, turq), bel, 0, 0.65, ZC); [-1.88, 1.88].forEach(x => { add(box(0.12, 2.7, 0.9, turq), bel, x, 2.5, ZC); add(box(0.95, 0.24, 0.3, turq), bel, Math.sign(x) * 2.3, 3.7, ZC + RP); [2.9, 3.75].forEach(y => { add(cyl(0.14, 0.14, 'x', noir), bel, Math.sign(x) * 2.93, y, ZC - 0.12); add(cyl(0.05, 1.05, 'x', acier), bel, Math.sign(x) * 2.42, y, ZC - 0.12); }); }); add(box(3.7, 0.16, 0.4, turq), bel, 0, 3.7, ZC);
-    /* capteur de niveau : faisceau en haut du conteneur */
-    [-2.35, 2.35].forEach(x => add(box(0.2, 0.25, 0.25, noir), null, x, 7.7, 1.75)); const fa = new T.Line(new T.BufferGeometry().setFromPoints([V(-2.3, 7.7, 1.75), V(2.3, 7.7, 1.75)]), new T.LineBasicMaterial({ color: 0xd2372c })); k.scene.add(fa);
+    const bel = group(); add(box(4.6, 1.2, 3.4, turq), bel, 0, 0.6, ZC); sg.forEach(s => { add(box(0.12, 1.1, 0.9, turq), bel, s * 2.24, 1.7, ZC); add(box(0.5, 0.24, 0.3, turq), bel, s * 2.45, 2.1, ZC + RP); [1.4, 2.1].forEach(y => { add(cyl(0.14, 0.14, 'x', noir), bel, s * 2.93, y, ZC - 0.12); add(cyl(0.05, 0.75, 'x', acier), bel, s * 2.6, y, ZC - 0.12); }); }); add(box(4.5, 0.16, 0.4, turq), bel, 0, 2.1, ZC);
+    /* capteur de niveau : faisceau entre le conteneur et le bélier relevé */
+    sg.forEach(s => add(box(0.2, 0.35, 0.25, noir), null, s * 2.85, 5.7, 1.3)); const fa = new T.Line(new T.BufferGeometry().setFromPoints([V(-2.8, 5.7, 1.3), V(2.8, 5.7, 1.3)]), new T.LineBasicMaterial({ color: 0xd2372c })); k.scene.add(fa);
     /* carrosserie, trappe, panneau */
-    [[-3.27, 6.2, 0, 0.08, 12.1, 6.5], [3.27, 6.2, 0, 0.08, 12.1, 6.5], [0, 6.2, -3.24, 6.5, 12.1, 0.08], [0, 5.2, 3.24, 6.5, 10, 0.08]].forEach(b => add(box(b[3], b[4], b[5], cCar), null, b[0], b[1], b[2]));
-    const tr = add(box(4.6, 1.6, 0.12, noir), null, 0, 11.1, 3.1); tr.rotation.x = 0.22; add(cyl(0.1, 3, 'x', acier), null, 0, 10.56, 3.4); const toit = group(); toit.position.set(0, 12.5, 0); toit.rotation.x = 0.03; add(box(6.64, 0.12, 6.57, cCar), toit, 0, -0.08); add(box(5.95, 0.1, 5.02, mat(0x14305c, { metalness: 0.5, roughness: 0.25 })), toit, 0, 0.08);
+    [[-3.27, 6.2, 0, 0.08, 12.1, 6.5], [3.27, 6.2, 0, 0.08, 12.1, 6.5], [0, 6.2, -3.24, 6.5, 12.1, 0.08], [0, 4.65, 3.24, 6.5, 9, 0.08], [0, 11.6, 3.24, 6.5, 1.3, 0.08]].forEach(b => add(box(b[3], b[4], b[5], cCar), null, b[0], b[1], b[2]));
+    const tr = add(box(5.2, 1.75, 0.12, noir), null, 0, 10.05, 3.2); tr.rotation.x = -0.12; add(cyl(0.1, 2.4, 'x', acier), null, 0, 10.55, 3.5); const toit = group(); toit.position.set(0, 12.5, 0); toit.rotation.x = 0.03; add(box(6.64, 0.12, 6.57, cCar), toit, 0, -0.08); add(box(5.95, 0.1, 5.02, mat(0x14305c, { metalness: 0.5, roughness: 0.25 })), toit, 0, 0.08);
     for (let i = 0; i <= 9; i++) add(box(0.02, 0.01, 5, acier), toit, -2.97 + i * 0.66, 0.14); for (let i = 0; i <= 4; i++) add(box(5.94, 0.01, 0.02, acier), toit, 0, 0.14, -2.5 + i * 1.25); add(box(6.3, 0.2, 5.6, k.verre(0xcfe3f2, 0.16)), toit, 0, 0.22);
-    const led = new T.MeshStandardMaterial({ color: 0x1e7a2e, emissive: 0x2ee65a, emissiveIntensity: 1 }), le = add(cyl(0.14, 0.08, 'z', led), null, 2.7, 9.6, 3.3), fl = k.fleche(0xd2372c, 0.09); bel.add(fl); fl.position.set(0, 0, 1.4);
-    const lab = [['bélier 2', O(bel, 0, 0.65, 1.3), 'c'], ['chaîne (deux brins)', O(null, XC, 7.5, ZC + 0.6), 'c'], ['pignon moteur, Ø 71,4 mm', O(null, XC, 0.55, ZC + 0.6), 'c'], ['pignon de renvoi', O(null, XC, 12.3, ZC + 0.5), 't'], ['arbre 1', O(null, 1.6, YB + 0.35, ZC), 'm'], ['réducteur 1/216', O(null, 0.1, 1.6, ZC - 1), 'm'], ['moteur 12 V', O(null, -1.5, 0.4, ZC - 1.3), 'c'], ['codeur', O(null, 1.1, YB + 0.7, ZC), 'm'], ['batterie 12 V, 20 A·h', O(null, 1.7, 0.5, 2.7), 'c'], ['carte, module GPRS', O(null, -1.5, 0.6, 2.6), 'e'], ['panneau 30 W', O(null, 0, 12.8, 0), 'e'], ['conteneur 121 L', O(null, -1.6, 2.2, 2.4), 'b'], ['capteur de niveau', O(null, -2.3, 7.95, 1.9), 'b'], ['rail de guidage, bâti 0', O(null, -3.1, 9.8, ZC), 't'], ['trappe', O(null, -1.6, 11.3, 3.4), 'x'], ['voyant', O(null, 2.2, 9.9, 3.4), 'x']];
-    const mo = O(null, -1.5, 3, 2.3), voir = { tout: 'ceb', tra: 'ct', mot: 'cm', bel: 'cbt', ene: 'e' }; let op = 1;
+    const led = new T.MeshStandardMaterial({ color: 0x1e7a2e, emissive: 0x2ee65a, emissiveIntensity: 1 }), le = add(cyl(0.14, 0.08, 'z', led), null, 0, 11.5, 3.3), fl = k.fleche(0xd2372c, 0.09); bel.add(fl); fl.position.set(0, 0, 1.4);
+    const lab = [['bélier 2', O(bel, 0, 0.6, 1.2), 'c'], ['chaîne (deux brins)', O(null, XC, 5.2, ZC + 0.6), 'c'], ['pignon moteur, Ø 71,4 mm', O(null, XC, 10.6, ZC + 0.6), 'cm'], ['pignon de renvoi', O(null, XC, 0.6, ZC + 0.6), 'c'], ['arbre 1', O(null, 0.3, YH, ZC + 0.2), 'm'], ['réducteur 1/216', O(null, -1.4, 11.7, ZC - 0.2), 'm'], ['moteur 12 V', O(null, 0.2, YH + 0.45, ZC - 0.9), 'cm'], ['codeur', O(null, 1.85, YH + 0.5, ZC), 'm'], ['batterie 12 V, 20 A·h', O(null, -0.6, 12.1, -2.8), 'em'], ['carte de commande', O(null, 1.6, 11.8, 0.6), 'm'], ['module GPRS', O(null, 0.9, 11.8, 1.8), 'm'], ['panneau 30 W', O(null, 0, 12.8, 0), 'ep'], ['conteneur 121 L', O(null, -1.4, 1.4, 3.1), 'b'], ['capteur de niveau', O(null, -2.85, 5.9, 1.4), 'b'], ['rail de guidage, bâti 0', O(null, -3.1, 7.6, ZC), 't'], ['trappe', O(null, -1.6, 10, 3.4), 'x'], ['voyant', O(null, 0.3, 11.7, 3.4), 'x']];
+    const mo = O(null, -1.5, 5.2, 2.3), voir = { tout: 'cpb', tra: 'ct', mot: 'm', bel: 'cb', ene: 'e' }; let op = 1;
     return {
       update() {
-        const c = V1.c, x = c.s.x * 10, d = c.d; bel.position.y = 8 - x; arb.rotation.x = x / RP; hauts.forEach(g => { g.rotation.x = x / RP; }); chaines(x);
+        const c = V1.c, x = c.s.x * 10, d = c.d; bel.position.y = 8 - x; arb.rotation.x = x / RP; renv.forEach(g => { g.rotation.x = x / RP; }); chaines(x);
         const qm = c.s.x / kv(P); if (q0 == null || Math.abs(qm - q0) > 60) q0 = qm; aq += clamp(qm - q0, -0.5, 0.5); q0 = qm; dq.rotation.x = aq;
-        const y0 = 8 - d.d0 * 10, yt = Math.max(1.8, c.ph === 3 ? Math.min(y0 - c.xmax * 2, 8 - x) : Math.min(y0, 8 - x)), ht = d.vide ? 0.01 : (c.ph >= 3 ? Math.min(y0, Math.max(8 - x, 0)) : yt) - 1.6; const vm = A3.ouvert && A3.vue === 'mot'; cache.forEach(m => { m.visible = !vm; }); bel.visible = !vm; mou.visible = mo.visible = !d.vide && !vm; mou.scale.y = Math.max(0.1, ht); mou.position.y = 1.6 + mou.scale.y / 2;
+        const y0 = 8 - d.d0 * 10, yt = Math.max(0.8, c.ph === 3 ? Math.min(y0 - c.xmax * 2, 8 - x) : Math.min(y0, 8 - x)), ht = d.vide ? 0.01 : (c.ph >= 3 ? Math.min(y0, Math.max(8 - x, 0)) : yt) - 0.6; const vm = A3.ouvert && A3.vue === 'mot'; toit.visible = !vm; mou.visible = mo.visible = !d.vide; mou.scale.y = Math.max(0.1, ht); mou.position.y = 0.6 + mou.scale.y / 2;
         fl.regle(-c.F / 1000); fl.visible = c.F > 60; fl.rotation.z = 0;
         led.emissive.setHex(c.ph === 4 ? (Math.floor(V1.att * 2) % 2 ? 0x0a2a10 : 0x2ee65a) : 0x2ee65a); fa.visible = c.ph === 4 || c.s.x < 0.03;
-        op += ((A3.ouvert ? 0.1 : 1) - op) * 0.2; cCar.opacity = op; cCar.depthWrite = op > 0.9; lab.forEach(l => { l[1].visible = A3.ouvert ? voir[A3.vue].includes(l[2]) : l[2] === 'x' || (l[2] === 'e' && l[1].position.y > 12); }); if (!A3.ouvert) mo.visible = false;
+        op += ((A3.ouvert ? 0.1 : 1) - op) * 0.2; cCar.opacity = op; cCar.depthWrite = op > 0.9; lab.forEach(l => { l[1].visible = A3.ouvert ? [...l[2]].some(q => voir[A3.vue].includes(q)) : l[2] === 'x' || l[2] === 'ep'; }); if (!A3.ouvert) mo.visible = false;
       },
       labels: [...lab.map(l => [l[0], l[1]]), ['mousse', mo]]
     };
@@ -1056,7 +1057,7 @@ COURSE.push({ id: 'protocoles', t: 'Protocoles et oscilloscope', h: `
 <h3>Utiliser la pince de courant</h3>
 <p>Réglée sur 100 mV/A, elle affiche 1 V pour 10 A. Faites le zéro avant chaque série. Pour la descente, prenez 1 s par division et un déclenchement sur front montant.</p>
 <h3>Lire la courbe du courant</h3>
-<ol><li>Un pic très court : le moteur est à l’arrêt, sa force contre-électromotrice est nulle.</li><li>Un palier d’environ 1,3 A : le bélier descend à vide.</li><li>Une rampe : la mousse s’écrase, l’effort augmente avec l’enfoncement.</li></ol>
+<ol><li>Un pic très court : le moteur est à l’arrêt, sa force contre-électromotrice est nulle.</li><li>Un palier d’environ 1,3 A dans le jumeau : le bélier descend à vide. L’exemple de l’épreuve pratique 23C donne plutôt 2 A : les frottements réels semblent plus élevés.</li><li>Une rampe : la mousse s’écrase, l’effort augmente avec l’enfoncement.</li></ol>
 <h3>Sécurité</h3>
 <p>Rotor bloqué sous 12 V, le courant dépasserait 100 A. L’essai se fait sous 1,5 V au plus, quelques secondes, avec une alimentation limitée en courant.</p>
 <div class="retain"><b>À retenir.</b> Un bon protocole annonce la grandeur cherchée, l’hypothèse qui la rend accessible, la mesure et le calcul.</div>` });
@@ -1152,7 +1153,7 @@ COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
 <li><a href="https://patentimages.storage.googleapis.com/a0/05/75/c83cde594e4756/US7481159.pdf">Brevet US 7 481 159</a>, compacteur solaire : chaînes de part et d’autre du bélier, surveillance du courant.</li>
 <li><a href="https://www.electricmotorwholesale.com/BISON-0113483200">Motoréducteur Bison 011-348-3200</a> : ordre de grandeur du rendement.</li></ul>
 <h3>Ce qui reste supposé</h3>
-<p>Les documents consultés ne donnent ni R, ni K, ni les frottements. Leurs valeurs ont été choisies pour retrouver 8,3 tr/min et un courant proche de 12 A à 2 500 N. La course, la masse du bélier, l’inertie du rotor et la consommation en veille sont estimées. Les places du moteur, de l’arbre et du codeur, ainsi que le guidage par rails, sont à vérifier sur le système. Si vous y avez accès, remplacez les valeurs dans l’atelier 1.</p>
+<p>Les documents consultés ne donnent ni R, ni K, ni les frottements. Leurs valeurs ont été choisies pour retrouver 8,3 tr/min et un courant proche de 12 A à 2 500 N. La course, la masse du bélier, l’inertie du rotor et la consommation en veille sont estimées. La maquette place le motoréducteur, l’arbre 1, la batterie et la carte dans le compartiment supérieur, comme le montrent les vues du dossier technique et les photos de l’épreuve pratique 23C. Le sens du moteur et le guidage par galets restent supposés. Si vous y avez accès, remplacez les valeurs dans l’atelier 1.</p>
 <p>Le dossier du BB3 annonce 3 000 N au plus, et l’épreuve pratique 2 500 N en position 1. Le jumeau retient 2 500 N.</p>` });
 /* ---------- interface ---------- */
 const UI = { cur: 's1' };
