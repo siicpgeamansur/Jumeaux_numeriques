@@ -34,3 +34,5 @@
 
 
 [Robot haptique Falcon](https://siicpgeamansur.github.io/Jumeaux_numeriques/falcon.html)
+
+[Compacteur solaire](https://siicpgeamansur.github.io/Jumeaux_numeriques/compacteur_solaire.html)
