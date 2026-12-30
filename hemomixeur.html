@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jumeau numérique Hemomixeur — SII · PCSI / PSI*</title>
+<meta name="description" content="Huit ateliers autour de l’Hemomixeur, automate de prélèvement sanguin : maquette 3D animée, schémas cinématiques, chaîne de pesée, filtrage, hyperstatisme, loi entrée-sortie, couple moteur, clampage, essais. Entraînement à l’oral de TP du CCINP.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils, onglets d'ateliers, zone de travail, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. Même structure que l'Atelier Algorithmes de tri. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;--grid:#e3e6ea;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  --c1:#2e6da4;--c2:#c9741a;--c3:#1e7a2e;--c4:#7b4fc2;--c5:#6b7480;
+  --energy:#c9741a;--info:#2e6da4;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#000000;--bar:#111111;--panel:#0a0a0a;--panel2:#1a1a1a;--field:#000000;--line:#3a3a3a;--grid:#222222;
+  --fg:#eeeeee;--muted:#a3a3a3;--accent:#5b9bd5;--accent-fg:#000000;--accent-soft:#1c1c1c;--accent-ink:#a9cdee;
+  --ok:#52b564;--warn:#e0a64a;--bad:#ef6a60;--violet:#a98bea;
+  --c1:#5b9bd5;--c2:#e8a33a;--c3:#52b564;--c4:#a98bea;--c5:#9a9a9a;--energy:#e8a33a;--info:#5b9bd5;
+  color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.18)}.opt.bad{background:rgba(192,40,31,.18)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{white-space:pre-wrap;background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto;font-family:var(--font-mono)}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:190px;max-width:100%}
+.opts textarea{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.16);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.14);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.15);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+.dt input[type=number]{width:84px;font-family:var(--font-mono)}
+.tag{display:inline-block;font-size:11.5px;border-radius:10px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.tag.doc{border-color:var(--ok);color:var(--ok)}.tag.cat{border-color:var(--info);color:var(--info)}.tag.cal{border-color:var(--warn);color:var(--warn)}
+/* tracés */
+.pbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;background:var(--panel);margin:8px 0}
+.pbox svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.pbox .pt{font-size:12.5px;font-weight:600;margin:0 0 2px}
+.leg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 4px}
+.leg i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:3px;margin-right:5px}
+.leg i.d{border-top-style:dashed}
+.ro{font:12px var(--font-mono);color:var(--muted);min-height:17px;margin-top:2px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.armbox svg{width:100%;max-width:760px;height:auto;display:block}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .twocol{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+.fig3{position:relative;height:clamp(320px,48vh,520px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:grab;margin:8px 0;user-select:none;-webkit-user-select:none}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3 .lab3{position:absolute;left:0;top:0;font-size:11.5px;line-height:1.25;padding:1px 6px;border-radius:5px;background:var(--panel);color:var(--fg);border:1px solid var(--line);opacity:.88;white-space:nowrap;pointer-events:none}
+.fig3 .hud3{position:absolute;left:8px;top:8px;font-family:var(--font-mono);font-size:12px;line-height:1.5;padding:5px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);opacity:.92;pointer-events:none;white-space:pre}
+.fig3 .zoom3{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.fig3 .hint3{position:absolute;left:10px;bottom:7px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.fig3 .no3{padding:20px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="23" rx="2.5" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M13 5 C16.5 9.5 18 12 18 14.6 A5 5 0 0 1 8 14.6 C8 12 9.5 9.5 13 5 Z" fill="var(--energy)"/><path d="M6 21.5 L20 19" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg><span>Jumeau numérique Hemomixeur <small>SII · PCSI / PSI*</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" hidden id="bTheme" type="button" aria-pressed="false">Mode sombre</button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'hemomixeur-twin-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+const WORKSHOPS = [];
+/*LOGIC-START*/
+const D2R = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), modulo = (a, n) => ((a % n) + n) % n;
+/* Agitation (mm) : r manivelle, L bielle, R bras de l'étrier, (ox, oy) centre de la manivelle par rapport au pivot C du plateau, hp hauteur du plateau ; mp plateau, mb poche vide (kg) ; Cf frottement du pivot (N·m) ; J inertie du plateau (kg·m²).
+   Moteur : Rm, K, Cs, N réduction, eta rendement, U tension. Clampage (mm, N) : ressort k, L0 ; a bras du palonnier, rd rayon du disque, (ex, ey) centre du disque, lm maillon, ht écrasement utile du tube, kt et kw raideurs du tube.
+   Pesée : S sensibilité (mV/V), Cn capacité (g), Ue alimentation (V), A gain, nb bits du convertisseur ; rho masse volumique du sang (g/mL). */
+const Q0 = { r: 12, L: 60, R: 45, ox: -45, oy: -60, hp: 25, mp: 0.62, mb: 0.028, Cf: 0.02, J: 0.006, Rm: 10, K: 0.0148, Cs: 0.0002, N: 500, eta: 0.6, U: 8, k: 1.06, L0: 68, a: 30, rd: 12, ex: 70, ey: -30, lm: 22, ht: 2.4, kt: 2.5, kw: 40, S: 2.2, Cn: 4000, Ue: 8, A: 735, nb: 10, rho: 1.0605 };
+const G0 = 9.81, PHAUT = 180, PMIL = 125, PBAS = 0, VMAX = 500;
+/* quatre barres : inclinaison du plateau (rad, sens direct) pour l'angle phi de la manivelle (rad) */
+const pointA = (Q, p) => [Q.ox + Q.r * Math.cos(p), Q.oy + Q.r * Math.sin(p)];
+function theta(Q, p) { const [x, y] = pointA(Q, p), c = (Q.L ** 2 - Q.R ** 2 - x * x - y * y) / (2 * Q.R), h = Math.hypot(x, y); return Math.atan2(y, x) + Math.acos(clamp(c / h, -1, 1)); }
+const dth = (Q, p) => (theta(Q, p + 1e-4) - theta(Q, p - 1e-4)) / 2e-4;
+const d2th = (Q, p) => (theta(Q, p + 1e-3) - 2 * theta(Q, p) + theta(Q, p - 1e-3)) / 1e-6;
+const poidsPoche = (Q, V) => (Q.mb + V * Q.rho / 1000) * G0;
+/* couple (N·m) à fournir à la manivelle ; ch = { F (N), d (mm) } effort vertical sur le plateau, w vitesse de la manivelle (rad/s) */
+function coupleM(Q, p, ch, w) { const t = theta(Q, p), g = dth(Q, p), b = (F, d) => F * (d * Math.cos(t) - Q.hp * Math.sin(t)) / 1000; return (b(ch.F, ch.d) + b(Q.mp * G0, 0)) * g + Q.Cf * Math.abs(g) + (ch.dyn === false ? 0 : Q.J * d2th(Q, p) * w * w * g); }
+/* moteur en régime établi, sous le couple C à la sortie du réducteur : courant (A), vitesse de sortie (rad/s) */
+function moteur(Q, C) { const c = C > 0 ? C / (Q.N * Q.eta) : C * Q.eta / Q.N, i = (Q.Cs + c) / Q.K; return { i, w: (Q.U - Q.Rm * i) / Q.K / Q.N }; }
+const wVide = Q => moteur(Q, 0).w;
+/* un tour de manivelle, position par position */
+function cycle(Q, ch, n) {
+  n = n || 360; const o = { p: [], th: [], C: [], i: [], w: [], t: [] }; let t = 0; const w0 = wVide(Q);
+  for (let k = 0; k <= n; k++) { const p = 2 * Math.PI * k / n, C = coupleM(Q, p, ch, w0), m = moteur(Q, C); o.p.push(p / D2R); o.th.push(theta(Q, p) / D2R); o.C.push(C); o.i.push(m.i); o.w.push(m.w); o.t.push(t); t += 2 * Math.PI / n / m.w; }
+  o.T = o.t[n]; o.Cmax = Math.max(...o.C); o.imax = Math.max(...o.i); o.imoy = o.i.slice(0, n).reduce((a, b) => a + b, 0) / n; o.kmax = o.C.indexOf(o.Cmax); o.tmin = Math.min(...o.th); o.tmax = Math.max(...o.th); return o;
+}
+/* couple disponible à la manivelle quand le moteur absorbe la puissance P (W) */
+const coupleDispo = (Q, P) => (P / Q.U * Q.K - Q.Cs) * Q.N * Q.eta;
+/* clampage : f angle du disque (degrés, 180 haut, 0 bas), hob hauteur d'un objet dur sous la tête (mm) */
+function clampage(Q, f, hob) {
+  const E = [Q.ex + Q.rd * Math.cos(f * D2R), Q.ey + Q.rd * Math.sin(f * D2R)];
+  const etat = d => {
+    const C = [-Q.a * Math.cos(d), -Q.a * Math.sin(d)], D = [Q.a * Math.sin(d), -Q.a * Math.cos(d)], B = [-Q.a, C[1] + Math.sqrt(Q.lm ** 2 - (C[0] + Q.a) ** 2)], y = B[1] - Q.lm;
+    const l = Math.hypot(E[0] - D[0], E[1] - D[1]), u = [(E[0] - D[0]) / l, (E[1] - D[1]) / l], T = (l > Q.L0 ? Q.k : 300) * (l - Q.L0);
+    const F = hob ? Math.max(0, hob - y) * 200 : Math.max(0, Q.ht - y) * Q.kt + Math.max(0, -y) * Q.kw;
+    return { d, C, D, B, E, y, l, T, F, M: T * (D[0] * u[1] - D[1] * u[0]) + C[0] * F, Cd: T * ((E[0] - Q.ex) * u[1] - (E[1] - Q.ey) * u[0]) / 1000 };
+  };
+  let a = -45 * D2R, b = 25 * D2R; for (let k = 0; k < 46; k++) { const m = (a + b) / 2; if (etat(m).M > 0) a = m; else b = m; } return etat((a + b) / 2);
+}
+const passage = (Q, y) => y >= Q.ht ? 1 : Math.pow(clamp((y - 0.05) / Q.ht, 0, 1), 1.5);
+/* chaîne de pesée : m masse posée sur le capteur (g) */
+const uJauge = (Q, m) => Q.S * Q.Ue * m / Q.Cn;                 /* mV */
+const uAmpli = (Q, m) => uJauge(Q, m) * Q.A / 1000;             /* V */
+const code = (Q, u) => clamp(Math.floor(u / 5 * 2 ** Q.nb), 0, 2 ** Q.nb - 1);
+const quantumG = Q => 5 / 2 ** Q.nb / (uAmpli(Q, 1));           /* g */
+/* filtres : RC du premier ordre, puis moyenne glissante sur W secondes */
+function filtreRC(x, dt, fc) { const a = dt / (dt + 1 / (2 * Math.PI * fc)); let y = x[0]; return x.map(v => (y += a * (v - y))); }
+function moyenne(x, dt, W) { const n = Math.max(1, Math.round(W / dt)); let s = 0; return x.map((v, k) => { s += v; if (k >= n) s -= x[k - n]; return s / Math.min(n, k + 1); }); }
+const gainMoy = (f, W) => { const x = Math.PI * f * W; return x < 1e-9 ? 1 : Math.abs(Math.sin(x) / x); };
+/* arrêt automatique du prélèvement ; c = { W1 fenêtre pendant l'agitation (s), sa : l'agitation s'arrête sa mL avant la fin (0 : jamais), W2 fenêtre ensuite, ant : anticipation (mL) } ; q débit (mL/min) ; o défauts du système réel */
+function prelevement(Q, c, q, Vc, o) {
+  o = o || {}; const dt = 0.05, al = alea(o.g || 5), pert = o.pert || 0.02, ck = o.ck || 1, tf = (PMIL - PBAS) * D2R / wVide(Q); let V = Vc - 60, t = 0, ag = true, tc = null, tag = null, p = o.p || 0; const x = [], T = [], VV = [], M = [];
+  const deb = [];
+  for (let k = 0; k < 1200; k++) { const m = V - (1200 - k) * dt * q / 60; deb.push(m); }
+  const brut = (v, on) => { const g = v * Q.rho * ck + (o.off || 0) + (on ? pert * v * Q.rho * Math.sin(2 * Math.PI * t / 6 + p) : 0) + 1.2 * al(); return g / Q.rho; };
+  deb.forEach((v, k) => { t = (k - 1200) * dt; x.push(brut(v, true)); }); t = 0;
+  let nag = 0;
+  while (t < 400) {
+    if (tc != null && t - tc > tf + 3) break;
+    let fr = 1; if (tc != null) { const f = PMIL * Math.max(0, 1 - (t - tc) / tf); fr = passage(Q, clampage(Q, f).y); }
+    V += q / 60 * dt * fr; x.push(brut(V, ag)); if (!ag) nag++;
+    const W = ag ? c.W1 : Math.max(dt, Math.min(c.W2, nag * dt)), n = Math.max(1, Math.round(W / dt)); let s = 0; for (let j = x.length - n; j < x.length; j++) s += x[j]; const mes = s / n;
+    if (ag && c.sa && mes >= Vc - c.sa) { ag = false; tag = t; nag = 0; }
+    if (tc == null && mes >= Vc - c.ant && (ag || nag * dt >= Math.min(1, c.W2))) tc = t;
+    if (tc != null && ag) { ag = false; nag = 0; }
+    T.push(t); VV.push(V); M.push(mes); t += dt;
+  }
+  return { t: T, V: VV, M, tc, tag, Vf: V, e: V - Vc };
+}
+/* rang d'une matrice (lignes) */
+function rang(M) { const m = M.map(l => l.slice()); let r = 0; for (let c = 0; c < m[0].length && r < m.length; c++) { let p = r; for (let i = r; i < m.length; i++) if (Math.abs(m[i][c]) > Math.abs(m[p][c])) p = i; if (Math.abs(m[p][c]) < 1e-9) continue; [m[r], m[p]] = [m[p], m[r]]; for (let i = r + 1; i < m.length; i++) { const f = m[i][c] / m[r][c]; for (let j = c; j < m[0].length; j++) m[i][j] -= f * m[r][j]; } r++; } return r; }
+/* torseurs élémentaires (Ω ; V en O) des degrés de liberté d'une liaison placée en Pt */
+const croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const rot = (Pt, u) => [...u, ...croix(Pt, u)], tra = u => [0, 0, 0, ...u];
+const LIAIS = { pivot: ['pivot', 1], pg: ['pivot glissant', 2], rot: ['rotule (sphérique)', 3], sc: ['sphère-cylindre', 4] };
+const ddl = (l, P) => { const x = [1, 0, 0], y = [0, 1, 0], z = [0, 0, 1]; return l === 'pivot' ? [rot(P, z)] : l === 'pg' ? [rot(P, z), tra(z)] : [rot(P, x), rot(P, y), rot(P, z), ...(l === 'sc' ? [tra(z)] : [])]; };
+/* une boucle de quatre liaisons : Nc, mobilité m et hyperstatisme h */
+function boucle(li) { const M = li.flat(), r = rang(M); return { Nc: M.length, m: M.length - r, h: 6 - r }; }
+const boucleAgit = (Q, l) => { const p = 50 * D2R, A = pointA(Q, p), t = theta(Q, p), B = [-Q.R * Math.cos(t), -Q.R * Math.sin(t)]; return boucle([ddl(l[0], [Q.ox, Q.oy, 0]), ddl(l[1], [...A, 0]), ddl(l[2], [...B, 0]), ddl(l[3], [0, 0, 0])]); };
+function alea(g) { let r = g * 7919 + 13; const f = () => { r = (r * 16807 + 11) % 2147483647; return r / 2147483647 - 0.5; }; for (let k = 0; k < 6; k++) f(); return f; }
+/*LOGIC-END*/
+/* ---------- aides d'interface ---------- */
+const fm = (v, d) => (v == null || !isFinite(v)) ? '—' : v.toFixed(d == null ? 1 : d).replace(/^-(?=[0.]+$)/, '').replace('.', ',');
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function setMsg(sel, text, kind) { const m = $(sel); if (!m) return; m.textContent = text; m.className = 'verdict' + (kind ? ' ' + kind : ''); }
+function sld(label, min, max, step, val, fmt, cb) {
+  const out = h('b', { class: 'mono' }, fmt(val));
+  const inp = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label });
+  inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); cb(v); });
+  return h('label', { class: 'fld' }, h('span', null, label + ' : ', out), inp);
+}
+function chk(label, val, cb) { const i = h('input', { type: 'checkbox', checked: !!val }); i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'fld', style: 'flex-direction:row;align-items:center;gap:6px' }, i, h('span', null, label)); }
+let raf = {}; function later(key, fn) { cancelAnimationFrame(raf[key]); raf[key] = requestAnimationFrame(fn); }
+const P = Object.assign({}, Q0);
+
+/* ---------- tracés SVG ---------- */
+function niceTicks(a, b, n) {
+  const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, s = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, t = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) t.push(+v.toFixed(10));
+  return t;
+}
+let plotId = 0;
+/* o : {title, series:[{x,y,c,l,dash,w}], xr, yr, xl, yl, logx, hl:[{y,l}], h} */
+function plot(o) {
+  const W = 720, H = o.h || 230, m = { l: 48, r: 12, t: 8, b: 34 }, id = 'pc' + (++plotId);
+  let xr = o.xr, yr = o.yr;
+  if (!xr) { let a = Infinity, b = -Infinity; o.series.forEach(s => { a = Math.min(a, s.x[0]); b = Math.max(b, s.x[s.x.length - 1]); }); xr = [a, b]; }
+  if (!yr) { let a = Infinity, b = -Infinity; o.series.forEach(s => s.y.forEach(v => { if (isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } })); const p = (b - a) * 0.08 || 1; yr = [a - p, b + p]; }
+  const lx = a => o.logx ? Math.log10(a) : a;
+  const sx = v => m.l + (lx(v) - lx(xr[0])) / (lx(xr[1]) - lx(xr[0])) * (W - m.l - m.r);
+  const sy = v => H - m.b - (v - yr[0]) / (yr[1] - yr[0]) * (H - m.t - m.b);
+  const xt = o.logx ? (() => { const t = []; for (let e = Math.ceil(Math.log10(xr[0])); e <= Math.floor(Math.log10(xr[1])); e++) t.push(Math.pow(10, e)); return t; })() : niceTicks(xr[0], xr[1], 6);
+  const yt = niceTicks(yr[0], yr[1], 5);
+  let g = '';
+  yt.forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:var(--grid)" stroke-width="1"/><text x="${m.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  xt.forEach(v => { g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--grid)" stroke-width="1"/><text x="${sx(v)}" y="${H - m.b + 15}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" style="fill:var(--muted)">${String(v).replace('.', ',')}</text>`; });
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--line)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--line)"/>`;
+  if (o.xl) g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11.5" style="fill:var(--muted)">${o.xl}</text>`;
+  if (o.yl) g += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11.5" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" style="fill:var(--muted)">${o.yl}</text>`;
+  (o.hl || []).forEach(l => { if (l.y >= yr[0] && l.y <= yr[1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(l.y)}" y2="${sy(l.y)}" style="stroke:var(--bad)" stroke-dasharray="2 4" stroke-width="1.2"/><text x="${W - m.r - 3}" y="${sy(l.y) - 4}" text-anchor="end" font-size="11" style="fill:var(--bad)">${l.l}</text>`; });
+  let paths = '';
+  o.series.forEach(s => {
+    const n = s.x.length, st = Math.max(1, Math.floor(n / 700)); let d = '';
+    for (let k = 0; k < n; k += st) { const yv = clamp(s.y[k], yr[0] - (yr[1] - yr[0]), yr[1] + (yr[1] - yr[0])); d += (d ? 'L' : 'M') + sx(s.x[k]).toFixed(1) + ' ' + sy(yv).toFixed(1); }
+    if (s.pts) { s.x.forEach((v, k) => { paths += `<circle cx="${sx(v).toFixed(1)}" cy="${sy(s.y[k]).toFixed(1)}" r="4" style="fill:${s.c}"/>`; }); return; }
+    paths += `<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  });
+  const wrap = h('div', { class: 'pbox' });
+  if (o.title) wrap.append(h('p', { class: 'pt' }, o.title));
+  wrap.append(h('div', { class: 'leg', html: o.series.filter(s => s.l).map(s => `<span><i class="${s.dash ? 'd' : ''}" style="border-color:${s.c}"></i>${s.l}</span>`).join('') }));
+  const holder = h('div'); holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title || 'Tracé'}"><defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g><line class="cur" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--fg)" stroke-width="1" opacity="0"/></svg>`;
+  const svg = holder.firstChild, cur = svg.querySelector('.cur'), ro = h('div', { class: 'ro' }, 'Survolez le tracé pour lire les valeurs.');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    if (px < m.l || px > W - m.r) return;
+    const f = (px - m.l) / (W - m.l - m.r); const xv = o.logx ? Math.pow(10, lx(xr[0]) + f * (lx(xr[1]) - lx(xr[0]))) : xr[0] + f * (xr[1] - xr[0]);
+    cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('opacity', '.5');
+    const parts = [(o.xn || 't') + ' = ' + fm(xv, o.logx ? 2 : 3)];
+    o.series.forEach(s => { if (!s.l) return; let lo = 0, hi = s.x.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.x[mid] < xv) lo = mid; else hi = mid; } const k = Math.abs(s.x[lo] - xv) < Math.abs(s.x[hi] - xv) ? lo : hi; parts.push(s.l.replace(/ \(.*\)/, '') + ' = ' + fm(s.y[k], 2)); });
+    ro.textContent = parts.join(' · ');
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', () => cur.setAttribute('opacity', '0'));
+  wrap.append(holder.firstChild, ro); return wrap;
+}
+
+function blk(x, y, w, hh, t, kind) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="7" style="fill:var(--panel2);stroke:${col}" stroke-width="2"/>` + t.split('|').map((l, i, a) => `<text x="${x + w / 2}" y="${y + hh / 2 + 4 + (i - (a.length - 1) / 2) * 14}" text-anchor="middle" font-size="12" style="fill:var(--fg)">${l}</text>`).join('');
+}
+function arrow(x1, y1, x2, y2, kind, lab) {
+  const col = kind === 'e' ? 'var(--energy)' : 'var(--info)';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col}" stroke-width="2"/><path d="M${x2} ${y2} l${x2 > x1 ? -7 : x2 < x1 ? 7 : -4} ${y2 > y1 ? -7 : y2 < y1 ? 7 : -4} m0 0" fill="none"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="3" style="fill:${col}"/>` + (lab ? (x1 === x2 ? `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" font-size="11" style="fill:var(--muted)">${lab}</text>` : `<text x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${lab}</text>`) : '');
+}
+function csvBtn(get, lab) { return h('button', { class: 'btn', type: 'button', onclick: () => { const csv = get(), ok = () => toast('Mesures copiées : collez-les dans un fichier .csv'), non = () => openDlg('Mesures à copier', h('pre', { class: 'code' }, csv)); try { navigator.clipboard.writeText(csv).then(ok, non); } catch (e) { non(); } } }, lab || 'Copier les mesures (CSV)'); }
+const lignes = (t, ...c) => t + '\n' + c[0].map((_, k) => c.map(x => +x[k].toFixed(5)).join(';')).join('\n');
+const tableau = (tt, li) => h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, tt.map(x => h('th', null, x)))), h('tbody', null, li.map(l => h('tr', null, l.map((c, i) => h('td', i ? { class: 'm' } : null, c)))))));
+const verdictTag = ok => h('span', { class: 'tag ' + (ok ? 'doc' : 'cal') }, ok ? 'respecté' : 'non respecté');
+const choix = (label, opts, val, cb) => h('label', { class: 'fld' }, h('span', null, label), h('select', { onchange: e => cb(e.target.value) }, opts.map(o => h('option', { value: o[0], selected: String(o[0]) === String(val) }, o[1]))));
+const PARAMS = [
+  ['Système', 'automate autonome de prélèvement sanguin Hemopharm, adapté pour l’enseignement par Didastel', 'doc', 'dossier technique Didastel'],
+  ['Motoréducteurs', 'deux moteurs à courant continu identiques, réduction 500:1, sortie de 9 à 10 tr/min', 'doc', 'dossier technique Didastel'],
+  ['Alimentation des moteurs', '8 V, moteurs de 2,5 W', 'doc', 'revue Technologie nº 176'],
+  ['Agitation', 'mécanisme à quatre barres, 10 oscillations par minute', 'doc', 'dossier technique Didastel'],
+  ['Masse du plateau, poche vide', '620 g ; 28 g', 'doc', 'TP du lycée Jules-Ferry de Versailles'],
+  ['Capteur de pesée', 'pont de quatre jauges, 4 kg, 2,2 mV/V, alimenté en 8 V ; gain 735', 'doc', 'dossier technique et revue Technologie ; la version V2 indique 2 mV/V'],
+  ['Conversion', '10 bits sur 0 à 5 V', 'doc', 'dossier technique ; 16 bits sur la version V2'],
+  ['Précision du volume', '4 mL à l’arrêt, 2 % pendant l’agitation', 'doc', 'dossier technique Didastel'],
+  ['Lissage', 'moyenne glissante sur 30 s', 'doc', 'dossier technique Didastel'],
+  ['Arrêt de l’agitation', '20 mL avant la fin', 'doc', 'diagrammes SysML, CPGE Grasshopper'],
+  ['Alarmes de débit', 'moins de 30 mL/min, plus de 150 mL/min', 'doc', 'dossier technique Didastel'],
+  ['Ressort de clampage', 'L₀ = 68 mm ; k = 1,06 N/mm', 'doc', 'sujet 10C, épreuve pratique de SI 2026'],
+  ['Effort de clampage', '15 N ± 5 N', 'doc', 'même sujet ; le dossier Didastel annonce environ 1 kg, soit 10 N'],
+  ['Inclinaison du plateau', '± 15,5°', 'cat', 'calculée avec les longueurs estimées'],
+  ['Longueurs du quatre barres', 'OA = 12 ; AB = 60 ; BC = 45 mm ; O à 45 mm à gauche et 60 mm sous C', 'cal', 'non publiées : à mesurer sur le système'],
+  ['Longueurs du clampage', 'palonnier AC = AD = 30 ; disque 12 ; maillon 22 mm', 'cal', 'architecture tirée d’un TP de PCSI, cotes non publiées'],
+  ['Constantes du moteur', 'R = 10 Ω ; K = 0,0148 V·s/rad ; frottement 0,2 mN·m', 'cal', 'choisies pour retrouver 10 tr/min sous 8 V'],
+  ['Rendement du réducteur', '0,6', 'cal', 'ordre de grandeur pour plusieurs étages d’engrenages'],
+  ['Tubulure', 'élastique, fermée après 2,4 mm d’écrasement sous environ 6 N', 'cal', 'à mesurer'],
+  ['Effet de l’agitation sur la pesée', 'oscillation de ± 2 % du volume', 'cal', 'déduit de la précision annoncée ; forme sinusoïdale supposée']
+];
+const EDIT = [
+  ['Manivelle OA (mm)', () => P.r, v => { P.r = clamp(v, 3, 25); }], ['Bielle AB (mm)', () => P.L, v => { P.L = clamp(v, 45, 90); }], ['Bras BC (mm)', () => P.R, v => { P.R = clamp(v, 30, 70); }], ['Hauteur du plateau (mm)', () => P.hp, v => { P.hp = v; }], ['Masse du plateau (kg)', () => P.mp, v => { P.mp = v; }],
+  ['Résistance R (Ω)', () => P.Rm, v => { P.Rm = v; }], ['Constante K (V·s/rad)', () => P.K, v => { P.K = v; }], ['Rendement du réducteur', () => P.eta, v => { P.eta = clamp(v, 0.1, 1); }], ['Raideur du ressort (N/mm)', () => P.k, v => { P.k = v; }], ['Longueur libre du ressort (mm)', () => P.L0, v => { P.L0 = clamp(v, 60, 76); }], ['Sensibilité du capteur (mV/V)', () => P.S, v => { P.S = v; }], ['Gain d’amplification', () => P.A, v => { P.A = v; }]
+];
+/* ---------- vues 2D ---------- */
+const COL = { bat: '#7b8794', man: '#2f6fd0', big: '#1597ad', par: '#c98a00', eff: '#2e9d57', con: '#d2372c', res: '#8a5bd0' };
+const TXT = (x, y, t, col, an, fs) => `<text x="${x}" y="${y}" font-size="${fs || 12}" text-anchor="${an || 'start'}" style="fill:${col || 'var(--muted)'}">${t}</text>`;
+const FIL = (d, c, w, x) => `<path d="${d}" fill="none" style="stroke:${c || 'var(--fg)'}" stroke-width="${w || 2}" stroke-linejoin="round" ${x || ''}/>`;
+const RECT = (x, y, w, hh, c, f) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" style="fill:${f || 'var(--bg)'};stroke:${c}" stroke-width="2.4"/>`;
+const ROND = (p, r, c) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" style="fill:var(--bg);stroke:${c}" stroke-width="2.4"/>`;
+const hach = (x, y, n) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x + k * 7} ${y} l-5 6 `; return FIL(d, null, 1.1); };
+const hachV = (x, y, n) => { let d = ''; for (let k = 0; k < n; k++) d += `M${x} ${y + k * 7} l-6 5 `; return FIL(d, null, 1.1); };
+/* segment de p à q, raccourci de k1 et k2 pour s'arrêter au bord des cercles des pivots vus en bout */
+const seg = (p, q, k1, k2, c, w) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L; return FIL(`M${(p[0] + ux * k1).toFixed(1)} ${(p[1] + uy * k1).toFixed(1)} L${(q[0] - ux * k2).toFixed(1)} ${(q[1] - uy * k2).toFixed(1)}`, c, w || 2.8); };
+const pt = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+const FLE = (x, y, l, c, t) => `<path d="M${x} ${y - l} V${y - 7}" fill="none" stroke="${c}" stroke-width="2.6"/><path d="M${x - 5} ${y - 8} h10 l-5 8 z" fill="${c}"/>` + (t ? TXT(x + 8, y - l + 9, t, c, 'start', 13) : '');
+/* pivot vu en bout, porté par le bâti : le socle est sous le pivot (s = 1) ou au-dessus (s = -1) */
+const socle = (p, s, l) => FIL(`M${p[0]} ${p[1] + 6.5 * s} v${l * s} m-18 0 h36`, COL.bat, 2.6) + hach(p[0] - 12, s > 0 ? p[1] + 6.5 + l + 1.5 : p[1] - 6.5 - l - 7.5, 5);
+/* agitation : C en (cx, cy), échelle e, p angle de la manivelle ; ch = { F, d } effort dessiné */
+function schemaAgit(cx, cy, e, p, nom, ch) {
+  const S = q => [cx + q[0] * e, cy - q[1] * e], t = theta(P, p), O = S([P.ox, P.oy]), A = S(pointA(P, p)), Bm = [-P.R * Math.cos(t), -P.R * Math.sin(t)], B = S(Bm), C = [cx, cy], r = 6.5, loc = (x, y) => S([x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)]), H = loc(0, P.hp), G = loc(-95, P.hp), D = loc(115, P.hp);
+  return `<circle cx="${O[0]}" cy="${O[1]}" r="${P.r * e}" fill="none" style="stroke:var(--grid)" stroke-dasharray="4 4"/>` + socle(O, 1, 16) + socle(C, 1, 26) + FIL(`M${pt(G)} L${pt(D)} M${pt(H)} L${pt(loc(0, 6.5 / e))}`, COL.eff, 3.2) + seg(C, B, r, r, COL.eff, 3.2) + seg(O, A, r, r, COL.man, 3.2) + seg(A, B, r, r, COL.big, 3.2) + ROND(O, r, COL.bat) + ROND(A, r, COL.man) + ROND(B, r, COL.big) + ROND(C, r, COL.bat) +
+    (ch && ch.F ? (() => { const q = loc(ch.d, P.hp); return FLE(q[0], q[1] - 2, 20 + 3 * ch.F, COL.con, 'F'); })() : '') +
+    (nom ? TXT(O[0] - 11, O[1] + 18, 'O', 'var(--fg)', 'end', 12.5) + TXT(A[0] + (A[0] - O[0]) / (P.r * e) * 16, A[1] + (A[1] - O[1]) / (P.r * e) * 16 + 4, 'A', 'var(--fg)', 'middle', 12.5) + TXT(B[0] - 11, B[1] + 4, 'B', 'var(--fg)', 'end', 12.5) + TXT(C[0] + 11, C[1] + 15, 'C', 'var(--fg)', 'start', 12.5) + TXT(C[0] + 24, C[1] + 34, '0', COL.bat, 'start', 14) + (() => { let nx = -(A[1] - O[1]) / (P.r * e), ny = (A[0] - O[0]) / (P.r * e); if (nx > 0.3 || (Math.abs(nx) <= 0.3 && ny > 0)) { nx = -nx; ny = -ny; } return TXT((O[0] + A[0]) / 2 + nx * 15, (O[1] + A[1]) / 2 + ny * 15 + 5, '1', COL.man, 'middle', 14); })() + TXT((A[0] + B[0]) / 2 - 9, (A[1] + B[1]) / 2 + 4, '2', COL.big, 'end', 14) + TXT(D[0] + 6, D[1] + 5, '3', COL.eff, 'start', 14) : '');
+}
+/* clampage : A en (ax, ay) ; c = résultat de clampage() ; la tige 7 traverse la glissière, dont le corps est relié au bâti par un bras décalé */
+function schemaClamp(ax, ay, e, c, nom, hob) {
+  const S = q => [ax + q[0] * e, ay - q[1] * e], A = [ax, ay], B = S(c.B), C = S(c.C), D = S(c.D), E = S(c.E), O = S([P.ex, P.ey]), r = 6.5, xt = B[0], yG = ay - 46 * e, wB = 9, hB = 13, yb = ay - 66 * e, yT = yb - (hob ? c.y * e : Math.max(1.4, c.y + 1.6) * e), xl = xt - 30 * e;
+  const n = 9, dx = E[0] - D[0], dy = E[1] - D[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, a0 = 14, a1 = l - 14; let z = `M${pt([D[0] + ux * r, D[1] + uy * r])} L${pt([D[0] + ux * a0, D[1] + uy * a0])}`; for (let k = 0; k < 2 * n; k++) { const s = a0 + (a1 - a0) * (k + 0.5) / (2 * n), q = k % 2 ? 7 : -7; z += ` L${pt([D[0] + ux * s - uy * q, D[1] + uy * s + ux * q])}`; } z += ` L${pt([D[0] + ux * a1, D[1] + uy * a1])} L${pt([E[0] - ux * r, E[1] - uy * r])}`;
+  const tube = hob ? `<rect x="${xl - 9}" y="${yb - hob * e}" width="18" height="${hob * e}" rx="3" style="fill:#e8b79a;stroke:#a86a45"/>` : `<ellipse cx="${xl}" cy="${yb - clamp((c.y + 1.6) * e, 3, 4 * e) / 2}" rx="${2 * e + (4 - clamp(c.y + 1.6, 1.2, 4)) * e * 0.45}" ry="${clamp((c.y + 1.6) * e, 3, 4 * e) / 2}" style="fill:${c.y > 0.1 ? '#e39a94' : '#f3d9d6'};stroke:${COL.con}" stroke-width="1.6"/>`;
+  return socle(A, -1, 12) + socle(O, 1, 14) + `<circle cx="${O[0]}" cy="${O[1]}" r="${P.rd * e + 8}" style="fill:${COL.man};stroke:${COL.man}" fill-opacity=".12" stroke-width="2"/>` + seg(O, E, r, r, COL.man, 3) +
+    `<path d="M${pt(A)} L${pt(C)} L${pt(D)} Z" style="fill:${COL.par};stroke:${COL.par}" fill-opacity=".16" stroke-width="2.8" stroke-linejoin="round"/>` + FIL(z, COL.res, 2) + seg(C, B, r, r, COL.big, 3) +
+    FIL(`M${xt - wB} ${yG} h-16 M${xt - wB - 16} ${yG - 12} v24`, COL.bat, 2.6) + hachV(xt - wB - 18, yG - 9, 4) + RECT(xt - wB, yG - hB, 2 * wB, 2 * hB, COL.bat) + FIL(`M${xt} ${B[1] - r} V${yT} H${xl - 13} m0 0 M${xl - 13} ${yT - 1} h26`, COL.eff, 3) +
+    FIL(`M${xl - 22} ${yb} h44`, COL.bat, 2.8) + hach(xl - 14, yb + 2, 6) + tube + ROND(A, r, COL.bat) + ROND(C, r, COL.par) + ROND(D, r, COL.par) + ROND(B, r, COL.big) + ROND(E, r, COL.man) + ROND(O, r, COL.bat) +
+    (nom ? TXT(A[0] + 12, A[1] + 5, 'A', 'var(--fg)', 'start', 12.5) + TXT(C[0] - 11, C[1] + 5, 'C', 'var(--fg)', 'end', 12.5) + TXT(D[0] - 2, D[1] + 22, 'D', 'var(--fg)', 'middle', 12.5) + TXT(B[0] + 11, B[1] + 4, 'B', 'var(--fg)', 'start', 12.5) + TXT(E[0] + 2, E[1] - 12, 'E', 'var(--fg)', 'middle', 12.5) + TXT(O[0] + P.rd * e + 13, O[1] + 14, '4', COL.man, 'start', 14) + TXT((D[0] + E[0]) / 2, (D[1] + E[1]) / 2 - 14, 'ressort', COL.res, 'middle', 12.5) + TXT((A[0] + C[0] + D[0]) / 3 + 1, (A[1] + C[1] + D[1]) / 3 + 5, '5', COL.par, 'middle', 14) + TXT((B[0] + C[0]) / 2 + 9, (B[1] + C[1]) / 2 + 5, '6', COL.big, 'start', 14) + TXT(xt + 8, yT + 12, '7', COL.eff, 'start', 14) + TXT(A[0] + 24, A[1] - 26, '0', COL.bat, 'start', 14) : '');
+}
+/* ================= Atelier 1 : le système ================= */
+const S1 = { mode: 'cycle', Vc: 450, q: 60, clamp: PMIL, agit: true };
+const V1 = { t: 0, phi: 5 * D2R, pc: PHAUT, V: 0, et: 'pose', te: 0, h: [] };
+const ETATS = { pose: 'pose de la tubulure', prel: 'prélèvement et agitation', fin: 'agitation arrêtée, fin du remplissage', clamp: 'clampage', ok: 'prélèvement terminé', agit: 'agitation seule', cl: 'aller-retour du clamp', main: 'commande manuelle' };
+function pret1() { Object.assign(V1, { t: 0, te: 0, h: [], V: S1.mode === 'cycle' ? 0 : S1.mode === 'cl' ? 200 : 250, pc: S1.mode === 'agit' ? PMIL : S1.mode === 'main' ? S1.clamp : PHAUT, et: { cycle: 'pose', agit: 'agit', cl: 'cl', main: 'main' }[S1.mode] }); }
+const horiz = () => Math.abs(theta(P, V1.phi)) < 0.8 * D2R;
+function step1(dt) {
+  let n = Math.max(1, Math.ceil(dt / 0.05)); const h1 = dt / n, w = wVide(P) / D2R;
+  while (n--) {
+    V1.t += h1; V1.te += h1; let ag = false, but = V1.pc; const va = e => { V1.et = e; V1.te = 0; };
+    if (V1.et === 'pose') { but = V1.te < 2 ? PHAUT : PMIL; if (V1.te > 2 && V1.pc <= PMIL + 0.5) va('prel'); }
+    else if (V1.et === 'prel') { ag = V1.V > 5; if (V1.V >= S1.Vc - 20) va('fin'); }
+    else if (V1.et === 'fin') { ag = !horiz(); if (V1.V >= S1.Vc - 1.5) va('clamp'); }
+    else if (V1.et === 'clamp') { but = PBAS; ag = !horiz(); if (V1.pc <= 0.5) va('ok'); }
+    else if (V1.et === 'ok') { if (V1.te > 25) { V1.V = 0; V1.t = 0; V1.h = []; V1.pc = PHAUT; va('pose'); } }
+    else if (V1.et === 'agit') ag = true;
+    else if (V1.et === 'cl') but = [PHAUT, PMIL, PBAS, PMIL][Math.floor(V1.te / 5) % 4];
+    else { but = S1.clamp; ag = S1.agit || !horiz(); }
+    V1.pc += clamp(but - V1.pc, -w * h1, w * h1);
+    if (ag) V1.phi = modulo(V1.phi + moteur(P, coupleM(P, V1.phi, { F: poidsPoche(P, V1.V), d: 10 }, 1)).w * h1, 2 * Math.PI);
+    const c = clampage(P, V1.pc), coule = S1.mode === 'cycle' ? ['prel', 'fin', 'clamp', 'ok'].includes(V1.et) : S1.mode === 'main'; if (coule) V1.V = Math.min(550, V1.V + S1.q / 60 * passage(P, c.y) * h1);
+  }
+  const l = V1.h; if (!l.length || V1.t - l[l.length - 1][0] > 0.2) { l.push([V1.t, V1.V]); if (l.length > 6000) l.shift(); }
+}
+/* ================= Maquette 3D (three.js) : moteur commun aux jumeaux ================= */
+/* m : { aria, cible, yaw, pitch, dist, vitesses, step(dt), hud(), sync(), build(T, k) -> { update(dt), labels } }
+   reprise recale le temps sur la position choisie au curseur ; step fait avancer le modèle (dt déjà multiplié par le ralenti) ; update place les pièces ; sync recopie l'état dans le schéma 2D. */
+function maquette3D(m) {
+  const T = window.THREE, box = h('div', { class: 'fig3', role: 'img', tabindex: '0', 'aria-label': m.aria });
+  const hud = h('div', { class: 'hud3' });
+  let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* non géré */ }
+  const st = { play: !calm, speed: m.vitesse == null ? 1 : m.vitesse, labels: !isSmall(), on: false };
+  const orb = {}, home = () => Object.assign(orb, { yaw: m.yaw, pitch: m.pitch, dist: m.dist * (isSmall() ? 1.25 : 1) }); home();
+  const zoom = f => { orb.dist = clamp(orb.dist * f, m.dist * 0.4, m.dist * 2.2); };
+  const bPlay = h('button', { class: 'btn pri', type: 'button', onclick: () => api.setPlay(!st.play) });
+  const sel = h('select', { style: 'width:auto', 'aria-label': 'Vitesse de l’animation', onchange: e => { st.speed = +e.target.value; } }, m.vitesses.map(v => h('option', { value: v[0], selected: v[0] === st.speed }, v[1])));
+  const bLab = h('button', { class: 'btn', type: 'button', onclick: () => { st.labels = !st.labels; labs(); } }, 'Légendes');
+  const bar = h('div', { class: 'opts' }, bPlay, sel, bLab, h('button', { class: 'btn', type: 'button', onclick: () => { home(); if (api.viser) api.viser(m.cible); } }, 'Vue initiale'));
+  let view = null, vu = true, tags = [], draw = () => {};
+  const labs = () => { bLab.setAttribute('aria-pressed', st.labels ? 'true' : 'false'); tags.forEach(t => { t.el.hidden = !st.labels; }); };
+  const api = {
+    el: box, bar, st,
+    setPlay(v) { if (v && !st.play && m.reprise) m.reprise(); st.play = v; bPlay.textContent = v ? 'Pause' : 'Lecture'; bPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  };
+  if (T) try {
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); box.append(ren.domElement);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, 0.05, 200), tgt = new T.Vector3(...m.cible);
+    scene.add(new T.HemisphereLight(0xffffff, 0x778899, 0.85));
+    [[4, 7, 6, 0.75], [-6, 3, -4, 0.3]].forEach(l => { const d = new T.DirectionalLight(0xffffff, l[3]); d.position.set(l[0], l[1], l[2]); scene.add(d); });
+    const V = (x, y, z) => new T.Vector3(x, y, z || 0), UP = V(0, 1, 0);
+    const k = {
+      scene, V,
+      mat: (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.25, roughness: 0.55 }, o)),
+      verre: (c, a) => new T.MeshStandardMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }),
+      add: (o, p, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); (p || scene).add(o); return o; },
+      box: (a, b, c, mt) => new T.Mesh(new T.BoxGeometry(a, b, c), mt),
+      /* cylindre d'axe x, y ou z, centré ; ouvert = tube sans fonds */
+      cyl: (r, l, ax, mt, ouvert, r2) => { const g = new T.CylinderGeometry(r2 == null ? r : r2, r, l, 40, 1, !!ouvert); if (ax === 'x') g.rotateZ(-Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return new T.Mesh(g, mt); },
+      sph: (r, mt) => new T.Mesh(new T.SphereGeometry(r, 28, 18), mt),
+      group: p => { const g = new T.Group(); (p || scene).add(g); return g; },
+      /* barre cylindrique entre deux points */
+      barre: (a, b, r, mt, r2) => { const me = new T.Mesh(new T.CylinderGeometry(r2 == null ? r : r2, r, a.distanceTo(b), 24), mt); me.position.copy(a).add(b).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); return me; },
+      /* filet hélicoïdal à droite, d'axe x, de 0 à l */
+      filet: (r, l, pas, ep, mt, dep) => { const n = Math.ceil(l / pas * 14), p = []; for (let i = 0; i <= n; i++) { const x = i / n * l, a = x / pas * 2 * Math.PI + (dep || 0); p.push(V(x, r * Math.cos(a), r * Math.sin(a))); } return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), n, ep, 5, false), mt); },
+      plaque: (pts, ep, mt) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))), g = new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: false }); g.translate(0, 0, -ep / 2); return new T.Mesh(g, mt); },
+      /* flèche verticale dont on règle la longueur (signée) */
+      fleche: (c, r) => { const g = new T.Group(), mt = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }), t = new T.Mesh(new T.CylinderGeometry(r, r, 1, 16), mt), p = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6, 20), mt); g.add(t, p); g.regle = L => { g.visible = Math.abs(L) > 0.02; const a = Math.max(Math.abs(L), 0.02); g.rotation.z = L < 0 ? Math.PI : 0; t.scale.y = a; t.position.y = a / 2; p.position.y = a + r * 3; }; return g; },
+      sol: (y, t) => { const g = new T.GridHelper(t || 14, 28, 0x9aa4ae, 0x9aa4ae); g.material.transparent = true; g.material.opacity = 0.28; g.position.y = y; scene.add(g); }
+    };
+    api.viser = (c, o) => { tgt.set(...c); if (o) Object.assign(orb, o); };
+    view = m.build(T, k);
+    tags = view.labels.map(l => ({ el: box.appendChild(h('span', { class: 'lab3' }, l[0])), o: l[1] }));
+    const size = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box);
+    const v = V(0, 0, 0);
+    draw = dt => {
+      view.update(dt); if (!vu) return;                      /* hors de l'écran : on calcule sans dessiner */
+      const c = Math.cos(orb.pitch); cam.position.set(tgt.x + orb.dist * c * Math.sin(orb.yaw), tgt.y + orb.dist * Math.sin(orb.pitch), tgt.z + orb.dist * c * Math.cos(orb.yaw)); cam.lookAt(tgt);
+      ren.render(scene, cam);
+      if (st.labels) { const w = box.clientWidth, hh = box.clientHeight; tags.forEach(t => { if (t.o.isObject3D) t.o.getWorldPosition(v); else v.copy(t.o); t.el.style.visibility = t.o.visible === false ? 'hidden' : ''; v.project(cam); t.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+    };
+    const pts = new Map(); let ecart = 0;
+    box.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); box.style.cursor = 'grabbing'; });
+    box.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { orb.yaw -= (e.clientX - p[0]) * 0.008; orb.pitch = clamp(orb.pitch + (e.clientY - p[1]) * 0.008, -0.3, 1.5); }
+      else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom(ecart / d); ecart = d; }
+    });
+    const fin = e => { pts.delete(e.pointerId); ecart = 0; box.style.cursor = ''; };
+    box.addEventListener('pointerup', fin); box.addEventListener('pointercancel', fin);
+    /* la molette ne zoome qu'après un clic dans la maquette, pour ne pas bloquer le défilement de la page */
+    box.addEventListener('wheel', e => { if (document.activeElement !== box && !e.ctrlKey) return; e.preventDefault(); zoom(1 + e.deltaY * 0.001); }, { passive: false });
+    box.addEventListener('keydown', e => {
+      const a = { ArrowLeft: () => { orb.yaw -= 0.12; }, ArrowRight: () => { orb.yaw += 0.12; }, ArrowUp: () => { orb.pitch = Math.min(1.5, orb.pitch + 0.1); }, ArrowDown: () => { orb.pitch = Math.max(-0.3, orb.pitch - 0.1); }, '+': () => zoom(0.88), '-': () => zoom(1.14) }[e.key];
+      if (a && e.target === box) { e.preventDefault(); a(); }
+    });
+    box.append(h('div', { class: 'zoom3' }, h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom avant', onclick: () => zoom(0.85) }, '+'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Zoom arrière', onclick: () => zoom(1.18) }, '−')),
+      h('span', { class: 'hint3' }, isSmall() ? 'Glissez pour tourner autour.' : 'Glissez pour tourner autour ; cliquez puis molette pour zoomer.'));
+  } catch (e) { view = null; box.innerHTML = ''; }
+  if (!view) box.append(h('p', { class: 'no3' }, 'La vue 3D n’a pas pu se charger (connexion absente ou WebGL désactivé). Le schéma ci-dessous reste animé.'));
+  else box.append(hud);
+  let last = 0, tSync = 0;
+  if (window.IntersectionObserver) new IntersectionObserver(es => { vu = es[es.length - 1].isIntersecting; }).observe(box);
+  const loop = tm => {
+    if (!box.isConnected) { st.on = false; return; }       /* atelier quitté : la boucle s'arrête */
+    const dt = Math.min(0.05, Math.max(0, (tm - last) / 1000)) * st.speed; last = tm;
+    if (st.play) { m.step(dt); if (tm - tSync > 60) { tSync = tm; m.sync(); } }
+    if (view) { draw(st.play ? dt : 0); if (vu) hud.textContent = m.hud(); }
+    requestAnimationFrame(loop);
+  };
+  /* à appeler à chaque affichage de l'atelier : la scène est construite une seule fois puis réutilisée */
+  api.start = () => { api.setPlay(st.play); labs(); if (!st.on) { st.on = true; last = performance.now(); requestAnimationFrame(loop); } };
+  return api;
+}
+/* recopie une valeur dans un curseur créé par sld() */
+function setSld(l, v, txt) { $('input', l).value = v; $('b', l).textContent = txt; }
+/* ---------- maquette 3D (1 unité = 40 mm) : agitation et pesée à gauche, clampage à droite ---------- */
+const A3 = { ouvert: true, vue: 'tout' }; let vue3 = null;
+const VUES = { tout: { c: [1.5, -0.9, 0], yaw: 0.35, pitch: 0.3, dist: 15 }, agi: { c: [-0.2, -0.9, 0], yaw: 0.02, pitch: 0.06, dist: 9.5 }, cla: { c: [5.2, -0.2, 0], yaw: 0.05, pitch: 0.08, dist: 7.5 }, pes: { c: [0.5, -2.75, 0], yaw: 0.45, pitch: 0.2, dist: 7.5 }, des: { c: [1.5, 0, 0], yaw: 0.02, pitch: 1.2, dist: 15 } };
+const spec3 = {
+  aria: 'Maquette 3D animée de l’Hemomixeur : à gauche, un mécanisme à quatre barres incline le plateau qui porte la poche ; à droite, un disque, un ressort et un palonnier actionnent la tige qui pince la tubulure', cible: VUES.tout.c, yaw: VUES.tout.yaw, pitch: VUES.tout.pitch, dist: VUES.tout.dist,
+  vitesse: 1, vitesses: [[1, 'Temps réel'], [0.3, 'Ralenti ×0,3'], [5, 'Accéléré ×5'], [20, 'Accéléré ×20']],
+  step: step1,
+  hud: () => { const c = clampage(P, V1.pc), f = (v, d) => fm(v, d).padStart(6); return 'temps       ' + f(V1.t, 0) + ' s\nvolume      ' + f(V1.V, 0) + ' mL\ninclinaison ' + f(theta(P, V1.phi) / D2R, 1) + ' °\nclampage    ' + f(c.F, 1) + ' N'; },
+  sync: () => spec3.sync2(),
+  build(T, k) {
+    const { V, mat, add, box, cyl, group } = k, U = 1 / 40, O = (p, x, y, z) => add(new T.Object3D(), p, x, y, z);
+    const acier = mat(0xcfd4d9, { metalness: 0.45, roughness: 0.3 }), noir = mat(0x24282d), gris = mat(0x7b8794), clair = mat(0xe6eaee), cM = mat(COL.man), cB = mat(COL.big), cP = mat(COL.par), cE = mat(COL.eff), rouge = mat(0xb3202a), alu = mat(0xb9c2ca, { metalness: 0.5, roughness: 0.35 });
+    const xA = 5.3, yA = -0.75, y0 = -3.55, yT = yA + 66 * U - 0.0, zc = 0;
+    /* boîtier : fond, arrière, dessus, avant transparent */
+    add(box(11.4, 0.16, 4.4, gris), null, 2, y0, 0); add(box(11.4, 3.25, 0.1, gris), null, 2, y0 + 1.65, -2.15); const cap = mat(0xd8dee4, { transparent: true });
+    add(box(11.4, 3.25, 0.06, cap), null, 2, y0 + 1.65, 2.17); [-3.7, 7.7].forEach(x => add(box(0.06, 3.25, 4.3, cap), null, x, y0 + 1.65, 0)); [[-3.6, 2.05], [7.6, 2.05], [-3.6, -2.05], [7.6, -2.05]].forEach(q => add(cyl(0.12, 0.2, 'y', noir), null, q[0], y0 - 0.15, q[1]));
+    /* capteur de pesée : barre encastrée à droite sur le fond, châssis d'agitation posé à gauche */
+    const zb = 0; add(box(0.55, 0.32, 0.7, noir), null, 2.45, y0 + 0.22, zb);
+    const bar = group(); bar.position.set(2.45, y0 + 0.55, zb); add(box(3.7, 0.1, 0.5, alu), bar, -1.6, 0.15); add(box(3.7, 0.1, 0.5, alu), bar, -1.6, -0.13); [[-0.05, 0.6], [-3.15, 0.6]].forEach(q => add(box(q[1], 0.38, 0.5, alu), bar, q[0], 0.01)); add(box(0.5, 0.38, 0.5, alu), bar, -1.6, 0.01);
+    [-0.9, -2.3].forEach(x => [0.205, -0.185].forEach(y => add(box(0.32, 0.02, 0.24, mat(0xd98f2b)), bar, x, y))); add(box(0.55, 0.22, 0.7, noir), bar, -3.15, 0.3);
+    const cha = group(bar); cha.position.set(-2.45, -(y0 + 0.55), -zb);
+    add(box(3.2, 0.12, 1.5, clair), cha, -0.55, y0 + 1.02, 0); const xo = P.ox * U, yo = P.oy * U;
+    [-0.62, 0.62].forEach(z => { add(box(0.34, -y0 - 1.0, 0.1, clair), cha, 0, (y0 + 1.02) / 2, z); add(cyl(0.17, 0.12, 'z', clair), cha, 0, 0, z); }); add(cyl(0.06, 1.7, 'z', acier), cha);
+    /* motoréducteur d'agitation derrière la manivelle */
+    const mot = (p, x, y, z) => { add(cyl(0.4, 0.6, 'z', alu), p, x, y, z - 0.55); add(cyl(0.34, 0.85, 'z', noir), p, x, y, z - 1.25); add(cyl(0.07, 0.6, 'z', acier), p, x, y, z - 0.05); };
+    mot(cha, xo, yo, -0.45); add(box(0.7, 0.55, 0.12, clair), cha, xo, yo - 0.25, -0.75);
+    const man = group(cha); man.position.set(xo, yo, 0); add(cyl(0.16, 0.14, 'z', cM), man, 0, 0, -0.1); const mb = add(box(1, 0.17, 0.13, cM), man, 0, 0, -0.1), mb2 = add(cyl(0.05, 0.5, 'z', acier), man);
+    const bie = group(cha), bb = add(box(1, 0.15, 0.1, cB), bie, 0, 0, 0.06); const bo = [0, 1].map(() => add(cyl(0.13, 0.12, 'z', cB), bie, 0, 0, 0.06)); add(box(0.5, 0.2, 0.03, mat(0xf2c230)), bie, 0.4, 0.2, 0.06);
+    const etr = group(cha); const eb = add(box(1, 0.18, 0.12, cE), etr, 0, 0, 0.22); add(cyl(0.15, 0.9, 'z', cE), etr); const ea = add(cyl(0.05, 0.5, 'z', acier), etr), mo = add(box(0.4, 1, 0.8, cE), etr); add(box(5.25, 0.07, 3.6, k.verre(0x9fc3dc, 0.55)), etr, 0.25, P.hp * U + 0.04); const eps = P.hp * U + 0.07; [[-2.35, 0], [2.85, 0]].forEach(q => add(box(0.06, 0.26, 3.6, cE), etr, q[0], eps + 0.1)); [-1.8, 1.8].forEach(z => add(box(5.25, 0.26, 0.06, cE), etr, 0.25, eps + 0.1, z));
+    const po = group(etr); po.position.set(0.3, eps, 0); const enve = add(k.sph(1, k.verre(0xf0d9d6, 0.4)), po), sang = add(k.sph(1, rouge), po); add(box(1.4, 0.015, 0.9, clair), po, 0, 0.6, 0);
+    /* infrarouge et drapeau */
+    [0.44, -0.34].forEach(z => { add(box(0.16, 0.2, 0.12, noir), cha, xo, yo + 0.42, z); add(box(0.8, 0.07, 0.06, clair), cha, xo - 0.42, yo + 0.42, z); }); add(box(0.08, yo + 0.46 - y0 - 1.02, 0.84, clair), cha, xo - 0.82, (yo + 0.46 + y0 + 1.02) / 2, 0.05);
+    /* clampage */
+    const cl = group(); cl.position.set(xA, yA, zc); add(box(0.3, 0.12, 1.9, clair), cl, 0, 0.4, -1.2); add(box(0.24, 0.6, 0.1, clair), cl, 0, 0.15, -0.3); add(cyl(0.055, 0.9, 'z', acier), cl, 0, 0, -0.1);
+    const xm = P.ex * U, ym = P.ey * U; mot(cl, xm, ym, -0.45); add(box(1, 1, 0.1, clair), cl, xm, ym, -0.72); add(box(0.24, 1.4, 0.1, clair), cl, xm, ym - 1.2, -0.72);
+    const dis = group(cl); dis.position.set(xm, ym, -0.12); add(cyl(P.rd * U + 0.3, 0.08, 'z', cM), dis); [180, 125, 0, 62].forEach((a, i) => add(cyl(0.05, 0.1, 'z', noir), dis, (i === 3 ? 0.36 : 0.5) * Math.cos((-a + 90) * D2R), (i === 3 ? 0.36 : 0.5) * Math.sin((-a + 90) * D2R))); add(cyl(0.05, 0.4, 'z', acier), dis, P.rd * U, 0, 0.14);
+    [0.36, 0.5].forEach(r => add(box(0.1, 0.12, 0.14, noir), cl, xm, ym + r, 0.12));
+    const tri = group(cl), a = P.a * U, tp = k.plaque([[0.12, 0.12], [-a - 0.14, 0.1], [-a - 0.12, -0.12], [-0.12, -a - 0.12], [0.12, -a - 0.14]], 0.1, cP); tri.add(tp); [[0, 0], [-a, 0], [0, -a]].forEach(q => add(cyl(0.05, 0.42, 'z', acier), tri, q[0], q[1], 0.1));
+    const mai = group(cl); add(box(0.13, P.lm * U, 0.08, cB), mai, 0, P.lm * U / 2, 0.14); [0, P.lm * U].forEach(y => add(cyl(0.1, 0.09, 'z', cB), mai, 0, y, 0.14));
+    const res = group(cl); const hp = []; for (let i = 0; i <= 260; i++) { const s = i / 260, w = s * 13 * 2 * Math.PI; hp.push(V(0.16 + 0.68 * s, 0.13 * Math.cos(w), 0.13 * Math.sin(w))); } const hel = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hp), 420, 0.026, 6, false), mat(COL.res)); res.add(hel); [0.08, 0.92].forEach(x => add(box(0.17, 0.05, 0.05, mat(COL.res)), res, x));
+    const tig = group(cl); add(cyl(0.07, 1.55, 'y', cE), tig, 0, 0.72, 0.14); add(box(0.92, 0.14, 0.34, cE), tig, -0.38, 1.5, 0.14); add(box(0.2, 0.14, 0.34, cE), tig, -30 * U, 1.41 - 0.02, 0.14);
+    const xg = -P.a * U, yb = 66 * U; add(box(0.42, 0.55, 0.42, k.verre(0x7b8794, 0.55)), cl, xg, 46 * U, 0.14); add(box(0.24, 0.12, 2.0, clair), cl, xg, 46 * U, -1.1); add(box(0.24, 46 * U + 1, 0.1, clair), cl, xg, (46 * U - 1) / 2 + 0.05, -2.06);
+    /* bloc du clamp : la tubulure passe dans sa rainure */
+    const xt = xg - 30 * U; add(box(0.62, 0.3, 0.9, noir), cl, xt, yb - 0.15, 0.14); [-0.14, 0.14].forEach(d => [-0.3, 0.3].forEach(z => add(box(0.05, 0.16, 0.24, noir), cl, xt + d, yb + 0.08, 0.14 + z))); add(box(0.14, yb - 0.3 - y0 + yA, 0.4, gris), cl, xt, (yb - 0.3 + y0 - yA) / 2, 0);
+    const pin = add(cyl(0.05, 0.34, 'z', mat(0xc7404a)), cl, xt, yb + 0.05, 0.14), xp = xA + xt, yp = yA + yb + 0.05;
+    const tuy = (p, r) => { const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q => V(...q))), 60, 0.05, 8, false), mat(0xc7404a)); k.scene.add(m); return m; };
+    tuy([[xp, yp, 0.3], [xp, yp, 1.2], [xp - 0.1, yp - 0.7, 2.6], [xp + 0.7, y0 - 0.05, 3.6], [xp + 2.4, y0 + 0.05, 3.9]]);
+    let souple = null, sth = 9; add(cyl(0.03, 0.8, 'x', acier, false, 0.008), null, xp + 2.8, y0 + 0.05, 3.9);
+    k.sol(y0 - 0.25, 24);
+    const lie = (g, b, A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]) * U; g.position.set(A[0] * U, A[1] * U, g.position.z); g.rotation.z = Math.atan2(B[1] - A[1], B[0] - A[0]); if (b) { b.scale.x = L; b.position.x = L / 2; } return L; };
+    const ext = [['plateau et poche', O(etr, -1.6, 0.95, 1.5)], ['tête du clamp', O(tig, -0.3, 1.95, 0.14)], ['tubulure vers le donneur', O(null, xp + 0.6, y0 + 0.4, 3.4)], ['agitation', O(cha, -2.9, -1.1, 0.8)], ['clampage', O(cl, 1.7, 0.5, 0.6)], ['capteur de pesée', O(bar, -1.6, -0.25, 0.7)]];
+    const dag = [['manivelle 1', O(cha, xo + 0.75, yo - 0.35, 0.5)], ['bielle 2', O(cha, xo - 0.85, yo + 0.75, 0.5)], ['étrier 3', O(etr, -0.5, 0.35, 1)], ['bâti 0', O(cha, 0.55, -1.2, 0.8)], ['motoréducteur', O(cha, xo - 0.9, yo - 0.2, -1)]], dcl = [['disque 4', O(cl, xm + 0.75, ym - 0.6, 0.3)], ['ressort', O(cl, 0.9, ym - 0.4, 0.3)], ['palonnier 5', O(cl, 0.45, -0.15, 0.4)], ['maillon 6', O(cl, xg - 0.6, 0.28, 0.4)], ['tige 7', O(tig, 0.45, 1.1, 0.3)], ['tubulure', O(cl, xt - 0.6, yb + 0.1, 0.4)]], dpe = [['barre en aluminium', O(bar, -1.6, -0.4, 0.4)], ['jauges de déformation', O(bar, -0.9, 0.5, 0.4)], ['encastrement', O(bar, 0.2, -0.6, 0.5)], ['châssis de l’agitation', O(cha, -1.7, y0 + 1.25, 0.9)]]; let op = 1;
+    return {
+      update() {
+        const p = V1.phi, th = theta(P, p), A = pointA(P, p), B = [-P.R * Math.cos(th), -P.R * Math.sin(th)], c = clampage(P, V1.pc), v = A3.vue;
+        lie(man, mb, [P.ox, P.oy], A); mb2.position.set(P.r * U, 0, 0.05); const Lb = lie(bie, bb, A, B); bo[1].position.x = Lb; bo[0].position.x = 0; etr.rotation.z = th; eb.scale.x = P.R * U; eb.position.x = -P.R * U / 2; ea.position.set(-P.R * U, 0, 0.1); mo.scale.y = P.hp * U; mo.position.y = P.hp * U / 2;
+        bar.rotation.z = 0.004 * (1 + V1.V / 250);
+        const q = Math.sqrt(clamp(V1.V / 500, 0.004, 1.1)), e1 = 0.16 + 0.42 * q; enve.scale.set(1.75, e1 + 0.03, 1.25); enve.position.y = e1 * 0.95; sang.scale.set(1.7 * Math.min(1, 0.45 + 0.55 * q), e1 * 0.92, 1.2 * Math.min(1, 0.45 + 0.55 * q)); sang.position.y = e1 * 0.92; sang.visible = V1.V > 1;
+        dis.rotation.z = V1.pc * D2R; tri.rotation.z = c.d; lie(mai, null, c.C, c.B); mai.rotation.z -= Math.PI / 2; const Lr = lie(res, null, c.D, c.E); res.scale.x = Lr; res.position.z = 0.22; tig.position.set(c.B[0] * U, c.B[1] * U, 0);
+        tig.children[1].position.y = tig.children[2].position.y + 0.11; const yh = yb + c.y * U + 0.05; tig.children[2].position.y = yh + 0.07 - c.B[1] * U; tig.children[1].position.y = yh + 0.2 - c.B[1] * U; const ty = tig.children[0], ht = yh + 0.2 - c.B[1] * U; ty.scale.y = ht / 1.55; ty.position.y = ht / 2;
+        const ec = clamp((c.y + 1.6) / 4, 0.3, 1); pin.scale.set(1.4 - 0.4 * ec, ec, 1); pin.position.y = yb + 0.05 * ec;
+        const o = A3.ouvert; op += ((o ? 0.1 : 1) - op) * 0.2; cap.opacity = op; cap.depthWrite = op > 0.9;
+        if (Math.abs(th - sth) > 0.008) { sth = th; if (souple) { souple.geometry.dispose(); k.scene.remove(souple); } const x = 2.05, y = eps + 0.12, X = x * Math.cos(th) - y * Math.sin(th), Y = x * Math.sin(th) + y * Math.cos(th); souple = tuy([[X, Y, 0], [X + 0.6, Y + 0.5, -0.5], [xp - 0.3, yp + 0.3, -1.3], [xp, yp, -0.8], [xp, yp, -0.02]]); }
+        ext.forEach(l => { l[1].visible = v === 'tout' || v === 'des' && l[0] !== 'capteur de pesée' && l[0] !== 'agitation' && l[0] !== 'clampage'; if (!o && ['agitation', 'clampage', 'capteur de pesée'].includes(l[0])) l[1].visible = false; }); dag.forEach(l => { l[1].visible = v === 'agi'; }); dcl.forEach(l => { l[1].visible = v === 'cla'; }); dpe.forEach(l => { l[1].visible = v === 'pes'; });
+      },
+      labels: [...ext, ...dag, ...dcl, ...dpe]
+    };
+  }
+};
+const blocs1 = () => `<svg viewBox="0 0 900 400" role="img" aria-label="Chaînes d’information et d’énergie de l’Hemomixeur" style="width:100%;height:auto">
+  ${blk(10, 24, 150, 50, 'Clavier : volume|programmé', 'i')}${blk(10, 92, 150, 50, 'Jauges : masse|de la poche', 'i')}${blk(200, 92, 170, 50, 'Amplification,|filtre RC', 'i')}${blk(420, 50, 200, 66, 'Microcontrôleur :|conversion 10 bits,|moyenne, décision', 'i')}${blk(720, 24, 170, 50, 'Afficheur, voyants,|avertisseur', 'i')}${blk(720, 92, 170, 50, 'Infrarouges : plateau|horizontal, 3 positions', 'i')}
+  ${arrow(160, 49, 420, 66, 'i')}${arrow(160, 117, 200, 117, 'i')}${arrow(370, 117, 420, 98, 'i')}${arrow(620, 66, 720, 49, 'i')}${arrow(720, 117, 620, 98, 'i')}
+  ${blk(10, 210, 110, 116, 'Batterie|NiMH 12 V|3,8 Ah', 'e')}${blk(160, 190, 130, 50, 'Transistor|MOSFET, 8 V', 'e')}${blk(330, 190, 130, 50, 'Moteur à|courant continu', 'e')}${blk(500, 190, 110, 50, 'Réducteur|500:1', 'e')}${blk(650, 190, 110, 50, 'Quatre barres|O A B C', 'e')}${blk(800, 190, 90, 50, 'Plateau|et poche', 'e')}
+  ${blk(160, 296, 130, 50, 'Pont en H', 'e')}${blk(330, 296, 130, 50, 'Moteur à|courant continu', 'e')}${blk(500, 296, 110, 50, 'Réducteur|500:1', 'e')}${blk(650, 296, 110, 50, 'Disque, ressort,|palonnier', 'e')}${blk(800, 296, 90, 50, 'Tige et|tubulure', 'e')}
+  ${arrow(480, 116, 235, 190, 'i', '')}<path d="M540 116 V268 H225 V296" fill="none" style="stroke:var(--info)" stroke-width="2"/><circle cx="225" cy="296" r="3" style="fill:var(--info)"/>
+  ${arrow(120, 215, 160, 215, 'e')}${arrow(290, 215, 330, 215, 'e')}${arrow(460, 215, 500, 215, 'e')}${arrow(610, 215, 650, 215, 'e')}${arrow(760, 215, 800, 215, 'e')}${arrow(120, 321, 160, 321, 'e')}${arrow(290, 321, 330, 321, 'e')}${arrow(460, 321, 500, 321, 'e')}${arrow(610, 321, 650, 321, 'e')}${arrow(760, 321, 800, 321, 'e')}
+  <text x="10" y="384" font-size="12" style="fill:var(--info)">■ chaîne d’information</text><text x="330" y="384" font-size="12" style="fill:var(--energy)">■ chaînes d’énergie : agitation en haut, clampage en bas</text></svg>`;
+function mount1(root) {
+  root.append(h('h2', null, 'L’Hemomixeur, automate de prélèvement sanguin'),
+    h('p', null, 'Pendant un don, le sang coule dans une poche qui contient un anticoagulant. L’automate fait trois choses à la fois : il ', h('b', null, 'agite'), ' la poche pour mélanger, il la ', h('b', null, 'pèse'), ' pour connaître le volume, et il ', h('b', null, 'pince'), ' la tubulure quand le volume est atteint. La question de l’épreuve : ', h('b', null, 'le moteur suffit-il pour agiter la poche dans le cas le plus défavorable ?')));
+  if (!vue3) {
+    vue3 = maquette3D(spec3);
+    const bO = h('button', { class: 'btn', type: 'button', onclick: () => { A3.ouvert = !A3.ouvert; maj(); } }), cam = h('select', { style: 'width:auto', 'aria-label': 'Point de vue', onchange: e => { A3.vue = e.target.value; if (['agi', 'cla', 'pes'].includes(A3.vue)) A3.ouvert = true; maj(); const v = VUES[A3.vue]; if (vue3.viser) vue3.viser(v.c, { yaw: v.yaw, pitch: v.pitch, dist: v.dist }); } }, [['tout', 'Vue d’ensemble'], ['agi', 'Mécanisme d’agitation'], ['cla', 'Mécanisme de clampage'], ['pes', 'Capteur de pesée'], ['des', 'Vue de dessus']].map(o => h('option', { value: o[0] }, o[1])));
+    const maj = () => { bO.textContent = A3.ouvert ? 'Remettre le capot' : 'Voir à travers le capot'; bO.setAttribute('aria-pressed', A3.ouvert ? 'true' : 'false'); }; maj(); vue3.bar.append(cam, bO);
+    [...vue3.bar.children].filter(b => b.textContent === 'Vue initiale').forEach(b => b.addEventListener('click', () => { A3.vue = 'tout'; cam.value = 'tout'; }));
+  }
+  root.append(h('h3', null, 'Le système en mouvement'));
+  const arm = h('div', { class: 'pbox armbox' }), info = h('div'), msg = h('div', { class: 'verdict', id: 'm1' }), cde = h('div', { class: 'opts' });
+  const draw = () => {
+    const c = clampage(P, V1.pc), l = V1.h, tm = Math.max(60, V1.t), W = 660, st = Math.max(1, Math.ceil(l.length / 300)), pth = l.filter((_, i) => i % st === 0).map(q => (50 + W * q[0] / tm).toFixed(1) + ' ' + (396 - 70 * q[1] / 550).toFixed(1)), yc = 396 - 70 * S1.Vc / 550;
+    arm.innerHTML = `<svg viewBox="0 0 760 424" role="img" aria-label="Schémas cinématiques de l’agitation et du clampage, courbe du volume">${TXT(4, 14, 'Agitation : mécanisme à quatre barres', 'var(--fg)', 'start', 13)}${TXT(420, 14, 'Clampage de la tubulure', 'var(--fg)', 'start', 13)}${schemaAgit(180, 120, 1.45, V1.phi, true)}${schemaClamp(560, 180, 1.75, c, true)}
+      <rect x="50" y="320" width="${W}" height="80" style="fill:var(--panel2);stroke:var(--line)"/>${S1.mode === 'cycle' ? FIL(`M50 ${yc} H${50 + W}`, COL.con, 1.2, 'stroke-dasharray="5 4"') + TXT(56, yc - 4, 'volume programmé : ' + S1.Vc + ' mL', COL.con, 'start', 11) : ''}${pth.length > 1 ? FIL('M' + pth.join('L'), COL.man, 2) : ''}${TXT(50, 313, 'Volume dans la poche (0 à 550 mL)', 'var(--fg)', 'start', 13)}${TXT(50 + W, 416, fm(tm / 60, 1) + ' min', null, 'end', 11.5)}${TXT(50, 416, '0', null, 'start', 11.5)}</svg>`;
+    info.innerHTML = ''; info.append(stats([['Étape', ETATS[V1.et]], ['Position du clamp', V1.pc > 170 ? 'haute' : V1.pc < 3 ? 'basse' : Math.abs(V1.pc - PMIL) < 3 ? 'milieu' : 'en mouvement'], ['Débit', fm(S1.mode === 'cycle' && ['pose'].includes(V1.et) || S1.mode === 'agit' || S1.mode === 'cl' ? 0 : S1.q * passage(P, c.y), 0) + ' mL/min'], ['Masse sur le capteur, tare déduite', fm(P.mb * 1000 + V1.V * P.rho, 0) + ' g']]));
+    setMsg('#m1', S1.mode === 'cycle' ? { pose: 'Tige en haut : l’infirmier pose la tubulure. Puis la tige descend au milieu et retient le tube sans l’écraser.', prel: 'Le sang coule. L’agitation démarre dès 5 mL. Choisissez « Accéléré ×20 » pour voir tout le prélèvement.', fin: 'À 20 mL de la fin, le plateau s’arrête à l’horizontale. À votre avis, pourquoi ?', clamp: 'La tige descend et pince le tube.', ok: 'Volume obtenu : ' + fm(V1.V, 1) + ' mL pour ' + S1.Vc + ' mL demandés. Le disque est au point mort : le clamp tient sans courant.' }[V1.et] : S1.mode === 'agit' ? 'Un tour de manivelle donne une oscillation complète du plateau.' : S1.mode === 'cl' ? 'Suivez le ressort : il ne s’allonge que lorsque le tube résiste.' : V1.pc < 3 ? 'Tubulure pincée : le sang ne coule plus.' : 'Commandez les deux moteurs séparément.', V1.et === 'ok' ? 'yes' : '');
+  };
+  spec3.sync2 = draw;
+  const MO = ['cycle', 'agit', 'cl', 'main'];
+  const panneau = () => {
+    [...chips.children].forEach((b, i) => b.classList.toggle('on', MO[i] === S1.mode)); cde.innerHTML = '';
+    if (S1.mode === 'cycle') cde.append(sld('Volume programmé', 100, 500, 10, S1.Vc, v => v + ' mL', v => { S1.Vc = v; }));
+    if (S1.mode === 'cycle' || S1.mode === 'main') cde.append(sld('Débit du donneur', 20, 150, 5, S1.q, v => v + ' mL/min', v => { S1.q = v; }));
+    if (S1.mode === 'main') cde.append(choix('Clamp', [[PHAUT, 'haut'], [PMIL, 'milieu'], [PBAS, 'bas']], S1.clamp, v => { S1.clamp = +v; vue3.setPlay(true); }), chk('Agitation en marche', S1.agit, v => { S1.agit = v; vue3.setPlay(true); }));
+  };
+  const chips = h('div', { class: 'chips' }, [['cycle', 'Prélèvement complet'], ['agit', 'Agitation seule'], ['cl', 'Clampage seul'], ['main', 'Je commande']].map(m => h('button', { class: 'chip', type: 'button', onclick: () => { S1.mode = m[0]; pret1(); panneau(); vue3.setPlay(true); draw(); } }, m[1])));
+  root.append(chips, cde, vue3.bar, vue3.el, msg, h('p', { class: 'small' }, 'Couleurs : bâti 0 en gris ; manivelle 1 et disque 4 en bleu ; bielle 2 et maillon 6 en turquoise ; étrier 3 et tige 7 en vert ; palonnier 5 en ambre ; ressort en violet. Les longueurs et la forme du boîtier sont estimées.'), arm, info);
+  panneau(); draw(); vue3.start();
+  const taP = h('textarea', { rows: 2, 'aria-label': 'Votre problématique', placeholder: 'Comment… ? ou Dans quelle mesure… ?' }); taP.value = lsGet('hemomixeur-problematique', ''); taP.addEventListener('input', () => lsSet('hemomixeur-problematique', taP.value));
+  root.append(h('h3', null, 'Formulez la problématique'), h('p', null, 'Citez les performances attendues et le moyen de les vérifier.'), taP, h('div', { class: 'defi', style: 'margin-top:8px' }, h('details', null, h('summary', null, 'Comparer à une proposition'), h('p', null, 'Le motoréducteur peut-il agiter une poche pleine et mal placée à 10 oscillations par minute, tout en permettant de mesurer le volume prélevé à 4 mL près ?'))));
+  root.append(h('h3', null, 'Chaînes d’information et d’énergie')); const dg = h('div', { class: 'pbox' }); dg.innerHTML = blocs1();
+  root.append(dg, h('p', { class: 'small' }, 'À l’oral, on la présente en montrant chaque constituant sur le système. Entraînez-vous à la refaire de mémoire.'), h('h3', null, 'Paramètres du jumeau et leur statut'), h('p', { class: 'small' }, '« document » = donné par une source citée dans le cours ; « déduit » = calculé à partir d’elle ; « estimé » = choisi par l’auteur de cette page.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('thead', null, h('tr', null, ['Grandeur', 'Valeur', 'Statut', 'Source'].map(x => h('th', null, x)))), h('tbody', null, PARAMS.map(p => h('tr', null, h('td', null, p[0]), h('td', null, p[1]), h('td', null, h('span', { class: 'tag ' + p[2] }, { doc: 'document', cat: 'déduit', cal: 'estimé' }[p[2]])), h('td', { class: 'small' }, p[3])))))));
+  root.append(h('h3', null, 'Recaler le jumeau avec vos valeurs'), h('p', { class: 'small' }, 'Tous les ateliers utilisent aussitôt les valeurs saisies ici.'));
+  root.append(h('div', { class: 'dwrap' }, h('table', { class: 'dt' }, h('tbody', null, EDIT.map(e => { const inp = h('input', { type: 'number', step: 'any', value: +e[1]().toPrecision(5), 'aria-label': e[0] }); inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v) && v > 0) { e[2](v); toast('Valeur enregistrée : ' + e[0]); S7.k = P.k; mem8 = {}; pret1(); panneau(); draw(); } inp.value = +e[1]().toPrecision(5); }); return h('tr', null, h('td', null, e[0]), h('td', null, inp)); })))));
+}
+WORKSHOPS.push({ id: 's1', title: 'Le système', hint: 'Suivez un prélèvement, puis observez l’agitation, la pesée et le clampage.', mount: mount1, reset: () => { Object.assign(S1, { mode: 'cycle', Vc: 450, q: 60, clamp: PMIL, agit: true }); pret1(); if (vue3) vue3.setPlay(true); } });
+pret1();
+
+const lireNb = s => { s = String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'); const m = s.match(/^(-?[\d.]+)\/([\d.]+)$/); return m ? m[1] / m[2] : parseFloat(s); };
+/* série de réponses numériques : l = [libellé, valeur attendue, unité, décimales, tolérance relative, tolérance absolue] */
+function reponses(S, l, bon, aide) {
+  const box = h('div'); const vf = () => {
+    box.innerHTML = ''; box.append(h('div', { class: 'opts' }, l.map((q, i) => h('label', { class: 'fld' }, h('span', { html: q[0] + ' (' + q[2] + ')' }), h('input', { type: 'text', inputmode: 'decimal', value: S.rep[i] || '', oninput: e => { S.rep[i] = e.target.value; } }))), h('button', { class: 'btn pri', type: 'button', onclick: () => { S.vr = 1; vf(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { l.forEach((q, i) => { S.rep[i] = fm(q[1], q[3]); }); S.vr = 1; vf(); } }, 'Voir la solution')));
+    if (S.vr) { const ok = l.map((q, i) => Math.abs(lireNb(S.rep[i]) - q[1]) <= Math.max(Math.abs(q[1]) * (q[4] || 0.02), q[5] || 0)); box.append(h('div', { class: 'verdict ' + (ok.every(Boolean) ? 'yes' : 'warn') }, ok.every(Boolean) ? 'Exact. ' + bon : l.map((q, i) => q[0] + (ok[i] ? ' : juste' : ' : à revoir')).join(' · ') + '. ' + aide)); }
+  }; vf(); return box;
+}
+/* programme à trous : champs = [nom, consigne, choix, bonne réponse] ; texte(v) construit le programme avec v(i) */
+function trous(S, id, champs, texte, suite) {
+  const cd = h('pre', { class: 'code' }), cs = h('div', { class: 'opts' }), cm = h('div', { class: 'verdict' }), cg = h('div'), v = i => (S.c[i] && S.c[i] !== '?' ? S.c[i].replace(/−/g, '-') : '____' + champs[i][0] + '____');
+  const dc = () => {
+    cd.textContent = texte(v); cs.innerHTML = cg.innerHTML = ''; champs.forEach((q, i) => cs.append(choix(q[0] + ' : ' + q[1], q[2].map(x => [x, x === '?' ? 'à choisir' : x]), S.c[i] || '?', x => { S.c[i] = x; S.cv = 0; dc(); })));
+    cs.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { S.cv = 1; dc(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { champs.forEach((q, i) => { S.c[i] = q[3]; }); S.cv = 1; dc(); } }, 'Voir la solution'));
+    const ko = champs.filter((q, i) => S.c[i] !== q[3]).map(q => q[0]); cm.textContent = !S.cv ? 'Complétez les ' + champs.length + ' trous du programme.' : ko.length ? 'À revoir : ' + ko.join(', ') + '.' : 'Programme juste. Voici la courbe qu’il trace.'; cm.className = 'verdict' + (!S.cv ? '' : ko.length ? ' no' : ' yes'); if (S.cv && !ko.length) cg.append(suite());
+  }; dc(); return h('div', { id }, cd, cs, cm, cg);
+}
+const droite = (x, y) => { const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n; let u = 0, v = 0; x.forEach((q, k) => { u += (q - mx) * (y[k] - my); v += (q - mx) ** 2; }); return [u / v, my - u / v * mx]; };
+/* ================= Atelier 2 : chaîne de pesée ================= */
+const S2 = { m: 500, pts: [], n: 0, rep: ['', '', '', ''], vr: 0, D: { rep: ['', ''], vr: 0 }, vol: 300, nb: 10, tare: 0, cal: 0 };
+/* capteur « réel » : sensibilité un peu plus faible, décalage du zéro */
+const reel2 = () => Object.assign({}, P, { S: P.S * 0.96 }), OFF2 = 0.062;
+const lire2 = m => { const Q = reel2(), a = alea(++S2.n + 11); return uAmpli(Q, m) + OFF2 + 0.006 * a(); };
+function schemaPesee(m) {
+  const d = 13 * m / 1000, x0 = 420, y0 = 62, q = x => d * Math.pow((x0 - x) / 260, 2), J = (x, y, n, c) => `<rect x="${x - 17}" y="${y}" width="34" height="6" rx="2" style="fill:${c}"/>${TXT(x, y + (y < y0 ? -5 : 19), n, c, 'middle', 12)}`;
+  const pont = (x, y) => { const R = (a, b, n, c) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, an = Math.atan2(b[1] - a[1], b[0] - a[0]) / D2R; return FIL(`M${a} L${b}`, 'var(--fg)', 1.4) + `<rect x="${mx - 15}" y="${my - 6}" width="30" height="12" transform="rotate(${an} ${mx} ${my})" style="fill:var(--bg);stroke:${c}" stroke-width="2"/>` + TXT(mx + (mx < x ? -14 : 14), my + (my < y ? -8 : 18), n, c, mx < x ? 'end' : 'start', 12); }, h1 = [x, y - 52], b = [x, y + 52], g = [x - 58, y], dr = [x + 58, y]; return R(g, h1, 'R1', COL.con) + R(h1, dr, 'R2', COL.man) + R(g, b, 'R4', COL.man) + R(b, dr, 'R3', COL.con) + FIL(`M${h1} v-14 M${b} v14`, 'var(--fg)', 1.4) + TXT(x + 8, y - 56, '+ 8 V', 'var(--fg)') + TXT(x + 8, y + 66, '0 V', 'var(--fg)') + FIL(`M${g} h22 M${dr} h-22`, COL.par, 1.6) + TXT(x, y + 5, 'u', COL.par, 'middle', 14) + [h1, b, g, dr].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" style="fill:var(--fg)"/>`).join(''); };
+  return `<svg viewBox="0 0 760 190" role="img" aria-label="Barre de pesée déformée et pont de jauges">${FIL(`M${x0} ${y0 - 30} V${y0 + 66}`, COL.bat, 3)}${hachV(x0 + 8, y0 - 26, 12)}<path d="M${x0} ${y0} C${x0 - 90} ${y0} ${x0 - 170} ${y0 + d * 0.55} 160 ${y0 + d} L160 ${y0 + d + 34} C${x0 - 170} ${y0 + d * 0.55 + 34} ${x0 - 90} ${y0 + 34} ${x0} ${y0 + 34} Z" style="fill:var(--panel2);stroke:${COL.bat}" stroke-width="2"/><rect x="225" y="${y0 + 10 + q(290)}" width="130" height="14" rx="7" style="fill:var(--panel);stroke:${COL.bat}" stroke-width="1.6"/>
+    ${J(350, y0 - 7 + q(350), 'R1', COL.con)}${J(240, y0 - 7 + q(240), 'R2', COL.man)}${J(350, y0 + 35 + q(350), 'R4', COL.man)}${J(240, y0 + 35 + q(240), 'R3', COL.con)}${FIL(`M176 ${y0 + d - 12} V${y0 + d - 2}`, COL.eff, 3)}<rect x="126" y="${y0 + d - 34}" width="100" height="22" rx="4" style="fill:${COL.eff}" fill-opacity=".25" stroke="${COL.eff}"/>${TXT(176, y0 + d - 18, 'plateau', 'var(--fg)', 'middle', 12)}${TXT(120, y0 + d - 2, 'm = ' + fm(m, 0) + ' g', COL.con, 'end', 13)}${TXT(4, 182, 'Rouge : jauge allongée ; bleu : jauge raccourcie. Déformation très amplifiée.')}${pont(620, 92)}</svg>`;
+}
+function mount2(root) {
+  root.append(h('h2', null, 'De la masse au volume : la chaîne de pesée'), h('p', null, 'L’automate ne mesure pas un volume. Il pèse la poche avec une barre en aluminium qui fléchit. Quatre jauges de déformation transforment cette flexion en une tension de quelques millivolts, qu’il faut amplifier puis convertir en nombre.'));
+  const fig = h('div', { class: 'pbox armbox' }), st = h('div'), tab = h('div'), bx = h('div'), msg = h('div', { class: 'verdict', id: 'm2' });
+  const draw = () => {
+    fig.innerHTML = schemaPesee(S2.m); st.innerHTML = tab.innerHTML = bx.innerHTML = ''; const Q = P, u = uAmpli(Q, S2.m); st.append(stats([['Tension du pont (modèle)', fm(uJauge(Q, S2.m), 3) + ' mV'], ['Après amplification', fm(u, 3) + ' V'], ['Nombre N, 10 bits', String(code(Object.assign({}, Q, { nb: 10 }), u))], ['Déformation des jauges', fm(Q.S * S2.m / Q.Cn / 2 * 1000, 0) + ' µm/m']]));
+    if (S2.pts.length) tab.append(tableau(['Masse posée (g)', 'Tension mesurée (V)', 'Tension du modèle (V)'], S2.pts.map(p => [fm(p[0], 0), fm(p[1], 3), fm(uAmpli(P, p[0]), 3)])));
+    if (S2.pts.length > 1) { const x = [0, 1000], d = droite(S2.pts.map(p => p[0]), S2.pts.map(p => p[1])), ser = [{ x, y: x.map(v => uAmpli(P, v)), c: 'var(--c1)', l: 'modèle (V)', dash: '6 4' }, { x: S2.pts.map(p => p[0]), y: S2.pts.map(p => p[1]), c: 'var(--c2)', l: 'mesures', pts: true }]; if (S2.pts.length > 3) ser.push({ x, y: x.map(v => d[0] * v + d[1]), c: 'var(--c3)', l: 'droite de régression (V)' }); bx.append(plot({ title: 'Tension amplifiée en fonction de la masse', xn: 'm', xl: 'masse (g)', yl: 'V', xr: [0, 1050], yr: [0, 3.8], series: ser })); }
+    const n = new Set(S2.pts.map(p => p[0])).size; setMsg('#m2', n < 4 ? 'Relevez au moins quatre masses différentes, de 0 à 1000 g.' : 'La régression donne U = ' + fm(droite(S2.pts.map(p => p[0]), S2.pts.map(p => p[1]))[0] * 1000, 3) + '·10⁻³·m + ' + fm(droite(S2.pts.map(p => p[0]), S2.pts.map(p => p[1]))[1], 3) + ' (V, g). Le capteur est linéaire, mais sa pente et son zéro diffèrent du modèle : il faut l’étalonner.', n < 4 ? '' : 'yes');
+  };
+  root.append(fig, h('div', { class: 'opts' }, sld('Masse posée', 0, 1000, 50, S2.m, v => v + ' g', v => { S2.m = v; later('d2', draw); }), h('button', { class: 'btn pri', type: 'button', onclick: () => { S2.pts = S2.pts.filter(p => p[0] !== S2.m); S2.pts.push([S2.m, lire2(S2.m)]); S2.pts.sort((a, b) => a[0] - b[0]); draw(); } }, 'Mesurer'), h('button', { class: 'btn', type: 'button', onclick: () => { S2.pts = [0, 200, 400, 600, 800, 1000].map(m => [m, lire2(m)]); draw(); } }, 'Relever six points'), h('button', { class: 'btn', type: 'button', onclick: () => { S2.pts = []; draw(); } }, 'Effacer'), csvBtn(() => S2.pts.length ? lignes('masse_g;tension_V', S2.pts.map(p => p[0]), S2.pts.map(p => p[1])) : 'masse_g;tension_V')), st, msg, tab, bx);
+  root.append(h('h3', null, 'Dimensionnez la chaîne'), h('p', null, 'Données : S = 2,2 mV/V pour 4 kg, alimentation 8 V, convertisseur 10 bits de 0 à 5 V. On veut que 1 500 g donnent presque 5 V. Le sang a une masse volumique de 1,0605 g/mL.'),
+    reponses(S2, [['Tension du pont pour 1 g', uJauge(P, 1) * 1000, 'µV', 1, 0.03], ['Gain, avec 6,8 mV pour 5 V', 735, 'sans unité', 0, 0.015], ['Un pas du convertisseur', quantumG(P), 'g', 2, 0.03], ['Le même pas, en volume', quantumG(P) / P.rho, 'mL', 2, 0.03]], 'Un pas de 1,4 mL laisse de la marge sous les 4 mL annoncés. La version V2, avec 16 bits, descend à 0,02 mL.', 'u = S·U·m/Cn. Le pas en tension vaut 5/1024 V ; divisez-le par la tension d’un gramme après amplification.'));
+  const ca = h('div'), mc = h('div', { class: 'verdict', id: 'm2c' });
+  const dc = () => {
+    const Q = reel2(), m = P.mb * 1000 + S2.vol * P.rho, u = uAmpli(Q, m + P.mp * 1000) + OFF2, p0 = uAmpli(Q, P.mp * 1000) + OFF2, pth = uAmpli(P, 1), pv = uAmpli(Q, 1); let mm = (u / pth) - P.mp * 1000; if (S2.tare) mm = (u - p0) / pth; if (S2.cal) mm = S2.tare ? (u - p0) / pv : u / pv - P.mp * 1000; const v = (mm - P.mb * 1000) / P.rho, e = v - S2.vol;
+    ca.innerHTML = ''; ca.append(stats([['Volume réel', fm(S2.vol, 0) + ' mL'], ['Volume affiché', fm(v, 1) + ' mL'], ['Erreur', (e > 0 ? '+' : '') + fm(e, 1) + ' mL'], ['Exigence à l’arrêt', '± 4 mL']])); setMsg('#m2c', Math.abs(e) <= 4 ? 'L’exigence est tenue. ' + (S2.tare && S2.cal ? 'La tare corrige le zéro, la masse étalon corrige la pente.' : 'Vérifiez pour un autre volume.') : S2.tare ? 'Le zéro est juste, mais l’erreur grandit avec le volume : la pente est fausse.' : 'L’erreur vient d’abord du zéro du capteur.', Math.abs(e) <= 4 ? 'yes' : 'no');
+  };
+  root.append(h('h3', null, 'Étalonnez l’automate'), h('p', null, 'Le capteur porte en permanence le plateau et tout le mécanisme d’agitation. Activez la tare, puis l’étalonnage avec une masse connue, et observez l’erreur sur le volume.'), h('div', { class: 'opts' }, sld('Volume réel dans la poche', 0, 500, 10, S2.vol, v => v + ' mL', v => { S2.vol = v; later('c2', dc); }), chk('Tare, plateau vide', S2.tare, v => { S2.tare = v; dc(); }), chk('Étalonnage avec une masse de 1 000 g', S2.cal, v => { S2.cal = v; dc(); })), mc, ca);
+  root.append(h('h3', null, 'Volume et masse'), reponses(S2.D, [['Masse de 500 mL de sang', 500 * P.rho, 'g', 0, 0.005], ['Masse sur le capteur, plateau et poche compris', 500 * P.rho + P.mb * 1000 + P.mp * 1000, 'g', 0, 0.01]], 'On reste sous les 1 500 g prévus par l’amplificateur.', 'm = ρ·V. Ajoutez 28 g de poche et 620 g de plateau.'), h('p', { class: 'small' }, 'Le banc virtuel utilise un capteur dont la sensibilité est 4 % sous la valeur nominale : la documentation tolère 10 %.'));
+  draw(); dc();
+}
+WORKSHOPS.push({ id: 's2', title: 'Pesée', hint: 'Relevez la tension du capteur, dimensionnez la chaîne de mesure, puis étalonnez-la.', mount: mount2, reset: () => { Object.assign(S2, { m: 500, pts: [], rep: ['', '', '', ''], vr: 0, D: { rep: ['', ''], vr: 0 }, vol: 300, tare: 0, cal: 0 }); } });
+
+/* ================= Atelier 3 : filtrage ================= */
+const S3 = { sig: 'cst', q: 60, fc: 100, W: 0, rep: ['', '', ''], vr: 0, c: {}, cv: 0 };
+const DT3 = 0.004, N3 = 22500;
+let mem3 = {};
+/* signal brut en mL : secteur à 50 Hz, bruit, oscillation due à l'agitation (période 6 s) */
+function brut3() { const c = S3.sig + S3.q; if (mem3.c !== c) { const a = alea(6), V = [], x = [], t = []; for (let k = 0; k < N3; k++) { const T = k * DT3, v = S3.sig === 'cst' ? 300 : 250 + S3.q / 60 * T; t.push(T); V.push(v); x.push(v + 0.02 * v * Math.sin(2 * Math.PI * T / 6) + 5 * Math.sin(2 * Math.PI * 50.3 * T) + 3 * a()); } mem3 = { c, t, V, x }; } return mem3; }
+const CODE3 = [['F1', 'nombre de points de la fenêtre', ['?', 'int(W/dt)', 'int(W*dt)', 'int(dt/W)'], 'int(W/dt)'], ['F2', 'premier indice', ['?', 'max(0, k-n+1)', 'k+n', '0'], 'max(0, k-n+1)'], ['F3', 'moyenne', ['?', 'sum(mes[d:k+1])/(k+1-d)', 'sum(mes[d:k+1])', 'mes[k]/n'], 'sum(mes[d:k+1])/(k+1-d)'], ['F4', 'volume en mL', ['?', 'm_filtre/1.0605', 'm_filtre*1.0605', 'm_filtre-1.0605'], 'm_filtre/1.0605']];
+const code3 = v => `import numpy as np
+import matplotlib.pyplot as plt
+
+t, mes = np.loadtxt("pesee.csv", delimiter=";", unpack=True)  # s, g
+dt = t[1] - t[0]
+W = 6                          # largeur de la fenêtre, s
+n = ${v(0)}
+
+m_filtre = np.zeros(len(mes))
+for k in range(len(mes)):
+    d = ${v(1)}
+    m_filtre[k] = ${v(2)}
+
+V = ${v(3)}         # mL
+
+plt.plot(t, mes/1.0605, label="brut")
+plt.plot(t, V, label="filtré")
+plt.xlabel("temps (s)")
+plt.ylabel("volume (mL)")
+plt.legend()
+plt.show()`;
+function mount3(root) {
+  root.append(h('h2', null, 'Filtrer le signal de pesée'), h('p', null, 'Le signal brut est inutilisable : le secteur ajoute un parasite à 50 Hz, et l’agitation déplace la poche à 10 oscillations par minute. Deux filtres se suivent : un circuit RC analogique, puis une moyenne glissante calculée par le microcontrôleur.'));
+  const bx = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm3' });
+  const draw = () => {
+    const b = brut3(), y1 = S3.fc >= 100 ? b.x : filtreRC(b.x, DT3, S3.fc), y = S3.W ? moyenne(y1, DT3, S3.W) : y1, i0 = Math.round(48 / DT3); let mx = -1e9, mn = 1e9, s = 0, n = 0; for (let k = i0; k < N3; k++) { const e = y[k] - b.V[k]; mx = Math.max(mx, e); mn = Math.min(mn, e); s += e; n++; } const am = (mx - mn) / 2, mo = s / n, ret = S3.W / 2 + (S3.fc >= 100 ? 0 : 1 / (2 * Math.PI * S3.fc));
+    bx.innerHTML = st.innerHTML = ''; const j = b.t.map((_, k) => k).filter(k => k % 3 === 0), g = a => j.map(k => a[k]);
+    bx.append(plot({ title: 'Volume déduit de la pesée', xl: 'temps (s)', yl: 'mL', h: 270, series: [{ x: g(b.t), y: g(b.x), c: '#9aa4ae', l: 'signal brut (mL)', w: 1 }, { x: g(b.t), y: g(b.V), c: 'var(--c3)', l: 'volume réel (mL)', dash: '6 4' }, { x: g(b.t), y: g(y), c: 'var(--c1)', l: 'signal filtré (mL)', w: 2.4 }] }));
+    const w = Array.from({ length: 300 }, (_, k) => Math.pow(10, -2 + 4 * k / 299)), G = w.map(f => 20 * Math.log10(Math.max(1e-4, (S3.W ? gainMoy(f, S3.W) : 1) * (S3.fc >= 100 ? 1 : 1 / Math.hypot(1, f / S3.fc)))));
+    bx.append(plot({ title: 'Gain des deux filtres réunis', xn: 'f', logx: true, xl: 'fréquence (Hz)', yl: 'dB', h: 200, yr: [-60, 5], series: [{ x: w, y: G, c: 'var(--c1)', l: 'gain (dB)' }, { x: [1 / 6, 1 / 6 * 1.001], y: [-60, 5], c: 'var(--c2)', l: 'agitation, 0,167 Hz', dash: '4 3' }, { x: [50, 50.05], y: [-60, 5], c: 'var(--c4)', l: 'secteur, 50 Hz', dash: '4 3' }] }));
+    st.append(stats([['Ondulation restante', '± ' + fm(am, 1) + ' mL'], ['Écart moyen avec le volume réel', fm(mo, 1) + ' mL'], ['Retard des filtres', fm(ret, 1) + ' s'], ['Exigence à l’arrêt', '± 4 mL']]));
+    const pr = am <= 4, re = Math.abs(mo) <= 4; setMsg('#m3', !pr ? (S3.fc < 100 && !S3.W ? 'Le parasite à 50 Hz disparaît, mais pas l’oscillation à 0,167 Hz : elle est trop lente pour ce filtre.' : 'L’ondulation dépasse 4 mL. À quelle fréquence se trouve ce qui reste ?') : !re ? 'Le signal est propre, mais il est en retard : pendant le remplissage, l’affichage oublie ' + fm(-mo, 0) + ' mL.' : S3.sig === 'cst' ? 'Signal propre. Passez au remplissage pour voir l’effet du retard.' : 'Ondulation et retard sont acceptables.', !pr ? 'no' : !re ? 'warn' : 'yes');
+  };
+  root.append(h('div', { class: 'opts' }, choix('Situation', [['cst', 'poche à 300 mL, sans écoulement'], ['ram', 'remplissage en cours']], S3.sig, v => { S3.sig = v; draw(); }), sld('Débit', 30, 150, 10, S3.q, v => v + ' mL/min', v => { S3.q = v; later('d3', draw); }), sld('Coupure du filtre RC', 0, 11, 1, [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].indexOf(S3.fc), v => { const f = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100][v]; return f === 100 ? 'sans filtre' : String(f).replace('.', ',') + ' Hz'; }, v => { S3.fc = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100][v]; later('d3', draw); }), sld('Fenêtre de la moyenne', 0, 36, 1, S3.W, v => v ? v + ' s' : 'aucune', v => { S3.W = v; later('d3', draw); }), csvBtn(() => { const b = brut3(), k = b.t.map((_, i) => i).filter(i => i % 25 === 0); return lignes('t_s;masse_g', k.map(i => b.t[i]), k.map(i => b.x[i] * P.rho)); })), msg, st, bx,
+    h('p', { class: 'small' }, 'L’oscillation due à l’agitation vaut ici ± 2 % du volume, la précision annoncée par le constructeur pendant l’agitation. Sa forme réelle est à relever sur l’automate.'));
+  root.append(h('h3', null, 'Réglez les filtres par le calcul'), h('p', null, 'On veut diviser le 50 Hz par 20 avec le filtre RC. On veut ensuite la plus courte moyenne glissante qui efface complètement l’oscillation de l’agitation.'), reponses(S3, [['Fréquence de coupure', 50 / Math.sqrt(399), 'Hz', 2, 0.03], ['Fenêtre la plus courte', 6, 's', 0, 0.01], ['Retard moyen de cette fenêtre', 3, 's', 0, 0.02]], 'Une moyenne sur une période entière d’une sinusoïde est nulle. La fenêtre de 30 s du constructeur contient cinq périodes : elle efface aussi l’agitation, mais avec 15 s de retard.', 'RC : 1/√(1 + (f/fc)²) = 1/20. Moyenne : quelle durée contient une oscillation complète ? Le retard vaut la moitié de la fenêtre.'));
+  root.append(h('h3', null, 'Le programme Python à compléter'), h('p', null, 'Les sujets récents donnent souvent un script presque fini. Celui-ci applique la moyenne glissante à un relevé.'), trous(S3, 'py3', CODE3, code3, () => { const b = brut3(), y = moyenne(b.x, DT3, 6), j = b.t.map((_, k) => k).filter(k => k % 3 === 0); return plot({ title: 'Résultat du programme', xl: 'temps (s)', yl: 'mL', h: 200, series: [{ x: j.map(k => b.t[k]), y: j.map(k => b.x[k]), c: '#9aa4ae', l: 'brut (mL)', w: 1 }, { x: j.map(k => b.t[k]), y: j.map(k => y[k]), c: 'var(--c1)', l: 'filtré (mL)' }] }); }));
+  draw();
+}
+WORKSHOPS.push({ id: 's3', title: 'Filtrage', hint: 'Réglez le filtre RC et la moyenne glissante, sans trop retarder la mesure.', mount: mount3, reset: () => { Object.assign(S3, { sig: 'cst', q: 60, fc: 100, W: 0, rep: ['', '', ''], vr: 0, c: {}, cv: 0 }); } });
+
+/* ================= Atelier 4 : liaisons et hyperstatisme ================= */
+const S4 = { l: [], lv: 0, rep: ['', '', '', '', ''], vr: 0, C: { rep: ['', '', '', '', ''], vr: 0 }, o: 'pivot', a: 'pivot', b: 'pivot', c: 'pivot' };
+const LI4 = ['?', 'pivot', 'glissière', 'pivot glissant', 'rotule', 'encastrement'];
+const QL4 = [['0 – 1, en O', 'pivot'], ['1 – 2, en A', 'pivot'], ['2 – 3, en B', 'pivot'], ['3 – 0, en C', 'pivot'], ['0 – 4, disque', 'pivot'], ['0 – 5, en A', 'pivot'], ['5 – 6, en C', 'pivot'], ['6 – 7, en B', 'pivot'], ['7 – 0, tige', 'glissière']];
+function graphe4(ok) {
+  const N = (x, y, t, c) => `<circle cx="${x}" cy="${y}" r="17" style="fill:var(--bg);stroke:${c}" stroke-width="2.4"/>${TXT(x, y + 5, t, 'var(--fg)', 'middle', 13)}`, L = (a, b, t, dx, dy, an) => FIL(`M${a} L${b}`, 'var(--fg)', 1.6) + TXT((a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 + dy, t, 'var(--info)', an || 'middle', 12), n = i => (ok ? QL4[i][1] : (S4.l[i] || '?'));
+  const a = [90, 190], b = [90, 60], c = [250, 60], d = [250, 190], A = [560, 190], B = [430, 60], C = [560, 60], D = [690, 60], E = [690, 190];
+  return `<svg viewBox="0 0 760 236" role="img" aria-label="Graphes des liaisons de l’agitation et du clampage">${TXT(90, 24, 'Agitation', 'var(--fg)', 'middle', 13)}${TXT(560, 24, 'Clampage', 'var(--fg)', 'middle', 13)}${L(a, b, n(0) + ' O', -10, 4, 'end')}${L(b, c, n(1) + ' A', 0, -7)}${L(c, d, n(2) + ' B', 10, 4, 'start')}${L(d, a, n(3) + ' C', 0, 18)}${N(...a, '0', COL.bat)}${N(...b, '1', COL.man)}${N(...c, '2', COL.big)}${N(...d, '3', COL.eff)}
+    ${L(A, B, n(4), -14, 12, 'end')}${FIL(`M${B} L${C}`, COL.res, 1.8, 'stroke-dasharray="6 4"')}${TXT(495, 53, 'ressort', COL.res, 'middle', 12)}${L(A, C, n(5) + ' A', -8, 4, 'end')}${L(C, D, n(6) + ' C', 0, -7)}${L(D, E, n(7) + ' B', 8, 4, 'start')}${L(E, A, n(8), 0, 18)}${N(...A, '0', COL.bat)}${N(...B, '4', COL.man)}${N(...C, '5', COL.par)}${N(...D, '6', COL.big)}${N(...E, '7', COL.eff)}</svg>`;
+}
+function mount4(root) {
+  root.append(h('h2', null, 'Graphe des liaisons et hyperstatisme'), h('p', null, 'Observez les deux mécanismes dans la maquette, puis nommez les liaisons. Le ressort se déforme : ce n’est pas un solide, on le traite comme un effort, en pointillés sur le graphe.'));
+  const fig = h('div', { class: 'pbox armbox' }), gr = h('div', { class: 'pbox armbox' }), sl = h('div', { class: 'opts' }), msg = h('div', { class: 'verdict', id: 'm4' });
+  fig.innerHTML = `<svg viewBox="0 0 760 300" role="img" aria-label="Schémas cinématiques de l’agitation et du clampage">${TXT(4, 14, 'Agitation', 'var(--fg)', 'start', 13)}${TXT(420, 14, 'Clampage', 'var(--fg)', 'start', 13)}${schemaAgit(180, 120, 1.45, 50 * D2R, true)}${schemaClamp(560, 180, 1.75, clampage(P, PMIL), true)}</svg>`;
+  const dl = () => {
+    const n = QL4.filter((q, i) => S4.l[i] === q[1]).length; sl.innerHTML = ''; QL4.forEach((q, i) => sl.append(choix(q[0], LI4.map(v => [v, v === '?' ? 'à choisir' : v]), S4.l[i] || '?', v => { S4.l[i] = v; S4.lv = 0; dl(); })));
+    sl.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { S4.lv = 1; dl(); } }, 'Vérifier'), h('button', { class: 'btn', type: 'button', onclick: () => { S4.l = QL4.map(q => q[1]); S4.lv = 1; dl(); } }, 'Voir la solution')); gr.innerHTML = graphe4(false);
+    setMsg('#m4', !S4.lv ? 'Les graphes se complètent avec vos choix.' : n === 9 ? 'Exact. Tous les pivots ont le même axe, perpendiculaire au plan du schéma.' : n + ' réponse(s) juste(s) sur 9. Quel mouvement reste possible entre les deux pièces ?', !S4.lv ? '' : n === 9 ? 'yes' : 'no');
+  };
+  root.append(fig, sl, msg, gr); dl();
+  const no = [['Solides, bâti compris', 0, 'N<sub>P</sub>'], ['Liaisons', 0, 'N<sub>L</sub>'], ['Cycles du graphe', 0, 'γ'], ['Mobilité', 0, 'm'], ['Degré d’hyperstatisme', 0, 'h']], li = v => no.map((q, i) => [q[0], v[i], q[2], 0]);
+  root.append(h('h3', null, 'Hyperstatisme de l’agitation'), h('div', { class: 'formula', html: 'γ = N<sub>L</sub> − N<sub>P</sub> + 1      h = m + 6·γ − N<sub>c</sub>      ou      h = m − 6·(N<sub>P</sub> − 1) + N<sub>s</sub>' }), h('p', { class: 'small', html: 'N<sub>P</sub> : nombre de solides, bâti compris ; N<sub>L</sub> : nombre de liaisons ; γ : nombre de cycles du graphe ; m : mobilité ; N<sub>c</sub> et N<sub>s</sub> : nombres d’inconnues cinématiques et statiques.' }),
+    reponses(S4, li([4, 4, 1, 1, 3]), 'h = 1 + 6 × 1 − 4 = 3. En statique : 1 − 6 × 3 + 5 × 4 = 3. Les quatre axes doivent être parallèles.', 'Un seul moteur fixe toutes les positions, donc m = 1. Chaque pivot apporte une inconnue cinématique.'));
+  const vt = h('div'), m4 = h('div', { class: 'verdict', id: 'm4p' }), sp = h('div', { class: 'opts' }), op = Object.keys(LIAIS).map(k => [k, LIAIS[k][0]]);
+  const dp = () => { const r = boucleAgit(P, [S4.o, S4.a, S4.b, S4.c].map(x => x || 'pivot')); vt.innerHTML = ''; vt.append(stats([['Inconnues cinématiques Nc', String(r.Nc)], ['Mobilité m', String(r.m)], ['Hyperstatisme h = m + 6 − Nc', String(r.h)]])); setMsg('#m4p', r.h === 0 ? 'Modèle isostatique' + (r.m > 1 ? ', mais avec ' + (r.m - 1) + ' mobilité(s) en trop : une pièce peut bouger sans que le moteur tourne.' : ' : de petits défauts de parallélisme ne créent plus de contraintes.') : 'Hyperstatique de degré ' + r.h + '. Quels défauts d’alignement bloqueraient encore le mécanisme ?', r.h ? 'warn' : r.m > 1 ? 'warn' : 'yes'); };
+  sp.append(choix('En O (0 – 1)', op, S4.o, v => { S4.o = v; dp(); }), choix('En A (1 – 2)', op, S4.a, v => { S4.a = v; dp(); }), choix('En B (2 – 3)', op, S4.b, v => { S4.b = v; dp(); }), choix('En C (3 – 0)', op, S4.c, v => { S4.c = v; dp(); }));
+  root.append(h('h3', null, 'Rendre l’agitation isostatique'), h('p', null, 'Changez les liaisons jusqu’à obtenir h = 0 avec m = 1. La mobilité est calculée par le rang des équations cinématiques.'), sp, m4, vt); dp();
+  root.append(h('h3', null, 'Hyperstatisme du clampage'), h('p', null, 'Le ressort ne compte ni comme solide ni comme liaison. Le disque et la tige peuvent alors bouger l’un sans l’autre.'), reponses(S4.C, li([5, 5, 1, 2, 3]), 'h = 2 + 6 × 1 − 5 = 3. Les deux mobilités montrent le rôle du ressort : le disque peut finir sa course alors que la tige est déjà arrêtée par la tubulure.', 'Solides : 0, 4, 5, 6 et 7. Liaisons : quatre pivots et une glissière. Le disque forme une branche ouverte du graphe.'));
+}
+WORKSHOPS.push({ id: 's4', title: 'Liaisons', hint: 'Complétez les deux graphes, calculez h, puis cherchez un modèle isostatique.', mount: mount4, reset: () => { Object.assign(S4, { l: [], lv: 0, rep: ['', '', '', '', ''], vr: 0, C: { rep: ['', '', '', '', ''], vr: 0 }, o: 'pivot', a: 'pivot', b: 'pivot', c: 'pivot' }); } });
+
+/* ================= Atelier 5 : loi entrée-sortie ================= */
+const S5 = { p: 60, pts: [], rep: ['', '', ''], vr: 0, T: { rep: ['', '', ''], vr: 0 }, c: {}, cv: 0 };
+const CODE5 = [['F1', 'ordonnée de A', ['?', 'yO + r*sin(phi)', 'yO + r*cos(phi)', 'r*sin(phi)'], 'yO + r*sin(phi)'], ['F2', 'second membre', ['?', '(L**2 - R**2 - xA**2 - yA**2)/(2*R)', '(L**2 + R**2 + xA**2 + yA**2)/(2*R)', '(L - R - xA - yA)/(2*R)'], '(L**2 - R**2 - xA**2 - yA**2)/(2*R)'], ['F3', 'solution', ['?', 'atan2(yA, xA) + acos(c/d)', 'atan2(yA, xA)', 'atan2(xA, yA) + acos(c*d)'], 'atan2(yA, xA) + acos(c/d)']];
+const code5 = v => `from math import sin, cos, atan2, acos, sqrt, pi
+import matplotlib.pyplot as plt
+
+r, L, R = ${P.r}, ${P.L}, ${P.R}            # mm
+xO, yO = ${P.ox}, ${P.oy}             # centre de la manivelle, mm
+
+def theta(phi):                # radians
+    xA = xO + r*cos(phi)
+    yA = ${v(0)}
+    c = ${v(1)}
+    d = sqrt(xA**2 + yA**2)
+    return ${v(2)}
+
+angles = range(361)
+incl = [theta(a*pi/180)*180/pi for a in angles]
+plt.plot(angles, incl)
+plt.xlabel("manivelle (deg)")
+plt.ylabel("plateau (deg)")
+plt.show()`;
+function mount5(root) {
+  root.append(h('h2', null, 'Loi entrée-sortie du quatre barres'), h('p', null, 'La manivelle tourne toujours dans le même sens. Le plateau, lui, oscille. Cherchez l’inclinaison θ en fonction de l’angle φ de la manivelle, puis l’amplitude et la durée d’une oscillation.'));
+  const vue = h('div', { class: 'pbox armbox' }), bx = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm5' }), A = Array.from({ length: 361 }, (_, i) => i), cy = cycle(P, { F: 0, d: 0 });
+  const draw = () => {
+    const p = S5.p * D2R, t = theta(P, p);
+    vue.innerHTML = `<svg viewBox="0 0 760 290" role="img" aria-label="Paramétrage du mécanisme d’agitation">${schemaAgit(210, 110, 1.7, p, true)}${TXT(470, 40, 'OA = r = ' + fm(P.r, 0) + ' mm', 'var(--fg)', 'start', 13)}${TXT(470, 62, 'AB = L = ' + fm(P.L, 0) + ' mm', 'var(--fg)', 'start', 13)}${TXT(470, 84, 'CB = R = ' + fm(P.R, 0) + ' mm', 'var(--fg)', 'start', 13)}${TXT(470, 106, 'O : (' + fm(P.ox, 0) + ' ; ' + fm(P.oy, 0) + ') mm depuis C', 'var(--fg)', 'start', 13)}${TXT(470, 134, 'φ : angle de OA avec x, vers la droite')}${TXT(470, 154, 'θ : inclinaison du plateau, sens direct')}${TXT(470, 192, 'φ = ' + S5.p + '°', COL.man, 'start', 15)}${TXT(470, 216, 'θ = ' + fm(t / D2R, 1) + '°', COL.eff, 'start', 15)}</svg>`;
+    bx.innerHTML = st.innerHTML = ''; const s = [{ x: A, y: A.map(v => theta(P, v * D2R) / D2R), c: 'var(--c1)', l: 'modèle (°)' }, { x: A, y: A.map(v => -P.r / P.R / D2R * Math.sin(v * D2R)), c: 'var(--c3)', l: 'approximation −(r/R)·sin φ (°)', dash: '6 4' }]; if (S5.pts.length) s.push({ x: S5.pts.map(q => q[0]), y: S5.pts.map(q => q[1]), c: 'var(--c4)', l: 'relevé', pts: true });
+    bx.append(plot({ title: 'Inclinaison du plateau', xn: 'φ', xl: 'manivelle φ (°)', yl: 'θ (°)', h: 250, xr: [0, 360], yr: [-20, 20], series: s }), plot({ title: 'Rapport des vitesses', xn: 'φ', xl: 'manivelle φ (°)', yl: 'sans unité', h: 180, xr: [0, 360], series: [{ x: A, y: A.map(v => dth(P, v * D2R)), c: 'var(--c2)', l: 'dθ/dφ' }] }));
+    st.append(stats([['Inclinaisons extrêmes', fm(cy.tmin, 1) + '° et +' + fm(cy.tmax, 1) + '°'], ['Période, plateau vide', fm(cy.T, 2) + ' s'], ['Cadence', fm(60 / cy.T, 1) + ' oscillations/min'], ['dθ/dφ ici', fm(dth(P, p), 3)]]));
+    setMsg('#m5', Math.abs(dth(P, p)) < 0.02 ? 'Manivelle et bielle sont presque alignées : le plateau s’arrête et repart dans l’autre sens.' : Math.abs(t) < 1 * D2R ? 'Plateau presque horizontal : c’est là que le drapeau de la bielle coupe le faisceau infrarouge.' : 'Déplacez la manivelle et cherchez les deux positions extrêmes.', '');
+  };
+  root.append(h('div', { class: 'opts' }, sld('Angle de la manivelle', 0, 360, 1, S5.p, v => v + ' °', v => { S5.p = v; later('d5', draw); }), h('button', { class: 'btn pri', type: 'button', onclick: () => { const a = alea(4); S5.pts = Array.from({ length: 13 }, (_, i) => [30 * i, theta(P, 30 * i * D2R) / D2R + 1.2 * a()]); draw(); } }, 'Relever 13 points'), csvBtn(() => S5.pts.length ? lignes('phi_deg;theta_deg', S5.pts.map(q => q[0]), S5.pts.map(q => q[1])) : lignes('phi_deg;theta_deg', A, A.map(v => theta(P, v * D2R) / D2R)))), msg, vue, st, bx, h('p', { class: 'small' }, 'Relevé virtuel : inclinaison lue avec un inclinomètre posé sur le plateau, à ± 0,6°.'));
+  const t60 = theta(P, 60 * D2R) / D2R;
+  root.append(h('h3', null, 'Calculez'), h('p', null, 'Écrivez la fermeture OA + AB + BC + CO = 0, isolez AB, puis prenez la norme au carré : θ reste la seule inconnue.'), h('div', { class: 'formula' }, 'x_A·cos θ + y_A·sin θ = (L² − R² − x_A² − y_A²)/(2R)'), reponses(S5, [['θ pour φ = 60°', t60, '°', 1, 0.03], ['Amplitude approchée, arcsin(r/R)', Math.asin(P.r / P.R) / D2R, '°', 1, 0.02], ['Durée d’un tour à 10 tr/min', 6, 's', 1, 0.01]], 'L’approximation donne la bonne amplitude, car la bielle reste presque verticale.', 'Calculez d’abord x_A = x_O + r·cos φ et y_A = y_O + r·sin φ. La solution utile est θ = atan2(y_A, x_A) + arccos(c/d).'));
+  const mx = cy.th.indexOf(cy.tmax), mn = cy.th.indexOf(cy.tmin), dg = modulo(cy.t[mn] - cy.t[mx], cy.T);
+  root.append(h('h3', null, 'Performance en temps'), h('p', null, 'Le moteur alimenté en 8 V, combien de temps faut-il pour passer d’une inclinaison extrême à l’autre ?'), reponses(S5.T, [['De θ maxi à θ mini', dg, 's', 2, 0.04], ['De θ mini à θ maxi', cy.T - dg, 's', 2, 0.04], ['Vitesse maximale du plateau', Math.max(...cy.p.map((v, i) => Math.abs(dth(P, v * D2R)) * cy.w[i])) / D2R, '°/s', 1, 0.05]], 'Les deux demi-oscillations durent presque autant : ce quatre barres n’a pas de retour rapide.', 'La vitesse de la manivelle est d’environ ' + fm(wVide(P), 2) + ' rad/s. Relevez sur la courbe les angles φ des deux extrêmes, puis |dθ/dφ| maximal.'));
+  root.append(h('h3', null, 'Le programme Python à compléter'), h('p', null, 'Il trace la loi entrée-sortie sur un tour.'), trous(S5, 'py5', CODE5, code5, () => plot({ title: 'Résultat du programme', xn: 'φ', xl: 'manivelle (°)', yl: 'plateau (°)', h: 190, series: [{ x: A, y: A.map(v => theta(P, v * D2R) / D2R), c: 'var(--c1)', l: 'inclinaison (°)' }] }))); draw();
+}
+WORKSHOPS.push({ id: 's5', title: 'Loi entrée-sortie', hint: 'Établissez θ(φ), relevez l’amplitude et la durée d’une oscillation.', mount: mount5, reset: () => { Object.assign(S5, { p: 60, pts: [], rep: ['', '', ''], vr: 0, T: { rep: ['', '', ''], vr: 0 }, c: {}, cv: 0 }); } });
+
+/* ================= Atelier 6 : couple moteur ================= */
+const S6 = { F: 5, d: 0, dyn: true, mes: [], n: 0, rep: ['', '', ''], vr: 0, M: { rep: ['', '', ''], vr: 0 } };
+const reel6 = () => Object.assign({}, P, { eta: P.eta * 0.9, K: P.K * 0.98, Rm: P.Rm * 1.04, Cs: P.Cs * 1.1, Cf: P.Cf * 1.8 });
+const mesure6 = (F, d) => { const Q = reel6(), c = cycle(Q, { F, d }, 180), a = alea(++S6.n + 30); return { F, d, i: c.i.map(v => v * (1 + 0.02 * a()) + 0.0004 * a()), p: c.p, im: c.imax * (1 + 0.01 * a()), T: c.T }; };
+const C6 = im => (P.K * im - P.Cs) * P.N * P.eta;
+function mount6(root) {
+  root.append(h('h2', null, 'Le moteur suffit-il ?'), h('p', null, 'C’est la question centrale des témoignages. Le cas défavorable : une poche pleine, soit environ 5 N, posée loin du centre du plateau. Cherchez le couple maximal à la manivelle, puis comparez-le à ce que le moteur peut fournir.'));
+  const vue = h('div', { class: 'pbox armbox' }), bx = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm6' }), tab = h('div'), PM = 2.5;
+  const draw = () => {
+    const c = cycle(P, { F: S6.F, d: S6.d, dyn: S6.dyn }), cd = coupleDispo(P, PM), m = S6.mes[S6.mes.length - 1], ok = m && m.F === S6.F && m.d === S6.d;
+    vue.innerHTML = `<svg viewBox="0 0 760 262" role="img" aria-label="Effort de la poche sur le plateau">${schemaAgit(230, 118, 1.5, c.p[c.kmax] * D2R, true, S6)}${TXT(500, 50, 'Position la plus défavorable :', 'var(--fg)', 'start', 13)}${TXT(500, 74, 'φ = ' + fm(c.p[c.kmax], 0) + '° ;  θ = ' + fm(c.th[c.kmax], 1) + '°', 'var(--fg)', 'start', 14)}${TXT(500, 104, 'F = ' + fm(S6.F, 1) + ' N ;  d = ' + fm(S6.d, 0) + ' mm', COL.con, 'start', 14)}${TXT(500, 134, 'C maxi = ' + fm(c.Cmax, 3) + ' N·m', COL.man, 'start', 14)}</svg>`;
+    bx.innerHTML = st.innerHTML = tab.innerHTML = ''; const s = [{ x: c.p, y: c.i.map(v => v * 1000), c: 'var(--c1)', l: 'courant simulé (mA)' }]; if (ok) s.push({ x: m.p, y: m.i.map(v => v * 1000), c: 'var(--c2)', l: 'courant mesuré (mA)' });
+    bx.append(plot({ title: 'Couple à fournir à la manivelle', xn: 'φ', xl: 'manivelle φ (°)', yl: 'N·m', h: 220, xr: [0, 360], series: [{ x: c.p, y: c.C, c: 'var(--c1)', l: 'couple (N·m)' }] }), plot({ title: 'Courant du moteur', xn: 'φ', xl: 'manivelle φ (°)', yl: 'mA', h: 200, xr: [0, 360], series: s }));
+    st.append(stats([['Couple maximal', fm(c.Cmax, 3) + ' N·m'], ['Couple disponible à 2,5 W', fm(cd, 2) + ' N·m'], ['Coefficient de sécurité', c.Cmax > 0 ? fm(cd / c.Cmax, 1) : '—'], ['Courant maximal', fm(c.imax * 1000, 1) + ' mA'], ['Cadence', fm(60 / c.T, 2) + ' oscillations/min']]));
+    setMsg('#m6', S6.F < 5 || Math.abs(S6.d) < 90 ? 'Ce n’est pas encore le cas le plus défavorable. Quel effort et quelle distance faut-il choisir ?' : 'Même dans ce cas, le moteur dispose d’environ ' + fm(cd / c.Cmax, 0) + ' fois le couple nécessaire. La cadence baisse de moins de 2 %.', S6.F < 5 || Math.abs(S6.d) < 90 ? '' : 'yes');
+    if (S6.mes.length) tab.append(tableau(['F (N)', 'd (mm)', 'Courant maximal mesuré (mA)', 'Couple déduit (N·m)', 'Couple simulé (N·m)', 'Écart'], S6.mes.map(q => { const a = C6(q.im), b = cycle(P, { F: q.F, d: q.d }).Cmax; return [fm(q.F, 1), fm(q.d, 0), fm(q.im * 1000, 1), fm(a, 3), fm(b, 3), (a > b ? '+' : '') + fm(100 * (a / b - 1), 0) + ' %']; })));
+  };
+  root.append(h('div', { class: 'opts' }, sld('Effort F', 0, 10, 0.5, S6.F, v => fm(v, 1) + ' N', v => { S6.F = v; later('d6', draw); }), sld('Distance au centre d', -110, 110, 5, S6.d, v => v + ' mm', v => { S6.d = v; later('d6', draw); }), chk('Tenir compte de l’inertie du plateau', S6.dyn, v => { S6.dyn = v; draw(); }), h('button', { class: 'btn pri', type: 'button', onclick: () => { S6.mes = S6.mes.filter(q => q.F !== S6.F || q.d !== S6.d); S6.mes.push(mesure6(S6.F, S6.d)); draw(); } }, 'Mesurer le courant'), h('button', { class: 'btn', type: 'button', onclick: () => { S6.mes = []; draw(); } }, 'Effacer'), csvBtn(() => { const c = cycle(P, S6); return lignes('phi_deg;couple_Nm;courant_A', c.p, c.C, c.i); })), msg, vue, st, bx, tab);
+  const A = Array.from({ length: 361 }, (_, i) => Math.abs(dth(P, i * D2R))), gm = Math.max(...A);
+  root.append(h('h3', null, 'Estimez le couple par un bilan de puissances'), h('p', null, 'Négligez l’inertie et les frottements. La puissance fournie à la manivelle est celle que reçoit la poche : C·dφ/dt = F·d·dθ/dt. Prenez F = 5 N, d = 100 mm et |dθ/dφ| maximal = ' + fm(gm, 2) + '.'), reponses(S6, [['Couple maximal à la manivelle', 0.5 * gm, 'N·m', 3, 0.04], ['Puissance à 10 tr/min', 0.5 * gm * Math.PI / 3, 'W', 2, 0.06], ['Couple au moteur, rendement 0,6', 0.5 * gm / 300 * 1000, 'mN·m', 2, 0.05]], 'Il faut environ 0,14 W, pour un moteur de 2,5 W. L’estimation est à quelques pour cent de la simulation complète, qui ajoute le frottement du pivot.', 'Convertissez d en mètres. La réduction de 500 divise le couple et le rendement l’augmente côté moteur : Cm = C/(500 × 0,6).'));
+  root.append(h('h3', null, 'Protocole : mesurer le couple avec le courant'), h('ol', null, ['Alimenter le moteur en 8 V, bielle démontée, et relever le courant à vide i₀.', 'Remonter la bielle, placer une masse de 510 g à 100 mm du centre.', 'Enregistrer le courant pendant deux tours au moins.', 'Relever le courant maximal, puis calculer C = N·η·K·(i − i₀).'].map(x => h('li', null, x))), h('p', null, 'Un élève relève i₀ = 13,5 mA et un maximum de 52 mA. On donne N = 500, η = 0,6 et K = 0,0148 N·m/A.'), reponses(S6.M, [['Couple déduit', 300 * 0.0148 * 0.0385, 'N·m', 3, 0.02], ['Couple disponible pour 2,5 W sous 8 V', 300 * 0.0148 * (0.3125 - 0.0135), 'N·m', 2, 0.03], ['Coefficient de sécurité', (0.3125 - 0.0135) / 0.0385, 'sans unité', 1, 0.05]], 'Le moteur suffit largement. L’écart avec la simulation vient surtout du rendement du réducteur, mal connu.', 'Le courant correspondant à 2,5 W vaut 2,5/8 = 0,3125 A. Retirez i₀ dans les deux cas.'),
+    h('p', { class: 'small' }, 'Le système « réel » de cette page a un rendement plus faible et plus de frottement que le modèle. R, K, le rendement et les longueurs sont estimés : la conclusion garde une grande marge, mais refaites le calcul avec vos valeurs.')); draw();
+}
+WORKSHOPS.push({ id: 's6', title: 'Couple moteur', hint: 'Cherchez le cas le plus défavorable, puis comparez simulation et mesure du courant.', mount: mount6, reset: () => { Object.assign(S6, { F: 5, d: 0, dyn: true, mes: [], rep: ['', '', ''], vr: 0, M: { rep: ['', '', ''], vr: 0 } }); } });
+
+/* ================= Atelier 7 : clampage ================= */
+const S7 = { f: PMIL, k: 1.06, ob: 0, es: 0, rep: ['', ''], vr: 0, E: { rep: ['', '', ''], vr: 0 } };
+const FA = 15, TA = 5, FM7 = 13.2;
+function mount7(root) {
+  root.append(h('h2', null, 'L’effort de clampage'), h('p', null, 'La tige doit appuyer assez fort pour arrêter le sang, mais pas trop pour ne pas blesser un doigt. Le cahier des charges demande 15 N ± 5 N. C’est le ressort qui règle cet effort.'));
+  const vue = h('div', { class: 'pbox armbox' }), bx = h('div'), st = h('div'), msg = h('div', { class: 'verdict', id: 'm7' });
+  const QQ = () => Object.assign({}, P, { k: S7.k });
+  const draw = () => {
+    const Q = QQ(), c = clampage(Q, S7.f, S7.ob), A = Array.from({ length: 91 }, (_, i) => 180 - 2 * i), R = A.map(a => clampage(Q, a, S7.ob)), fin = R[90];
+    vue.innerHTML = `<svg viewBox="0 0 760 262" role="img" aria-label="Schéma cinématique du clampage">${schemaClamp(170, 160, 1.95, c, true, S7.ob)}${TXT(480, 44, 'Longueur du ressort : ' + fm(c.l, 1) + ' mm', COL.res, 'start', 14)}${TXT(480, 68, 'Allongement : ' + fm(Math.max(0, c.l - P.L0), 1) + ' mm', COL.res, 'start', 14)}${TXT(480, 92, 'Tension du ressort : ' + fm(c.T, 1) + ' N', COL.res, 'start', 14)}${TXT(480, 126, (S7.ob ? 'Effort sur l’objet : ' : 'Effort sur le tube : ') + fm(c.F, 1) + ' N', COL.con, 'start', 14)}${S7.ob ? '' : TXT(480, 150, 'Débit restant : ' + fm(100 * passage(Q, c.y), 0) + ' %', 'var(--fg)', 'start', 14)}</svg>`;
+    bx.innerHTML = st.innerHTML = ''; const x = A.map(a => 180 - a); bx.append(plot({ title: 'Effort sous la tige pendant la descente', xn: 'rotation', xl: 'rotation du disque depuis la position haute (°)', yl: 'N', h: 240, xr: [0, 180], yr: [0, 32], series: [{ x, y: R.map(q => q.F), c: 'var(--c1)', l: 'effort (N)' }, ...(S7.ob ? [] : [{ x, y: R.map(q => 20 * passage(Q, q.y)), c: 'var(--c2)', l: 'débit (20 = plein débit)', dash: '5 4' }])], hl: [{ y: 10, l: 'minimum 10 N' }, { y: 20, l: 'maximum 20 N' }] }), plot({ title: 'Couple à fournir au disque', xn: 'rotation', xl: 'rotation du disque depuis la position haute (°)', yl: 'N·m', h: 180, xr: [0, 180], series: [{ x, y: R.map(q => -q.Cd), c: 'var(--c3)', l: 'couple (N·m)' }] }));
+    st.append(stats([['Effort en position basse', fm(fin.F, 1) + ' N'], ['Couple maximal au disque', fm(Math.max(...R.map(q => -q.Cd)), 3) + ' N·m'], ['Couple en position basse', fm(Math.abs(fin.Cd), 3) + ' N·m'], ['Exigence', '15 ± 5 N']]));
+    const F = fin.F, bon = Math.abs(F - FA) <= TA; setMsg('#m7', (S7.ob ? 'Objet dur de ' + S7.ob + ' mm : ' : 'Tubulure : ') + 'effort final ' + fm(F, 1) + ' N. ' + (bon ? 'L’exigence est respectée.' : F > 20 ? 'C’est trop : plus l’objet est haut, plus le ressort s’allonge.' : 'C’est trop peu : le tube pourrait se rouvrir.'), bon ? 'yes' : 'no');
+  };
+  root.append(h('div', { class: 'opts' }, sld('Rotation du disque', 0, 180, 1, 180 - S7.f, v => v + ' °', v => { S7.f = 180 - v; later('d7', draw); }), sld('Raideur du ressort', 0.4, 2, 0.02, S7.k, v => fm(v, 2) + ' N/mm', v => { S7.k = v; later('d7', draw); }), sld('Objet dur sous la tige', 0, 9, 1, S7.ob, v => v ? v + ' mm' : 'aucun, tubulure seule', v => { S7.ob = v; later('d7', draw); })), h('div', { class: 'opts' }, [['Haut', PHAUT], ['Milieu', PMIL], ['Bas', PBAS]].map(b => h('button', { class: 'btn', type: 'button', onclick: () => { S7.f = b[1]; mountWs(); } }, b[0]))), msg, vue, st, bx);
+  const c0 = clampage(P, 0);
+  root.append(h('h3', null, 'Du ressort à la tige'), h('p', null, 'En position basse, on mesure au pied à coulisse un ressort de 81,8 mm. Sa longueur libre est 68 mm, sa raideur 1,06 N/mm. Les deux bras du palonnier mesurent 30 mm.'), reponses(S7, [['Tension du ressort', 1.06 * 13.8, 'N', 1, 0.02], ['Effort sous la tige', 1.06 * 13.8, 'N', 1, 0.03]], 'Les deux bras sont égaux et perpendiculaires aux efforts : le palonnier change la direction de l’effort, pas sa valeur.', 'T = k·(L − L₀), puis équilibre du palonnier en moment autour de A : T·AD = F·AC.'));
+  root.append(h('h3', null, 'Attendu, mesuré, simulé'), h('p', null, 'On place un petit capteur d’effort sous la tige. Il indique ' + fm(FM7, 1) + ' N. La valeur attendue est 15 N et la simulation donne ' + fm(c0.F, 1) + ' N. Calculez les trois écarts relatifs, en prenant la seconde valeur comme référence.'), reponses(S7.E, [['Mesuré / attendu', 100 * (FM7 / FA - 1), '%', 0, 0.06, 0.6], ['Mesuré / simulé', 100 * (FM7 / +c0.F.toFixed(1) - 1), '%', 0, 0.06, 0.6], ['Simulé / attendu', 100 * (c0.F / FA - 1), '%', 1, 0.1, 0.4]], 'Les deux valeurs sont dans l’intervalle de 10 à 20 N : l’exigence est respectée. L’écart entre mesure et simulation vient des frottements, de la raideur réelle du ressort et de la hauteur du capteur.', 'Écart = (valeur − référence)/référence. Gardez le signe.'),
+    h('p', { class: 'small' }, 'La raideur, la longueur libre et l’exigence viennent d’un sujet d’épreuve pratique de 2026. Les longueurs du palonnier et du disque sont estimées : le modèle retrouve l’effort attendu, ce qui ne prouve pas que chaque cote est exacte.')); draw();
+}
+WORKSHOPS.push({ id: 's7', title: 'Clampage', hint: 'Faites descendre la tige et suivez l’allongement du ressort.', mount: mount7, reset: () => { Object.assign(S7, { f: PMIL, k: P.k, ob: 0, rep: ['', ''], vr: 0, E: { rep: ['', '', ''], vr: 0 } }); } });
+
+/* ================= Atelier 8 : essais et bilan ================= */
+const CONF = [['A', { W1: 0.05, sa: 0, W2: 0.05, ant: 2 }, 'aucun filtre, agitation jusqu’au bout'], ['B', { W1: 30, sa: 0, W2: 30, ant: 2 }, 'moyenne sur 30 s, agitation jusqu’au bout'], ['C', { W1: 30, sa: 0, W2: 30, ant: 17 }, 'comme B, clampage avancé de 17 mL'], ['D', { W1: 30, sa: 20, W2: 2, ant: 2 }, 'moyenne sur 30 s, agitation arrêtée à 20 mL de la fin'], ['E', { W1: 6, sa: 20, W2: 2, ant: 2 }, 'comme D, moyenne sur 6 s']];
+const S8 = { k: 0, q: 60, fait: {}, chr: 0, du: 240 }, REEL8 = { g: 9, pert: 0.024, ck: 1.003, p: 1 };
+let mem8 = {};
+const res8 = (k, q, v) => { const c = [k, q, v, P.r, P.K, P.rho, P.k].join(); return mem8[c] || (mem8[c] = prelevement(P, CONF[k][1], q, 450, v ? REEL8 : {})); };
+function mount8(root) {
+  root.append(h('h2', null, 'Essais et conclusion'), h('p', null, 'Le volume programmé est 450 mL. Le microcontrôleur doit décider quand arrêter l’agitation et quand pincer le tube. Prévoyez le résultat des cinq programmes, puis lancez les essais. Un bon programme doit tenir ± 4 mL quel que soit le débit du donneur.'));
+  const chips = h('div', { class: 'chips' }), bx = h('div'), msg = h('div', { class: 'verdict', id: 'm8' }), tab = h('div'), DQ = [40, 60, 100], sg = v => (v > 0 ? '+' : '') + fm(v, 1);
+  const draw = () => {
+    [...chips.children].forEach((b, i) => b.classList.toggle('on', i === S8.k)); const k = S8.k, a = res8(k, S8.q, 0), ok = S8.fait[k], b = ok ? res8(k, S8.q, 1) : null, r = b || a, i0 = r.t.findIndex(x => x > Math.max(0, r.tc - 28)); bx.innerHTML = tab.innerHTML = '';
+    const x = r.t.slice(i0); bx.append(plot({ title: 'Fin du prélèvement, ' + (ok ? 'essai réel' : 'simulation') + ', programme ' + CONF[k][0], xl: 'temps (s)', yl: 'mL', h: 260, series: [{ x, y: r.M.slice(i0), c: 'var(--c1)', l: 'volume mesuré après filtrage (mL)' }, { x, y: r.V.slice(i0), c: 'var(--c2)', l: 'volume réel (mL)', w: 2.6 }, { x: [r.tc, r.tc + 0.01], y: [380, 520], c: 'var(--c4)', l: 'ordre de clampage', dash: '4 3' }, ...(r.tag != null && r.tag > x[0] ? [{ x: [r.tag, r.tag + 0.01], y: [380, 520], c: 'var(--c3)', l: 'arrêt de l’agitation', dash: '4 3' }] : [])], yr: [405, 480], hl: [{ y: 450, l: 'volume programmé' }] }));
+    tab.append(tableau(['Programme', 'Écart simulé à 40 / 60 / 100 mL/min', 'Écart réel à 40 / 60 / 100 mL/min', '± 4 mL'], CONF.map((c, i) => { const f = v => DQ.map(q => sg(res8(i, q, v).e)).join(' / ') + ' mL', o = S8.fait[i]; return [c[0] + ' : ' + c[2], f(0), o ? f(1) : '…', o ? verdictTag(DQ.every(q => Math.abs(res8(i, q, 1).e) <= 4)) : 'à tester']; })));
+    const n = Object.keys(S8.fait).length, bon = DQ.every(q => Math.abs(res8(k, q, 1).e) <= 4); setMsg('#m8', !ok ? 'Prévoyez : trop de sang, ou pas assez ? Lancez ensuite l’essai réel.' : 'Programme ' + CONF[k][0] + ' : ' + sg(b.e) + ' mL à ' + S8.q + ' mL/min. ' + (bon ? 'Il respecte ± 4 mL aux trois débits.' : Math.abs(b.e) <= 4 ? 'Il convient à ce débit, mais pas aux trois.' : 'Il ne respecte pas ± 4 mL.') + (n < 5 ? ' Il reste ' + (5 - n) + ' programme(s) à tester.' : ' Tous les programmes sont testés : vous pouvez conclure.'), !ok ? '' : bon ? 'yes' : 'no');
+  };
+  CONF.forEach((c, i) => chips.append(h('button', { class: 'chip', type: 'button', onclick: () => { S8.k = i; draw(); } }, 'Programme ' + c[0])));
+  root.append(chips, h('div', { class: 'opts' }, choix('Débit du donneur', DQ.map(q => [q, q + ' mL/min']), S8.q, v => { S8.q = +v; draw(); }), h('button', { class: 'btn pri', type: 'button', onclick: () => { S8.fait[S8.k] = true; draw(); } }, 'Lancer l’essai réel'), h('button', { class: 'btn', type: 'button', onclick: () => { S8.fait = {}; draw(); } }, 'Effacer les essais')), msg, bx, tab, h('p', { class: 'small' }, 'Les programmes A à E et le système « réel » sont propres à cette page. Le dossier technique donne la moyenne sur 30 s, les diagrammes SysML l’arrêt de l’agitation à 20 mL de la fin. Il ne dit pas comment la moyenne change après cet arrêt.'));
+  const cy = cycle(P, { F: 5, d: 100 }), c0 = clampage(P, 0);
+  root.append(h('h3', null, 'Le système répond-il au cahier des charges ?'), tableau(['Critère', 'Attendu', 'Obtenu sur le jumeau', 'À discuter'], [['Cadence d’agitation', '10 oscillations/min', fm(60 / cy.T, 1) + ' avec 5 N à 100 mm', 'le moteur choisi donne une grande marge'], ['Couple moteur', 'inférieur au couple disponible', fm(cy.Cmax, 2) + ' N·m pour ' + fm(coupleDispo(P, 2.5), 1) + ' N·m', 'rendement et constantes à mesurer'], ['Volume à l’arrêt', '± 4 mL', 'tenu avec le programme E', 'le débit change d’un donneur à l’autre'], ['Effort de clampage', '15 ± 5 N', fm(c0.F, 1) + ' N', 'plus élevé sur un objet haut : risque de pincement'], ['Autonomie', '74 h (document)', 'non simulée', 'usage en collecte mobile']]));
+  const tx = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), ch = h('b', { class: 'mono' }, tx(S8.du)), stop = () => { clearInterval(S8.chr); S8.chr = 0; bC.textContent = 'Démarrer'; }, bC = h('button', { class: 'btn pri', type: 'button', onclick: () => { if (S8.chr) { stop(); ch.textContent = tx(S8.du); return; } const t0 = Date.now(); bC.textContent = 'Arrêter'; S8.chr = setInterval(() => { const r = Math.max(0, S8.du - Math.floor((Date.now() - t0) / 1000)); if (!ch.isConnected || !r) stop(); ch.textContent = r ? tx(r) : 'Stop, c’est fini'; }, 250); } }, 'Démarrer');
+  root.append(h('h3', null, 'Entraînez-vous aux synthèses'), h('p', null, 'Au CCINP, on présente une courte synthèse à la fin de chaque partie, puis une synthèse globale. Annoncez l’objectif, une valeur chiffrée et ce qu’elle apporte à la suite.'), h('div', { class: 'opts' }, choix('Durée', [[60, 'fin de partie : 1 min'], [240, 'synthèse globale : 4 min']], S8.du, v => { S8.du = +v; if (S8.chr) stop(); ch.textContent = tx(S8.du); }), bC, ch)); draw();
+}
+WORKSHOPS.push({ id: 's8', title: 'Essais et bilan', hint: 'Prévoyez puis testez cinq programmes d’arrêt, et répondez à la problématique.', mount: mount8, reset: () => { Object.assign(S8, { k: 0, q: 60, fait: {} }); } });
+
+/* ---------- activités ---------- */
+/* ORAL : question issue du retour d'oral ; TPC : inspirée des TP publiés sur l'Hemomixeur */
+const ORAL = '<span class="tag doc">oral</span> ', TPC = '<span class="tag cat">TP publié</span> ';
+const ACT = {
+  s1: {
+    title: 'Prendre en main l’Hemomixeur', level: 'Niveau 1 · Découvrir', time: '25 min', course: 'presentation',
+    goal: 'Suivre un prélèvement complet, montrer les constituants des chaînes et formuler la problématique.',
+    steps: [
+      'Lancez un prélèvement complet en accéléré. Notez l’ordre des étapes.',
+      ORAL + 'Montrez sur la maquette chaque constituant de la chaîne d’énergie de l’agitation. À quoi sert le réducteur ?',
+      ORAL + 'Montrez la jauge de pesée. Que mesure-t-elle exactement ?',
+      'Choisissez « Mécanisme d’agitation ». Décrivez les mouvements de la manivelle, de la bielle et du plateau.',
+      TPC + 'Choisissez « Clampage seul ». Décrivez les trois positions de la tige et leur rôle.',
+      'Dans quelle position le ressort s’allonge-t-il ? Pourquoi ?',
+      ORAL + 'Cachez la figure des chaînes d’information et d’énergie, puis refaites-la de mémoire.',
+      ORAL + 'Rédigez la problématique, puis comparez-la à la proposition.'
+    ],
+    defi: { q: 'La batterie a une capacité de 3,8 Ah et le constructeur annonce 74 h d’autonomie. Quel est le courant moyen consommé ? Un moteur qui absorbe 20 mA en agitation continue suffit-il à l’expliquer ?',
+      a: 'I = 3,8/74 = <b>51 mA</b>. Le moteur d’agitation en représente moins de la moitié. Le reste alimente le microcontrôleur, l’afficheur, les jauges et les infrarouges.' },
+    qcm: [
+      { q: 'Quelle grandeur le capteur mesure-t-il pour connaître le volume prélevé ?', o: ['Le débit dans la tubulure', 'La masse posée sur le capteur', 'La hauteur de sang', 'La pression du donneur'], a: 1, w: 'Le volume est calculé : V = m/ρ, avec ρ = 1,0605 g/mL.' },
+      { q: 'Quel est le rôle du réducteur 500:1 ?', o: ['Augmenter la vitesse', 'Réduire la vitesse et augmenter le couple', 'Transformer la rotation en translation', 'Mesurer la position'], a: 1, w: 'Le moteur tourne à environ 5 000 tr/min, la manivelle à 10 tr/min.' },
+      { q: 'Pourquoi agite-t-on la poche ?', o: ['Pour refroidir le sang', 'Pour mélanger le sang et l’anticoagulant', 'Pour accélérer le débit', 'Pour étalonner le capteur'], a: 1, w: 'Sans mélange régulier, des caillots se forment.' },
+      { q: 'À quoi sert la position milieu du clamp ?', o: ['À arrêter le sang', 'À retenir le tube sans l’écraser', 'À poser la tubulure', 'À peser la poche'], a: 1, w: 'La tige est au ras du bloc : le tube ne peut plus sortir, mais le sang passe.' },
+      { q: 'Quel constituant commande le moteur d’agitation ?', o: ['Un pont en H', 'Un transistor MOSFET', 'Un variateur de fréquence', 'Un relais thermique'], a: 1, w: 'Ce moteur tourne dans un seul sens, en tout ou rien. Le pont en H sert au clampage, qui demande deux sens.' }
+    ]
+  },
+  s2: {
+    title: 'Étudier la chaîne de pesée', level: 'Niveau 2 · Comprendre', time: '30 min', course: 'pesee',
+    goal: 'Relever la caractéristique du capteur, dimensionner l’amplification et justifier la résolution.',
+    steps: [
+      ORAL + 'Où la barre se déforme-t-elle le plus ? Quelles jauges s’allongent, lesquelles se raccourcissent ?',
+      TPC + 'Relevez la tension pour 0, 200, 400, 600, 800 et 1 000 g.',
+      TPC + 'La courbe est-elle une droite ? Donnez sa pente avec son unité.',
+      'Comparez la pente mesurée à celle du modèle. Quel est l’écart relatif ?',
+      TPC + 'Pourquoi faut-il amplifier le signal ? Calculez le gain.',
+      'Calculez le plus petit volume que l’automate peut distinguer.',
+      'Appliquez la tare seule, puis l’étalonnage seul. Quelle erreur chacun corrige-t-il ?',
+      'Concluez : la chaîne de pesée permet-elle ± 4 mL ?'
+    ],
+    defi: { q: 'Le facteur de jauge vaut K = 2 et le pont est complet : S = K·ΔL/L. Quelle est la déformation des jauges pour 4 kg, puis pour 1 kg ? Une jauge de 5 mm s’allonge de combien dans le second cas ?',
+      a: 'Pour 4 kg : 2,2·10⁻³/2 = 1,1·10⁻³, soit 1 100 µm/m. Pour 1 kg : <b>275 µm/m</b>. Allongement : 275·10⁻⁶ × 5 mm = <b>1,4 µm</b>. On ne peut pas le voir : d’où le pont de jauges.' },
+    qcm: [
+      { q: 'Quelle est la grandeur de sortie du pont de jauges ?', o: ['Un nombre binaire', 'Une tension de quelques millivolts', 'Un courant de 1 A', 'Une fréquence'], a: 1, w: 'Avec 8 V d’alimentation et 1 kg, le pont délivre 4,4 mV.' },
+      { q: 'Pourquoi utiliser quatre jauges plutôt qu’une ?', o: ['Pour peser quatre poches', 'Pour multiplier le signal et compenser la température', 'Pour alimenter le moteur', 'Pour réduire la masse'], a: 1, w: 'Deux jauges s’allongent et deux se raccourcissent. Une dilatation commune aux quatre ne change pas la tension du pont.' },
+      { q: 'Quelle erreur la tare corrige-t-elle ?', o: ['L’erreur de pente', 'Le décalage du zéro', 'Le bruit', 'Le retard'], a: 1, w: 'On retire la valeur lue plateau vide. La pente se règle avec une masse étalon.' },
+      { q: 'Combien de valeurs différentes un convertisseur 10 bits peut-il donner ?', o: ['10', '100', '1 024', '65 536'], a: 2, w: '2¹⁰ = 1 024.' },
+      { q: 'Quelle masse correspond à 450 mL de sang ?', o: ['424 g', '450 g', '477 g', '954 g'], a: 2, w: '450 × 1,0605 = 477 g. Diviser au lieu de multiplier donne 424 g.' }
+    ]
+  },
+  s3: {
+    title: 'Filtrer la mesure', level: 'Niveau 3 · PSI*', time: '30 min', course: 'filtrage',
+    goal: 'Choisir un filtre RC et une moyenne glissante, et comprendre le prix à payer : le retard.',
+    steps: [
+      ORAL + 'Observez le signal brut. Citez les deux perturbations et leur fréquence.',
+      ORAL + 'Réglez le filtre RC pour effacer le 50 Hz. L’oscillation lente disparaît-elle ?',
+      'Descendez la coupure à 0,02 Hz. Quel est l’inconvénient pendant le remplissage ?',
+      'Revenez à 2 Hz. Augmentez la fenêtre de la moyenne et notez les valeurs qui annulent l’ondulation.',
+      'Expliquez pourquoi 4 s convient moins bien que 6 s.',
+      'Passez au remplissage. Mesurez l’écart moyen pour 6 s, 12 s et 30 s.',
+      'Reliez cet écart au débit et à la fenêtre par une formule.',
+      'Complétez le programme Python, puis expliquez chaque ligne à voix haute.'
+    ],
+    defi: { q: 'Le filtre RC doit couper à 2,5 Hz avec un condensateur de 1 µF. Quelle résistance faut-il ? De combien ce filtre retarde-t-il la mesure d’un volume qui augmente régulièrement ?',
+      a: 'R = 1/(2π·C·fc) = 1/(2π × 10⁻⁶ × 2,5) = <b>64 kΩ</b>. Le retard vaut τ = RC = <b>64 ms</b>, négligeable devant les 3 s de la moyenne glissante.' },
+    qcm: [
+      { q: 'Pourquoi le filtre RC à 2,5 Hz n’efface-t-il pas l’effet de l’agitation ?', o: ['Le condensateur est trop petit', 'La fréquence de l’agitation est sous la coupure', 'Le signal est trop faible', 'Le filtre est passe-haut'], a: 1, w: '0,167 Hz est quinze fois plus bas que 2,5 Hz : le filtre laisse passer.' },
+      { q: 'Quelles fenêtres annulent une oscillation de période 6 s ?', o: ['3 s, 9 s, 15 s', '6 s, 12 s, 30 s', '4 s, 8 s, 16 s', 'Toutes les fenêtres de plus de 6 s'], a: 1, w: 'Il faut un nombre entier de périodes.' },
+      { q: 'Pendant le remplissage à débit constant, que fait une moyenne glissante de largeur W ?', o: ['Elle avance la mesure de W', 'Elle retarde la mesure de W/2', 'Elle double le débit', 'Elle ne change rien'], a: 1, w: 'La moyenne d’une rampe est égale à sa valeur au milieu de la fenêtre.' },
+      { q: 'À 60 mL/min, quel volume une fenêtre de 30 s fait-elle oublier ?', o: ['1 mL', '7,5 mL', '15 mL', '30 mL'], a: 2, w: '60 mL/min = 1 mL/s. Retard de 15 s, donc 15 mL.' },
+      { q: 'Quel est l’avantage d’une fenêtre large ?', o: ['Un retard plus faible', 'Un bruit aléatoire mieux atténué', 'Une meilleure résolution du capteur', 'Un calcul plus rapide'], a: 1, w: 'Plus on moyenne de points, plus le bruit se compense. Mais le retard augmente.' }
+    ]
+  },
+  s4: {
+    title: 'Modéliser les liaisons', level: 'Niveau 2 · Comprendre', time: '30 min', course: 'liaisons',
+    goal: 'Tracer les graphes des liaisons, calculer le degré d’hyperstatisme et proposer un modèle isostatique.',
+    steps: [
+      TPC + 'Identifiez les classes d’équivalence des deux mécanismes.',
+      TPC + 'Donnez le nom et l’axe de chaque liaison.',
+      TPC + 'Tracez les graphes, puis les schémas cinématiques, sur papier.',
+      'Calculez h pour l’agitation avec les deux formules.',
+      'Quelles conditions géométriques les axes doivent-ils respecter ?',
+      'Trouvez deux modèles isostatiques de l’agitation avec m = 1.',
+      'Calculez m et h pour le clampage. Que représentent les deux mobilités ?',
+      'Dans Méca3D, l’étude refuse de démarrer à cause de contraintes redondantes. Que modifiez-vous ?'
+    ],
+    defi: { q: 'On remplace la liaison pivot en A par une rotule et la liaison pivot en B par un pivot glissant. Calculez N<sub>c</sub>, m et h. La cinématique du plateau change-t-elle ?',
+      a: 'N<sub>c</sub> = 1 + 3 + 2 + 1 = 7. La mobilité reste m = 1, donc h = 1 + 6 − 7 = <b>0</b>. Le mouvement du plateau est le même : on a seulement supprimé les contraintes en trop.' },
+    qcm: [
+      { q: 'Pourquoi le ressort n’est-il pas un solide du graphe ?', o: ['Il est trop léger', 'Il se déforme', 'Il est en acier', 'Il est fixé au bâti'], a: 1, w: 'Un solide garde ses distances. Le ressort s’allonge : on le représente comme un effort entre 4 et 5.' },
+      { q: 'Quel est le degré d’hyperstatisme d’un quatre barres à quatre pivots ?', o: ['h = 0', 'h = 1', 'h = 3', 'h = 6'], a: 2, w: 'h = m + 6·γ − Nc = 1 + 6 − 4 = 3.' },
+      { q: 'Quelle est la mobilité du mécanisme d’agitation ?', o: ['m = 0', 'm = 1', 'm = 2', 'm = 3'], a: 1, w: 'L’angle de la manivelle fixe toute la configuration.' },
+      { q: 'Quelle est la liaison entre la tige du clamp et le bâti dans ce modèle ?', o: ['Un pivot', 'Une glissière', 'Une rotule', 'Un appui plan'], a: 1, w: 'La tige monte et descend. Elle ne doit pas tourner, sinon sa tête quitterait le tube.' },
+      { q: 'Quelle conséquence a l’hyperstatisme lors du montage ?', o: ['Le mécanisme va plus vite', 'Il faut des axes bien parallèles ou du jeu', 'Il faut un second moteur', 'Aucune'], a: 1, w: 'Un défaut de parallélisme crée des efforts dans les liaisons.' }
+    ]
+  },
+  s5: {
+    title: 'Établir la loi entrée-sortie', level: 'Niveau 2 · Comprendre', time: '35 min', course: 'loi',
+    goal: 'Calculer l’inclinaison du plateau, la comparer au relevé et mesurer la durée des inclinaisons.',
+    steps: [
+      ORAL + 'Relevez les deux inclinaisons extrêmes. Pour quels angles de manivelle ?',
+      TPC + 'Écrivez la fermeture géométrique et trouvez l’équation en θ.',
+      'Calculez θ pour φ = 60°, puis vérifiez.',
+      TPC + 'Relevez treize points et comparez-les au modèle.',
+      'L’approximation −(r/R)·sin φ est-elle suffisante ?',
+      ORAL + 'Calculez la durée entre deux inclinaisons extrêmes.',
+      'Changez la manivelle dans l’atelier 1 (15 mm au lieu de 12). Que devient l’amplitude ?',
+      'Complétez le programme Python.'
+    ],
+    defi: { q: 'On veut une inclinaison de ± 20° sans changer le bras BC de 45 mm. Quelle manivelle faut-il ? Que devient le couple moteur pour la même poche ?',
+      a: 'sin 20° = r/45, donc r = <b>15,4 mm</b>. Le rapport r/R passe de 0,27 à 0,34 : le couple augmente d’environ <b>28 %</b>.' },
+    qcm: [
+      { q: 'Quelle est la fonction du mécanisme à quatre barres ?', o: ['Transformer une rotation continue en rotation alternée', 'Transformer une rotation en translation', 'Réduire la vitesse de 500', 'Bloquer le plateau'], a: 0, w: 'La manivelle fait des tours complets, le plateau oscille.' },
+      { q: 'Que vaut dθ/dφ quand le plateau est à une inclinaison extrême ?', o: ['1', '0,27', '0', '−1'], a: 2, w: 'La vitesse du plateau s’annule avant de changer de sens.' },
+      { q: 'Quelle longueur fixe en premier lieu l’amplitude ?', o: ['La bielle AB', 'Le rapport OA/BC', 'La hauteur du plateau', 'La largeur du plateau'], a: 1, w: 'sin θmax ≈ r/R.' },
+      { q: 'La manivelle fait 10 tr/min. Combien d’oscillations complètes par minute ?', o: ['5', '10', '20', '500'], a: 1, w: 'Un tour donne un aller et un retour, donc une oscillation.' },
+      { q: 'Comment l’automate sait-il que le plateau est horizontal ?', o: ['Avec le capteur de pesée', 'Avec un drapeau qui coupe un faisceau infrarouge', 'Avec un codeur incrémental', 'Avec un inclinomètre'], a: 1, w: 'Le drapeau est fixé à la bielle. Le plateau s’arrête à l’horizontale en fin de prélèvement.' }
+    ]
+  },
+  s6: {
+    title: 'Valider le moteur', level: 'Niveau 3 · PSI*', time: '40 min', course: 'couple',
+    goal: 'Trouver le couple dans le cas le plus défavorable, le mesurer par le courant et conclure sur le moteur.',
+    steps: [
+      ORAL + 'Quel est le cas le plus défavorable ? Justifiez l’effort et sa position.',
+      ORAL + 'Relevez le couple maximal pour 5 N à 0, 50 et 100 mm. Comment évolue-t-il ?',
+      'Décochez l’inertie. Le couple change-t-il ? Peut-on parler de quasi-statique ?',
+      'Retrouvez le couple maximal par un bilan de puissances.',
+      ORAL + 'Proposez un protocole pour obtenir le couple à partir de mesures sur le système.',
+      ORAL + 'Mesurez le courant pour trois positions et calculez le couple.',
+      ORAL + 'Commentez les écarts entre simulation et mesure.',
+      ORAL + 'Répondez : le moteur suffit-il ? Donnez un coefficient de sécurité.'
+    ],
+    defi: { q: 'Le plateau a une inertie estimée à 6·10⁻³ kg·m². Il oscille de ± 15,5° à 10 oscillations par minute. Quel est le couple d’inertie maximal sur le plateau ? Comparez-le au moment de la poche, 5 N à 100 mm.',
+      a: 'Accélération maximale : θmax·ω² = 0,27 × 1,047² = 0,30 rad/s². Couple : 0,006 × 0,30 = <b>1,8 mN·m</b>. La poche donne 500 mN·m, presque 300 fois plus : l’étude est quasi statique.' },
+    qcm: [
+      { q: 'Quel est le cas le plus défavorable pour le moteur ?', o: ['Poche vide au centre', 'Poche pleine au centre', 'Poche pleine loin du centre', 'Plateau vide'], a: 2, w: 'Le moment vaut F·d : il faut à la fois un grand effort et un grand bras de levier.' },
+      { q: 'Pourquoi le courant permet-il de connaître le couple ?', o: ['Le couple est proportionnel à la tension', 'Le couple électromagnétique est proportionnel au courant', 'Le courant est constant', 'La vitesse est nulle'], a: 1, w: 'Cm = K·i. On retire le courant à vide pour enlever les frottements du moteur.' },
+      { q: 'Dans Méca3D, le couple affiché est celui de la manivelle. Comment obtenir le couple au moteur ?', o: ['Multiplier par 500', 'Diviser par 500·η', 'Diviser par η seulement', 'Ne rien changer'], a: 1, w: 'C’est un piège fréquent : le logiciel donne souvent le couple en sortie de réducteur.' },
+      { q: 'Pourquoi le courant repasse-t-il sous sa valeur moyenne pendant une moitié du tour ?', o: ['La batterie se vide', 'La poche entraîne le mécanisme en descendant', 'Le moteur s’arrête', 'Le capteur sature'], a: 1, w: 'Le poids est moteur pendant la descente et résistant pendant la montée.' },
+      { q: 'La mesure donne 20 % de couple de plus que la simulation. Quelle cause est la plus plausible ?', o: ['La masse du sang a doublé', 'Le rendement du réducteur est plus faible que prévu', 'Le moteur tourne à l’envers', 'La pesanteur a changé'], a: 1, w: 'Les frottements et le rendement sont les paramètres les moins bien connus.' }
+    ]
+  },
+  s7: {
+    title: 'Vérifier l’effort de clampage', level: 'Niveau 2 · Comprendre', time: '30 min', course: 'clampage',
+    goal: 'Relier l’allongement du ressort à l’effort sous la tige et comparer trois valeurs : attendue, mesurée, simulée.',
+    steps: [
+      'Faites tourner le disque. À partir de quel angle le ressort s’allonge-t-il ?',
+      'À quel moment le débit s’annule-t-il ? Quel est alors l’effort ?',
+      TPC + 'Relevez l’effort attendu dans le cahier des charges.',
+      TPC + 'Proposez un protocole pour mesurer l’effort sur le système.',
+      TPC + 'Calculez les trois écarts relatifs et concluez.',
+      'Cherchez les raideurs qui respectent l’exigence.',
+      'Placez un objet dur sous la tige. À partir de quelle hauteur dépasse-t-on 20 N ?',
+      'Lisez le couple en position basse. Le moteur doit-il rester alimenté ?'
+    ],
+    defi: { q: 'Le ressort est remplacé par une barre rigide de 68 mm. Que se passe-t-il quand la tubulure est écrasée ? Quel constituant fixe alors l’effort ?',
+      a: 'Il manque environ 14 mm de course : le disque se bloque avant la position basse. L’effort n’est plus limité que par le <b>couple de blocage du moteur</b>, multiplié par 500. Il peut couper le tube ou blesser un doigt. Le ressort est un limiteur d’effort.' },
+    qcm: [
+      { q: 'Quel est le rôle principal du ressort ?', o: ['Faire remonter la tige', 'Limiter l’effort de serrage', 'Peser la poche', 'Guider la tige'], a: 1, w: 'Le disque finit sa course en allongeant le ressort. L’effort dépend de l’allongement, pas du couple moteur.' },
+      { q: 'Avec k = 1,06 N/mm et un allongement de 14 mm, quelle est la tension du ressort ?', o: ['1,5 N', '13,2 N', '14,8 N', '72 N'], a: 2, w: 'T = 1,06 × 14 = 14,8 N. On n’utilise pas la longueur totale du ressort.' },
+      { q: 'Pourquoi le clamp reste-t-il fermé sans courant dans ce modèle ?', o: ['Le tube colle', 'La tension du ressort passe par l’axe du disque', 'Le disque est freiné par un aimant', 'La tige est vissée'], a: 1, w: 'En position basse, D, O et E sont presque alignés : le moment sur le disque est nul. Le réducteur aide aussi.' },
+      { q: 'Comment les trois positions du disque sont-elles repérées ?', o: ['Avec un potentiomètre', 'Avec des trous et deux capteurs infrarouges', 'Avec le courant du moteur', 'Avec une minuterie'], a: 1, w: 'Deux capteurs donnent deux bits, donc jusqu’à quatre codes. Trois suffisent.' },
+      { q: 'Un doigt plus épais que le tube se trouve sous la tige. L’effort final est…', o: ['plus faible', 'plus élevé', 'identique', 'nul'], a: 1, w: 'La tige s’arrête plus haut, donc le ressort s’allonge davantage.' }
+    ]
+  },
+  s8: {
+    title: 'Tester et conclure', level: 'Niveau 3 · Synthèse', time: '30 min', course: 'oral',
+    goal: 'Choisir le programme d’arrêt, comparer simulation et réel, et répondre à la problématique.',
+    steps: [
+      'Pour chaque programme, prévoyez le signe de l’erreur avant de regarder.',
+      'Lancez les cinq essais réels.',
+      'Expliquez l’erreur du programme A par l’oscillation du signal.',
+      'Expliquez pourquoi le programme C convient à 60 mL/min, mais pas à 100 mL/min.',
+      'Pourquoi arrête-t-on l’agitation avant la fin ?',
+      ORAL + 'Commentez les écarts entre simulation et essai réel.',
+      ORAL + 'Remplissez de mémoire le bilan : agitation, couple, volume, clampage.',
+      ORAL + 'Présentez une synthèse d’une minute, puis la synthèse globale de quatre minutes.'
+    ],
+    defi: { q: 'Avec le programme B, estimez l’erreur à 100 mL/min. Prenez en compte le retard de la moyenne, l’anticipation de 2 mL et la fermeture du clamp : 125° de rotation à 10 tr/min, dont environ la moitié avant l’arrêt complet du sang.',
+      a: 'Débit : 1,67 mL/s. Retard : 15 × 1,67 = 25 mL. Fermeture : 125/360 × 6 s = 2,1 s, dont 1 s à plein débit, soit 1,7 mL. Total : 25 + 1,7 − 2 = <b>environ + 25 mL</b>. La simulation donne 24 mL.' },
+    qcm: [
+      { q: 'Pourquoi l’automate arrête-t-il l’agitation avant la fin ?', o: ['Pour économiser la batterie', 'Pour mesurer sans oscillation et avec moins de retard', 'Pour laisser refroidir le moteur', 'Pour poser la tubulure'], a: 1, w: 'Sans oscillation, une moyenne courte suffit : la mesure devient plus rapide et plus précise.' },
+      { q: 'Quel programme respecte ± 4 mL aux trois débits ?', o: ['A : aucun filtre', 'B : moyenne sur 30 s', 'C : anticipation fixe', 'E : moyenne sur 6 s et arrêt de l’agitation'], a: 3, w: 'L’anticipation fixe ne convient qu’à un seul débit.' },
+      { q: 'L’essai réel s’écarte de la simulation. Quelle est la bonne réaction ?', o: ['Rejeter la mesure', 'Chercher un phénomène absent ou mal évalué dans le modèle', 'Changer de système', 'Modifier la courbe'], a: 1, w: 'Étalonnage, amplitude de l’oscillation, rendement : on corrige le modèle, puis on compare de nouveau.' },
+      { q: 'Que doit contenir une synthèse de fin de partie ?', o: ['Tous les calculs', 'L’objectif, une valeur chiffrée et son intérêt pour la suite', 'La liste du matériel', 'Seulement la conclusion du TP'], a: 1, w: 'Une minute suffit. L’examinateur note ce que vous dites, il ne relit pas vos brouillons.' },
+      { q: 'Le moteur est largement surdimensionné. Quelle conclusion est la plus juste ?', o: ['Le moteur est inadapté', 'Il répond au besoin, avec de la marge pour les frottements et le vieillissement', 'La simulation est fausse', 'Il faut supprimer le réducteur'], a: 1, w: 'Le même moteur sert aussi au clampage, ce qui simplifie la fabrication et la maintenance.' }
+    ]
+  }
+};
+/* répartit la place des bonnes réponses (les listes de valeurs gardent leur ordre) */
+Object.values(ACT).forEach((a, i) => a.qcm.forEach((q, j) => { if (q.o.some(o => /\d|[=Σθ]|^[A-E] :/.test(o))) return; const n = (2 * i + 3 * j) % 4, t = q.o[q.a]; q.o.splice(q.a, 1); q.o.splice(n, 0, t); q.a = n; }));
+
+/* ---------- cours ---------- */
+const COURSE = [];
+COURSE.push({ id: 'presentation', t: 'Le système et son contexte', h: `
+<p>L’Hemomixeur (nom commercial Hemo-Mixer) est un automate utilisé pendant les dons de sang, souvent en collecte mobile. Il est autonome grâce à sa batterie.</p>
+<div class="retain"><b>Problématique du retour d’oral.</b> Le moteur est-il suffisant pour agiter la poche dans le cas le plus défavorable ? Quelle performance en temps pour les inclinaisons ?</div>
+<h3>Trois fonctions</h3>
+<table class="ctable"><tr><th>Fonction</th><th>Solution</th><th>Performance annoncée</th></tr><tr><td>Agiter</td><td>motoréducteur et mécanisme à quatre barres</td><td>10 oscillations par minute</td></tr><tr><td>Peser</td><td>barre en aluminium et quatre jauges de déformation</td><td>4 mL à l’arrêt, 2 % en agitation</td></tr><tr><td>Clamper</td><td>motoréducteur, disque, ressort, palonnier et tige</td><td>15 N ± 5 N</td></tr></table>
+<h3>Déroulement d’un prélèvement</h3>
+<ol><li>Tige en haut : pose de la tubulure.</li><li>Tige au milieu : le tube est retenu, le sang coule.</li><li>L’agitation démarre après 5 mL.</li><li>À 20 mL de la fin, le plateau s’arrête à l’horizontale.</li><li>Tige en bas : le tube est pincé.</li></ol>
+<h3>Chaînes d’énergie</h3>
+<p>Agitation : batterie → transistor MOSFET → moteur à courant continu → réducteur 500:1 → quatre barres → plateau.</p>
+<p>Clampage : batterie → pont en H → moteur à courant continu → réducteur 500:1 → disque, ressort, palonnier → tige.</p>
+<h3>Chaîne d’information</h3>
+<p>Jauges → amplificateur → filtre RC → convertisseur du microcontrôleur → moyenne glissante → décision. Des capteurs infrarouges repèrent le plateau horizontal et les trois positions du clamp.</p>
+<div class="retain"><b>À retenir.</b> Les deux moteurs sont identiques. L’un tourne dans un seul sens, l’autre dans les deux.</div>` });
+COURSE.push({ id: 'pesee', t: 'La chaîne de pesée', h: `
+<h3>Du poids à la tension</h3>
+<p>La barre est encastrée à un bout et chargée à l’autre. Elle fléchit : certaines jauges s’allongent, d’autres se raccourcissent. La résistance de chaque jauge varie comme sa longueur.</p>
+<div class="formula">ΔR/R = K·ΔL/L      (K ≈ 2)
+pont complet : u/U = K·ΔL/L</div>
+<h3>Sensibilité</h3>
+<p>S = 2,2 mV/V signifie : à pleine charge (4 kg), le pont délivre 2,2 mV par volt d’alimentation.</p>
+<div class="formula">u = S·U·m/Cn = 2,2 × 8 × m/4000 = 4,4 µV par gramme</div>
+<h3>Amplification et conversion</h3>
+<table class="ctable"><tr><th>Étape</th><th>Valeur pour 1 500 g</th></tr><tr><td>Pont</td><td>6,6 mV</td></tr><tr><td>Après un gain de 735</td><td>4,85 V</td></tr><tr><td>Nombre sur 10 bits</td><td>993 sur 1 023</td></tr></table>
+<div class="formula">un pas : 5/1024 = 4,9 mV, soit 1,5 g ou 1,4 mL</div>
+<h3>De la masse au volume</h3>
+<div class="formula">V = (m − m_plateau − m_poche)/ρ      ρ = 1,0605 g/mL</div>
+<h3>Étalonnage</h3>
+<ul><li>La <b>tare</b> corrige le décalage du zéro.</li><li>Une <b>masse étalon</b> corrige la pente.</li></ul>
+<div class="retain"><b>À retenir.</b> Résolution et précision sont différentes. Un pas de 1,4 mL ne garantit pas une erreur de 1,4 mL si la pente est fausse.</div>` });
+COURSE.push({ id: 'filtrage', t: 'Filtrer le signal', h: `
+<h3>Deux perturbations</h3>
+<table class="ctable"><tr><th>Origine</th><th>Fréquence</th><th>Remède</th></tr><tr><td>Secteur</td><td>50 Hz</td><td>filtre RC</td></tr><tr><td>Agitation</td><td>10/60 = 0,167 Hz</td><td>moyenne glissante</td></tr></table>
+<h3>Filtre RC</h3>
+<div class="formula">H(p) = 1/(1 + RC·p)      fc = 1/(2π·RC)
+|H| = 1/√(1 + (f/fc)²)</div>
+<h3>Moyenne glissante sur W</h3>
+<div class="formula">s(t) = (1/W)·∫ e(x) dx, de t − W à t
+|H| = |sin(π·f·W)/(π·f·W)|</div>
+<p>Le gain est nul quand f·W est un entier. Pour une période de 6 s, on prend W = 6, 12, 18, 24 ou 30 s.</p>
+<h3>Le retard</h3>
+<p>Pour un volume qui augmente au débit q, la moyenne donne la valeur du milieu de la fenêtre.</p>
+<div class="formula">écart = q·W/2</div>
+<p>À 60 mL/min et W = 30 s, l’écart atteint 15 mL. C’est bien plus que les 4 mL demandés à l’arrêt.</p>
+<div class="retain"><b>À retenir.</b> Filtrer davantage, c’est retarder davantage. Le bon réglage est la fenêtre la plus courte qui efface la perturbation.</div>` });
+COURSE.push({ id: 'liaisons', t: 'Liaisons et hyperstatisme', h: `
+<h3>Agitation</h3>
+<table class="ctable"><tr><th>Solide</th><th>Rôle</th></tr><tr><td>Bâti 0</td><td>châssis de l’agitation, posé sur le capteur de pesée</td></tr><tr><td>Manivelle 1</td><td>liée à l’arbre du réducteur</td></tr><tr><td>Bielle 2</td><td>relie A et B ; porte le drapeau de l’infrarouge</td></tr><tr><td>Étrier 3</td><td>porte le plateau, pivote en C</td></tr></table>
+<p>Quatre pivots d’axes parallèles, une boucle.</p>
+<h3>Clampage</h3>
+<table class="ctable"><tr><th>Solide</th><th>Rôle</th></tr><tr><td>Disque 4</td><td>lié au second réducteur ; percé de trous de codage</td></tr><tr><td>Palonnier 5</td><td>triangle articulé sur le bâti en A</td></tr><tr><td>Maillon 6</td><td>relie le palonnier à la tige</td></tr><tr><td>Tige 7</td><td>pince le tube ; glissière verticale avec le bâti</td></tr></table>
+<p>Le ressort relie 4 et 5. C’est un effort, pas un solide.</p>
+<h3>Calcul de h</h3>
+<div class="formula">γ = N<sub>L</sub> − N<sub>P</sub> + 1
+h = m + 6·γ − N<sub>c</sub></div>
+<table class="ctable"><tr><th>Mécanisme</th><th>N<sub>P</sub></th><th>N<sub>L</sub></th><th>γ</th><th>N<sub>c</sub></th><th>m</th><th>h</th></tr><tr><td>Agitation</td><td>4</td><td>4</td><td>1</td><td>4</td><td>1</td><td>3</td></tr><tr><td>Clampage</td><td>5</td><td>5</td><td>1</td><td>5</td><td>2</td><td>3</td></tr><tr><td>Agitation, rotule en A et pivot glissant en B</td><td>4</td><td>4</td><td>1</td><td>7</td><td>1</td><td>0</td></tr></table>
+<h3>Symboles</h3>
+<p>Un pivot vu en bout est un cercle. Une glissière est un rectangle traversé par la tige ; le bras qui relie le rectangle au bâti est décalé, pour ne pas couper la tige.</p>
+<div class="retain"><b>À retenir.</b> Un mécanisme plan à une boucle, fait de quatre liaisons à un degré de liberté, a toujours h = 3 quand m = 1.</div>` });
+COURSE.push({ id: 'loi', t: 'Loi entrée-sortie du quatre barres', h: `
+<h3>Fermeture géométrique</h3>
+<p>Origine en C. A est lié à la manivelle, B à l’étrier.</p>
+<div class="formula">x_A = x_O + r·cos φ      y_A = y_O + r·sin φ
+x_B = −R·cos θ           y_B = −R·sin θ
+AB² = L²</div>
+<p>On développe : une seule équation relie θ et φ.</p>
+<div class="formula">x_A·cos θ + y_A·sin θ = c      c = (L² − R² − x_A² − y_A²)/(2R)
+θ = atan2(y_A, x_A) + arccos(c/√(x_A² + y_A²))</div>
+<h3>Approximation</h3>
+<p>Si la bielle reste presque verticale, B monte et descend comme A :</p>
+<div class="formula">sin θ ≈ −(r/R)·sin φ      θmax ≈ arcsin(r/R) = 15,5°</div>
+<h3>Vitesse et durée</h3>
+<div class="formula">dθ/dt = (dθ/dφ)·dφ/dt</div>
+<p>À 10 tr/min, un tour dure 6 s : une oscillation complète, soit environ 3 s entre deux extrêmes.</p>
+<div class="retain"><b>À retenir.</b> Aux positions extrêmes, dθ/dφ = 0 : le plateau s’arrête, et la manivelle n’a presque aucun couple à fournir.</div>` });
+COURSE.push({ id: 'couple', t: 'Le couple moteur', h: `
+<h3>Bilan de puissances</h3>
+<p>On isole la manivelle, la bielle et le plateau chargé. Théorème de l’énergie cinétique :</p>
+<div class="formula">C·dφ/dt = F·d·cos θ·dθ/dt + Cf·|dθ/dt| + J·d²θ/dt²·dθ/dt + (poids du plateau)</div>
+<p>À 10 oscillations par minute, l’inertie est négligeable : l’étude est quasi statique.</p>
+<div class="formula">C ≈ F·d·|dθ/dφ| = 5 × 0,1 × 0,27 = 0,14 N·m</div>
+<h3>Influence de la position, F = 5 N</h3>
+<table class="ctable"><tr><th>d (mm)</th><th>C maxi (N·m)</th></tr><tr><td>0</td><td>0,015</td></tr><tr><td>50</td><td>0,077</td></tr><tr><td>100</td><td>0,143</td></tr></table>
+<h3>Retour au moteur</h3>
+<div class="formula">Cm = C/(N·η)      K·i = Cs + Cm      u = R·i + K·ωm</div>
+<h3>Protocole par le courant</h3>
+<ol><li>Relever i₀, moteur seul, sous la même tension.</li><li>Placer la charge dans le cas défavorable.</li><li>Relever le courant maximal sur un tour.</li><li>C = N·η·K·(i − i₀).</li></ol>
+<h3>Conclusion</h3>
+<p>Avec 2,5 W sous 8 V, le moteur peut fournir environ 1,3 N·m à la manivelle. Le besoin est neuf fois plus faible.</p>
+<div class="retain"><b>À retenir.</b> Précisez toujours où se trouve le couple : à la manivelle ou au moteur. Le rapport entre les deux est 500·η.</div>` });
+COURSE.push({ id: 'clampage', t: 'Le clampage', h: `
+<h3>Deux phases</h3>
+<ol><li><b>Approche.</b> La tige est libre. Le ressort garde sa longueur libre et se comporte comme une barre.</li><li><b>Serrage.</b> Le tube arrête la tige. Le disque continue de tourner et allonge le ressort.</li></ol>
+<h3>Effort</h3>
+<div class="formula">T = k·(L − L₀)
+palonnier 5 en équilibre autour de A : T·AD = F·AC
+AD = AC, donc F = T</div>
+<p>Avec k = 1,06 N/mm et 13,8 mm d’allongement : F = 14,6 N.</p>
+<h3>Pourquoi un ressort ?</h3>
+<p>Sans lui, l’effort serait fixé par le couple de blocage du moteur, multiplié par 500. Avec lui, l’effort dépend seulement d’un allongement, donc de la géométrie.</p>
+<h3>Point mort</h3>
+<p>En position basse, le ressort tire dans la direction de l’axe du disque. Son moment sur le disque est nul : le clamp tient sans courant. Ce résultat dépend des cotes estimées ; vérifiez-le sur le système.</p>
+<h3>Comparer trois valeurs</h3>
+<div class="formula">écart = (valeur − référence)/référence</div>
+<div class="retain"><b>À retenir.</b> Le ressort protège le tube et les doigts. Un objet épais augmente pourtant l’effort, car le ressort s’allonge plus.</div>` });
+COURSE.push({ id: 'oral', t: 'Préparer l’oral', h: `
+<p>L’oral de TP du CCINP dure deux heures, avec environ quinze questions. L’examinateur passe toutes les 20 à 30 minutes. Chaque partie se termine par une courte synthèse orale. Quatre témoignages parlent de l’Hemomixeur ; il ne figurait pas dans la liste officielle de la session 2025.</p>
+<p>Les questions issues des témoignages, sur ce système ou sur le déroulé de l’épreuve, portent l’étiquette <span class="tag doc">oral</span>. Elles sont peu nombreuses : elles sont complétées par des questions de TP publiés <span class="tag cat">TP publié</span> et par des exercices proches de ceux des autres jumeaux, sans étiquette.</p>
+<table class="ctable"><tr><th>Thème du retour d’oral</th><th>Atelier</th></tr>
+<tr><td>Chaînes d’énergie et d’information : réducteur, jauge de pesée</td><td>1 et 2</td></tr><tr><td>Déformation du corps d’épreuve, filtre sur le signal brut</td><td>2 et 3</td></tr><tr><td>Position du plateau dans Méca3D et cahier des charges</td><td>5</td></tr><tr><td>Performance en temps des inclinaisons, vitesse du moteur</td><td>5</td></tr><tr><td>Étude dynamique : couple maximal, 5 N loin du centre</td><td>6</td></tr><tr><td>Protocole pour le couple à partir des mesures, écarts</td><td>6</td></tr></table>
+<div class="retain"><b>Conseil.</b> Ne restez pas bloqué. Passez à la question suivante et expliquez à l’oral ce que vous auriez fait.</div>
+<h3>À savoir refaire sans notes</h3>
+<ul><li>Les deux chaînes d’énergie et la chaîne d’information.</li><li>Le principe d’une jauge et du pont complet.</li><li>La fermeture géométrique du quatre barres.</li><li>Le bilan de puissances qui donne le couple.</li><li>Le protocole de mesure du couple par le courant.</li><li>L’effet d’un filtre : atténuation et retard.</li></ul>
+<h3>Avec Méca3D</h3>
+<ol><li>Vérifier les pièces et les liaisons, puis lancer une étude géométrique sur un tour de manivelle.</li><li>Tracer l’inclinaison du plateau et lire l’amplitude.</li><li>Imposer la vitesse de 10 tr/min et ajouter l’effort de 5 N à la position demandée.</li><li>Lancer l’étude dynamique et tracer le couple à la manivelle.</li><li>Diviser par 500·η pour obtenir le couple au moteur.</li></ol>
+<h3>À observer d’abord sur le vrai système</h3>
+<ol><li>Quelle est l’inclinaison maximale du plateau ?</li><li>Où se trouvent l’encastrement et les jauges de la barre ?</li><li>Le logiciel affiche-t-il le signal brut, le signal filtré ou le volume ?</li><li>Peut-on mesurer le courant du moteur ?</li></ol>
+<h3>Trame de synthèse</h3>
+<ol><li>Contexte : prélever un volume précis sans former de caillots.</li><li>Problématique : le moteur agite-t-il la poche dans le cas le plus défavorable ?</li><li>Constat : 10 oscillations par minute, inclinaison mesurée, comparées au cahier des charges.</li><li>Modèle : loi entrée-sortie, puis couple maximal pour 5 N à 100 mm.</li><li>Mesure : courant, couple déduit, écart expliqué par le rendement.</li><li>Réponse : le moteur suffit, avec un coefficient de sécurité ; limite : cotes et constantes à mesurer.</li></ol>
+<div class="retain"><b>À retenir.</b> L’examinateur attend une démarche : problème, modèle, essai, comparaison, conclusion.</div>` });
+COURSE.push({ id: 'glossaire', t: 'Glossaire et sources', h: `
+<dl class="gloss"><dt>Clamper</dt><dd>pincer un tube souple pour arrêter un liquide</dd><dt>Corps d’épreuve</dt><dd>pièce qui se déforme sous l’effort à mesurer, ici la barre en aluminium</dd><dt>Étrier</dt><dd>support du plateau, articulé sur le châssis</dd><dt>Palonnier</dt><dd>levier articulé en son milieu ou en son angle, qui transmet un effort</dd><dt>Quatre barres</dt><dd>mécanisme plan à quatre solides et quatre pivots</dd><dt>Tare</dt><dd>remise à zéro de la mesure avec le plateau vide</dd><dt>Quasi statique</dt><dd>mouvement assez lent pour négliger les effets d’inertie</dd><dt>θ, φ</dt><dd>inclinaison du plateau, angle de la manivelle</dd><dt>γ</dt><dd>nombre de cycles indépendants du graphe des liaisons</dd></dl>
+<h3>Sources</h3>
+<ul><li>Analyse des retours d’élèves, oral de TP CCINP, filière PSI : thèmes et questions.</li>
+<li><a href="https://cpge-grasshopper.fr/systemes/hemo-mixer/dossier_technique/Hemomixer_Dossier_Technique.pdf">Dossier technique de l’Hemo-Mixer</a>, Didastel, et sa <a href="http://toulouse-didier.e-monsite.com/medias/files/hemomixer-v2-dossier-technique.pdf">version V2</a> : motoréducteurs, pesée, lissage, alarmes.</li>
+<li><a href="http://cpge-grasshopper.fr/systemes/hemo-mixer/dossier_ressources/sysml_hemomixer.pdf">Description SysML</a>, CPGE Grasshopper : exigences et étapes.</li>
+<li><a href="http://didastel.fr/DocsDidastel/Hemomixer/articletechnologie176_hemomixer.pdf">Revue Technologie nº 176</a>, 2011 : moteurs, amplification, conversion.</li>
+<li><a href="https://cdn.ece-bac.fr/sujets/2026/SI/10c/DossierRessources10C/DossierRessources10C-Hemomixeur.pdf">Dossier ressources du sujet 10C</a>, épreuve pratique de SI 2026 : ressort et effort de clampage.</li>
+<li><a href="https://spe-si.lycee-ferry-versailles.fr/6_rdm/2_rdm/tp_rdm/TPhemomixer_jauge_elv_v3.pdf">TP Étude de la jauge de contrainte</a>, lycée Jules-Ferry de Versailles : masses et protocole.</li>
+<li><a href="http://toulouse-didier.e-monsite.com/medias/files/tp3-piloter-les-effecteurs-pour-imposer-un-mouvement.pdf">TP Piloter les effecteurs</a>, PCSI : architecture du clampage.</li>
+<li><a href="https://filedn.eu/l2bpHGgwv4dYLpu8bJBwYM7/Syst%20TP/Hemomixer/co/QuatreBarre.html">Dossier multimédia de l’Hemomixer</a> : mécanisme d’agitation.</li></ul>
+<h3>Ce qui reste supposé</h3>
+<p>Aucun document consulté ne donne les longueurs du quatre barres, l’inclinaison du plateau, les cotes du palonnier ni les constantes électriques du moteur. Ces valeurs sont estimées pour retrouver les performances publiées. La forme du boîtier et la place exacte des pièces sont simplifiées. Si vous avez accès au système, remplacez les valeurs dans l’atelier 1.</p>` });
+/* ---------- interface ---------- */
+const UI = { cur: 's1' };
+const AS = { key: 's1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'presentation' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : l’Hemomixeur'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Huit ateliers autour de l’Hemomixeur, automate de prélèvement sanguin : présentation, pesée, filtrage, liaisons, loi entrée-sortie, couple moteur, clampage, essais. Les ateliers 3 et 6 visent le niveau PSI*.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut et déplacez les curseurs : les tracés se recalculent immédiatement.</li><li>La maquette 3D se tourne à la souris ou au doigt ; les boutons + et − (ou la molette, après un clic) règlent le zoom.</li><li>Survolez un tracé pour lire les valeurs.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction. L’étiquette « oral » signale les questions issues du retour d’oral.</li><li>Le bouton <b>Cours</b> reprend les notions, la fiche « Préparer l’oral » et les sources.</li></ul>' +
+    '<h3>Limites du jumeau</h3><p>Les motoréducteurs, la chaîne de pesée, le ressort et les exigences viennent de documents publiés. Les longueurs des mécanismes, l’inclinaison du plateau et les constantes du moteur sont estimées. Vous pouvez remplacer les principales valeurs dans l’atelier 1.</p>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM et le thème sont mémorisés dans ce navigateur uniquement.</p>' }));
+});
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const b = $('#bTheme'); b.setAttribute('aria-pressed', dark ? 'true' : 'false'); b.textContent = dark ? 'Mode clair' : 'Mode sombre';
+}
+$('#bTheme').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') !== 'dark'; applyTheme(d); lsSet('hemomixeur-theme', d ? 'dark' : 'light'); mountWs(); });
+(function init() { applyTheme(lsGet('hemomixeur-theme', 'light') === 'dark'); AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); })();
+</script>
+
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>
